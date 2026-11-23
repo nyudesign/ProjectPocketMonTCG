@@ -426,7 +426,8 @@ const closeAm=()=>{$('am').classList.remove('on','ins');UI.am=0};
 /* --- Drag & drop + tap + pratinjau --- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),PL=new THREE.Plane(new THREE.Vector3(0,1,0),-.9),PT=new THREE.Vector3();
 const aim=e=>{ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam)};
-function hitId(e){aim(e);const h=ray.intersectObjects([...PX.values()].filter(o=>{const it=LI.get(o.userData.id);return!it||it.zone!=='att'}),false)[0];return h?h.object.userData.id:null}   // Energi/Tool yang menempel tidak bisa diklik/di-hover: hanya Pokémon
+function hitId(e){aim(e);const h=ray.intersectObjects([...PX.values()].filter(o=>{const it=LI.get(o.userData.id);return!it||it.zone!=='att'}),false)[0];if(h)return h.object.userData.id;   // Energi/Tool yang menempel tidak bisa diklik/di-hover: hanya Pokémon
+ const gp=G&&G.p&&ray.ray.intersectPlane(PL0,PT),sl=gp&&slotAt(gp.x,gp.z),it=sl&&sl.mon&&LI.get(sl.mon.id);return it&&!it.hide?it.id:null}   // tepi kartu (masih di dalam slot) = kartu Pokémon itu: pratinjau + klik detail, bukan tooltip/notif slot
 const hitCoin=e=>{if(!UI.stage||UI.stage.end)return -1;aim(e);const h=ray.intersectObjects(DCS.filter(m=>m.visible&&!m.userData.fl&&!m.userData.st),false)[0];return h?DCS.indexOf(h.object):-1};   // koin yang sedang terbang/menempel tak bisa diambil
 const ownMons=()=>[...LI.values()].filter(it=>it.sd==='p'&&(it.zone==='act'||it.zone==='ben'));
 const overMon=(x,z,list)=>list.find(it=>Math.abs(x-it.x)<.5*it.s+.12&&Math.abs(z-it.z)<.7*it.s+.12);
@@ -581,8 +582,8 @@ cvs.addEventListener('pointermove',e=>{
   if(canPrev(it)&&!UI.panel&&!$('zoom').classList.contains('on'))showHv(it.c);else hideHv();
   const tip=$('tip');let tt='',rg=null;
   if(it&&it.zone==='ohand'){tt=`Kartu Pegangan Bot: ${G.o.hand.length}`}
-  else if(!(it&&it.zone==='hand')&&!overHand&&!onCoin){aim(e);const gp=ray.ray.intersectPlane(PL0,PT),sl=gp&&slotAt(gp.x,gp.z);if(sl){tt=sl.t;rg={x:sl.p[0],z:sl.p[1],s:sl.p[2],ok:3};if(sl.mon&&UI.abl&&UI.abl.includes(sl.mon.id))tt+=`\nAbility siap dipakai: ${sl.mon.card.ab.n}`}}
-  if(tt){tip.innerHTML=iconize(tt);tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=e.clientY+16+'px';UI.hp=rg}else{tip.style.display='none';UI.hp=null}}});
+  else if(!(it&&it.zone==='hand')&&!overHand&&!onCoin){aim(e);const gp=ray.ray.intersectPlane(PL0,PT),sl=gp&&slotAt(gp.x,gp.z);if(sl){rg={x:sl.p[0],z:sl.p[1],s:sl.p[2],ok:3};if(!(canPrev(it)&&it.mon)){tt=sl.t;if(sl.mon&&UI.abl&&UI.abl.includes(sl.mon.id))tt+=`\nAbility siap dipakai: ${sl.mon.card.ab.n}`}}}   // Pokémon yang sedang dipratinjau: tanpa tooltip slot (membingungkan), cincin sorot tetap
+  if(tt){tip.innerHTML=iconize(tt);tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=e.clientY+16+'px'}else tip.style.display='none';UI.hp=rg}});
 const endDn=()=>{const dn=UI.dn;if(dn){clearTimeout(dn.lp);if(dn.lpOn){hideHv();if(hov===dn.i||dn.br)hov=null}}};
 cvs.addEventListener('pointerup',e=>{
  if(UI.drag){endDn();UI.dn=null;return drop()}
