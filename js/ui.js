@@ -69,7 +69,7 @@ async function askConcede(){const v=await dlg(`<h2>Menyerah?</h2><p>Pertandingan
 addEventListener('keydown',e=>{if(e.key!=='Escape'||!G)return;
  if($('dlg').classList.contains('on')){const b=$('dlg-b').querySelector('[data-esc]');if(b)b.click();return}
  if($('zoom').classList.contains('on'))return closeZoom();if($('disc').classList.contains('on'))return $('disc').classList.remove('on');
- if(UI.am===1)return closeAm();if($('log').classList.contains('on'))return $('log').classList.remove('on');
+ if(UI.am===1)return closeAm();if(UI.amLook)return amLook(0);if($('log').classList.contains('on'))return $('log').classList.remove('on');
  if($('panel').classList.contains('on')&&$('p-cancel').style.display!=='none')return $('p-cancel').click();
  if(UI.pkcb&&$('pk-x').style.display!=='none')$('pk-x').click()});
 function closeAll(){UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
@@ -156,7 +156,7 @@ function dlg(html,btns){return new Promise(res=>{const b=$('dlg-b'),back=documen
 function panelOpen(card,title){UI.panel=1;$('pflt').innerHTML='';$('pimg').src=card?imgOf(card):'';$('pimg').style.display=card?'':'none';$('ptitle').textContent=title;$('pcar').innerHTML='';
  ['p-done','p-cancel'].forEach(i=>$(i).style.display='none');$('panel').classList.remove('look');$('pback').style.display='none';$('panel').classList.add('on');hud()}
 function panelClose(){UI.panel=null;$('panel').classList.remove('on','look');$('pback').style.display='none';hud()}
-$('p-look').onclick=()=>{$('panel').classList.add('look');$('pback').style.display='block'};$('pback').onclick=()=>{$('panel').classList.remove('look');$('pback').style.display='none'};
+$('p-look').onclick=()=>{$('panel').classList.add('look');$('pback').style.display='block'};$('pback').onclick=()=>{if(UI.amLook)return amLook(0);$('panel').classList.remove('look');$('pback').style.display='none'};
 function panelPick(o){return new Promise(res=>{
  const{cards,min=0,max,card,title,cost}=o,can=o.pick||(()=>true),nPick=cards.filter(can).length,sel=new Set(),valid=new Set(cards.filter(can)),all=o.all&&o.all.length>cards.length?[...o.all].sort(byKind):null;panelOpen(card,title+(max>1&&min!==max&&!/s\/d /.test(title)?` (maks ${max})`:''));   // "s/d N" di judul sudah menyebut batasnya
  const car=$('pcar'),fl=$('pflt');
@@ -386,12 +386,12 @@ function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct
  if(act){
  el.innerHTML=`<div class="amw${mon.en.length?' hasen':''}"${q?` role="dialog" aria-modal="true" aria-label="Pakai Ability ${esc(c.ab.n)}?"`:''}><div class="am3"><div class="amc"><img class="sk" src="${imgOf(c)}" alt="${cname(c)}"></div>
  <canvas class="amhpc" width="${HPW}" height="${HPH}" role="img" aria-label="HP ${Math.max(0,hp(mon))} dari ${maxHp(mon)}"></canvas>${sc.length?`<div class="amchips">${sc.map(q=>`<span class="chip">${q}</span>`).join('')}</div>`:''}
- <div class="amp" style="--b1:${T[0]};--b2:${T[1]};--tt:${T[2]};--hk:${T[2]==='#fff'?18:0}%">
+ ${q?`<div class="ampw"><button class="b ghost amlook" data-look>${ic('eye')} Lihat arena</button>`:''}<div class="amp" style="--b1:${T[0]};--b2:${T[1]};--tt:${T[2]};--hk:${T[2]==='#fff'?18:0}%">
  ${c.ab?(abw===null?`<div class="amr ab info${q?' q':''}"><span class="amt"><em>Ability</em><b>${c.ab.n}</b></span><p>${cardTx(c.ab.tx)}</p></div>`:`<button class="amr ab${abw?' off':''}" data-a="ab"${abw?' disabled':''}><span class="amt"><em>Ability</em><b>${c.ab.n}</b></span><p>${cardTx(c.ab.tx)}</p>${abw?`<small>${abw}</small>`:''}</button>`):''}
  ${q?'':mon.tool?info('Tool','tg-tool',cname(mon.tool),mon.tool.tx):''}${q?'':sp.map(({e,n})=>info('Energi','tg-en',cname(e)+(n>1?' ×'+n:''),e.tx)).join('')}
  ${q?'':(isAct?atkList(mon):c.atk).map(row).join('')}
  ${setup?`<button class="b ghost" data-a="back">${ic('undo')} Kembalikan ke tangan</button>`:''}${my&&c.fossil?`<button class="b ghost" data-a="fout"${whyFossilOut('p',mon)?' disabled':''}>${ic('x')} Buang fosil ke Trash</button>`:''}
- <div class="amcue" aria-hidden="true">${ic('chevR')}</div>${q?`<div class="amf amq"><button class="b go" data-q="1">Pakai</button><button class="b ghost" data-q="">Lewati</button></div>`:`<div class="amf"><span>Kelemahan ${c.weak?costIcons(c.weak)+' ×2':'–'}</span><span>Resistansi ${c.res?costIcons(c.res)+' −30':'–'}</span>${rw===null||rw?`<span class="amri">Mundur ${rc?costIcons('C'.repeat(rc)):'0'}${rw?` · ${rw}`:''}</span>`:`<button class="amret" data-a="ret">Mundur ${rc?costIcons('C'.repeat(rc)):'0'}</button>`}</div>`}</div>
+ <div class="amcue" aria-hidden="true">${ic('chevR')}</div>${q?`<div class="amf amq"><button class="b go" data-q="1">Pakai</button><button class="b ghost" data-q="">Lewati</button></div>`:`<div class="amf"><span>Kelemahan ${c.weak?costIcons(c.weak)+' ×2':'–'}</span><span>Resistansi ${c.res?costIcons(c.res)+' −30':'–'}</span>${rw===null||rw?`<span class="amri">Mundur ${rc?costIcons('C'.repeat(rc)):'0'}${rw?` · ${rw}`:''}</span>`:`<button class="amret" data-a="ret">Mundur ${rc?costIcons('C'.repeat(rc)):'0'}</button>`}</div>`}</div>${q?'</div>':''}
  ${mon.en.length?`<div class="amen">${mon.en.map(orb).join('')}</div>`:''}</div>${q?'':`<button class="amx" aria-label="Tutup">${ic('x')}</button>`}</div>`;   // kartu selalu Pokémon itu sendiri; Energi = bola 3D, Tool & Energi Spesial = pelat info (tidak bisa diklik)
  el.classList.remove('ins');el.classList.add('on');UI.am=q?2:1;UI.abq=q||null;document.body.classList.toggle('amq',!!q);hideHv();if(q)hud();   // amq: LOG/MENU tetap bisa dipakai di atas menu
  w=el.firstChild;p=w.querySelector('.amp');const cs=getComputedStyle(document.documentElement),mid=parseFloat(cs.getPropertyValue('--mid'))||innerHeight/2,bot=innerHeight-8-(parseFloat(cs.paddingBottom)||0),eb=mon.en.length?12:0,
@@ -421,11 +421,16 @@ function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct
   w.style.left=Math.max(8,(innerWidth-w.offsetWidth)/2)+'px';w.style.top=Math.max(8+pt,(innerHeight-w.offsetHeight)/2)+'px'};lay();
  if(!LAYMODE){let y0=null;sh.ontouchstart=e=>{y0=e.touches[0].clientY};sh.ontouchend=e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;if(Math.abs(dy)>36){sh.classList.toggle('min',dy>0);lay()}}}}   // HP: geser lembar info ke bawah = ciutkan (kartu membesar), ke atas = buka lagi (ala PTCG Live)
  if(q)w.querySelector('[data-q]').focus({preventScroll:true});
- el.onclick=e=>{if(q){const b=e.target.closest('[data-q]');if(b)closeAm(!!b.dataset.q);return}   // tanpa ✕, ketuk di luar tidak menutup
+ el.onclick=e=>{if(p&&e.target.closest('.amp')){const r=p.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom)return}   // Chrome: baris ber-clip-path tetap 'terkena' di luar pelat setelah digulir; abaikan agar serangan tersembunyi tidak terpicu
+  if(q){if(e.target.closest('[data-look]'))return amLook(1);const b=e.target.closest('[data-q]');if(b)closeAm(!!b.dataset.q);return}   // tanpa ✕, ketuk di luar tidak menutup
   if(e.target.closest('.amx'))return closeAm();{const mi=e.target.closest('.ains.min');if(mi){mi.classList.remove('min');lay&&lay();return}}const tl=e.target.closest('.amtl');if(tl&&p&&p.classList.contains('cmp')){tl.classList.toggle('x');return}
   const b=e.target.closest('[data-a]');if(!b){if(!e.target.closest('.amp,.amc,.amhp,.amchips,.amen,.ains'))closeAm();return}if(b.disabled)return;const a=b.dataset.a;closeAm();
   if(a==='back')setupRemove('p',mon);else if(a==='fout')run(()=>actFossilOut('p',mon));else if(a==='ab')run(()=>actAbility('p',mon));else if(a==='ret')run(()=>actRetreat('p'));else run(()=>actAttack('p',+a))}}
-const closeAm=(v=false)=>{$('am').classList.remove('on','ins');UI.am=0;document.body.classList.remove('amq');const q=UI.abq;UI.abq=null;if(q)q(v)};   // jalur tutup lain (closeAll) = Lewati, agar mesin tidak menunggu selamanya
+const closeAm=(v=false)=>{$('am').classList.remove('on','ins','look');UI.am=0;if(UI.amLook)amLook(0);document.body.classList.remove('amq');const q=UI.abq;UI.abq=null;if(q)q(v)};   // jalur tutup lain (closeAll) = Lewati, agar mesin tidak menunggu selamanya
+/* Lihat arena saat konfirmasi Ability (pola panel Trainer): menu disembunyikan, papan & tangan terlihat, ketuk Pokémon = zoom; Kembali ke kartu / Escape = menu lagi */
+const amLook=on=>{const pb=$('pback');UI.amLook=on?1:0;$('am').classList.toggle('look',!!on);pb.style.display=on?'block':'none';
+ if(on){const r=$('am').querySelector('[data-look]').getBoundingClientRect();pb.style.right='auto';pb.style.left=Math.max(8,Math.min(innerWidth-8-pb.offsetWidth,r.right-pb.offsetWidth))+'px';pb.style.top=Math.max(8,Math.min(innerHeight-8-pb.offsetHeight,r.top+r.height/2-pb.offsetHeight/2))+'px';pb.focus({preventScroll:true})}   // Kembali ke kartu di tempat Lihat arena (tidak menimpa HUD/tombol kanan)
+ else{pb.style.left=pb.style.top=pb.style.right='';hideHv();$('tip').style.display='none';UI.hp=null;$('am').querySelector('[data-look]').focus({preventScroll:true})}};
 /* --- Drag & drop + tap + pratinjau --- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),PL=new THREE.Plane(new THREE.Vector3(0,1,0),-.9),PT=new THREE.Vector3();
 const aim=e=>{ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam)};
@@ -545,7 +550,7 @@ function tap(id){
  if(UI.panel||UI.stage||G.over)return;
  if(G.hidden&&it.sd==='o')return say('Pokémon Bot masih tertutup',1500);
  if(it.zone==='hand')return zoomCard(it.c);
- if(it.mon)return monMenu(it.mon,it.sd);
+ if(it.mon)return UI.amLook?zoomCard(it.mon.card):monMenu(it.mon,it.sd);   // sedang Lihat arena: zoom saja, menu konfirmasi tetap menunggu
  if(it.zone==='stad'){zoomCard(it.c);if(canAct()&&stUseOf()){const w=whyStadium('p');$('zbtn').innerHTML=`<button class="b go"${w?' disabled':''}>${ic('play')} Pakai efek Stadium</button>${w?`<small>${w}</small>`:''}`;zFit();if(!w)$('zbtn').querySelector('button').onclick=()=>{closeZoom();run(()=>actStadium('p'))}}return}   // Stadium yang bisa dipakai
  if(it.zone==='dis')return openDisc(it.sd);
  if(it.zone==='ohand')return say(`Kartu Pegangan Bot: ${G.o.hand.length}`,1500);
@@ -621,7 +626,7 @@ function loop(t){
    continue}
   if(d.fly){if(now>=d.fly.t0&&flyStep(g,d.fly,now,T.x,T.y,T.z,T.s,1))d.fly=null;continue}   // sedang terbang melengkung ke discard
   const dr=UI.drag&&UI.drag.id===id,hv=hov===id&&T.zone==='hand',ev=d.evo&&evoCurve((now-d.evo.t0)/1000),k=dr?.4:d.dash?.32:T.dl?.22:.17,ky=ev?1:k,lf=ev?ev[0]:d.lift||0;   // ev: timeline evolusi (tanpa lerp = tanpa jeda)
-  let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+((UI.stage||UI.am)&&T.zone==='hand'?1.7*LAY.hs:0)/* langkah koin & menu Pokémon: tangan turun keluar layar */,ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv?.1:0):Math.PI/2;
+  let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+((UI.stage||UI.am&&!UI.amLook)&&T.zone==='hand'?1.7*LAY.hs:0)/* langkah koin & menu Pokémon: tangan turun keluar layar */,ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv?.1:0):Math.PI/2;
   if(T.zone==='dk'&&shufT[T.sd]>t){const i=+id.slice(3);tx+=Math.sin(t/60+i*2)*.5;tz+=Math.cos(t/55+i)*.18;ty+=.12*Math.abs(Math.sin(t/90+i))}
   if(UI.candy&&T.zone==='hand'&&!dr&&UI.candy.cards.includes(T.c)){ty+=.35;tz-=.3;ts*=1.04+Math.sin(s*6)*.025}   // Permen Langka: kartu Stage 2 yang bisa dipakai terangkat & berdenyut
   if(T.dl&&!dr&&now<T.dl.t1){const P=Z.dk(T.sd==='p'?1:-1);tx=P[0];tz=P[1];ty=.14;ts=P[2];rx=Math.PI/2}   // bagi kartu awal: tunggu di deck
@@ -632,7 +637,7 @@ function loop(t){
   g.scale.x+=(ts-g.scale.x)*ky;g.scale.y=g.scale.z=g.scale.x;g.rotation.x+=(rx-g.rotation.x)*(dr?.3:.14);d.rzb=(d.rzb??g.rotation.z)+((T.rz||0)-(d.rzb??g.rotation.z))*.12;d.st=(d.st||0)+((d.stz||0)-(d.st||0))*.12;g.rotation.z=d.rzb+d.st;
   d.sh*=.9;d.fl*=.92;d.pop*=.9;const c=d.fl>.02?1-d.fl*.7:1;if(d.fl>.02||d.glow){d.f.material.color.setRGB(1,d.glow?1:c,d.glow?Math.min(1,c+.2):c);if(d.fl<=.02)d.glow=0}else if(d.ko)d.f.material.color.setRGB(.6,.52,.56);else d.f.material.color.setRGB(1,1,1);   // KO: meredup
   const o=OV.get(id);if(o){o.g.position.set(g.position.x,g.position.y+.045*g.scale.x,g.position.z);o.g.scale.setScalar(g.scale.x);o.g.rotation.x=g.rotation.x;o.g.rotation.z=d.st||0}   // ikut miring & skala kartu (stage ×1.5), kalau tidak panel HP tertutup kartu
-  if(T.zone==='hand'){const q=PX.get(id);if(q){q.position.z=T.z-((UI.handUp&&!UI.drag)?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(UI.stage||UI.am?1.7*LAY.hs:0);q.updateMatrixWorld()}}}
+  if(T.zone==='hand'){const q=PX.get(id);if(q){q.position.z=T.z-((UI.handUp&&!UI.drag)?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(UI.stage||UI.am&&!UI.amLook?1.7*LAY.hs:0);q.updateMatrixWorld()}}}
  updHp();cfUpdate(s);
  for(const k in AURA_M)AURA_M[k].opacity=.55+Math.sin(s*3)*.2;glowUpd(s);
  ZH.visible=false;slbUpd();
