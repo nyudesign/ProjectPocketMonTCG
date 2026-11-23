@@ -427,7 +427,7 @@ const closeAm=()=>{$('am').classList.remove('on','ins');UI.am=0};
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),PL=new THREE.Plane(new THREE.Vector3(0,1,0),-.9),PT=new THREE.Vector3();
 const aim=e=>{ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam)};
 function hitId(e){aim(e);const h=ray.intersectObjects([...PX.values()].filter(o=>{const it=LI.get(o.userData.id);return!it||it.zone!=='att'}),false)[0];if(h)return h.object.userData.id;   // Energi/Tool yang menempel tidak bisa diklik/di-hover: hanya Pokémon
- const gp=G&&G.p&&ray.ray.intersectPlane(PL0,PT),sl=gp&&slotAt(gp.x,gp.z),it=sl&&sl.mon&&LI.get(sl.mon.id);return it&&!it.hide?it.id:null}   // tepi kartu (masih di dalam slot) = kartu Pokémon itu: pratinjau + klik detail, bukan tooltip/notif slot
+ const gp=G&&G.p&&ray.ray.intersectPlane(PL0,PT),sl=gp&&slotAt(gp.x,gp.z),it=sl&&LI.get(sl.mon?sl.mon.id:sl.id);return it&&!it.hide?it.id:null}   // tepi kartu (masih di dalam slot) = kartu Pokémon/Stadium itu: pratinjau + klik detail, bukan tooltip/notif slot
 const hitCoin=e=>{if(!UI.stage||UI.stage.end)return -1;aim(e);const h=ray.intersectObjects(DCS.filter(m=>m.visible&&!m.userData.fl&&!m.userData.st),false)[0];return h?DCS.indexOf(h.object):-1};   // koin yang sedang terbang/menempel tak bisa diambil
 const ownMons=()=>[...LI.values()].filter(it=>it.sd==='p'&&(it.zone==='act'||it.zone==='ben'));
 const overMon=(x,z,list)=>list.find(it=>Math.abs(x-it.x)<.5*it.s+.12&&Math.abs(z-it.z)<.7*it.s+.12);
@@ -556,7 +556,7 @@ function slotAt(px,pz){const hit=p=>Math.abs(px-p[0])<=p[2]/2+.07&&Math.abs(pz-p
   if(hit(Z.dk(m)))return{t:`Deck ${nm}: ${S.deck.length} kartu`,p:Z.dk(m)};
   if(hit(Z.dis(m)))return{t:`Trash ${nm}: ${S.discard.length} kartu${S.discard.length?'\nKlik untuk melihat isinya':''}`,p:Z.dis(m)};
   for(let i=0;i<6;i++)if(hit(Z.pri(i,m)))return{t:`Kartu Point ${nm}: ${S.prizes.length} tersisa\nDiambil saat membuat KO`,p:Z.pri(i,m)}}
- if(hit(LAY.stad))return{t:G.stadium?`Stadium: ${cname(G.stadium.card)}\nBerlaku untuk kedua pemain`:'Stadium (kosong)\nStadium berlaku untuk kedua pemain',p:LAY.stad};return null}
+ if(hit(LAY.stad))return{t:G.stadium?`Stadium: ${cname(G.stadium.card)}\nBerlaku untuk kedua pemain`:'Stadium (kosong)\nStadium berlaku untuk kedua pemain',p:LAY.stad,id:G.stadium&&G.stadium.card.id};return null}
 cvs.addEventListener('pointerdown',e=>{
  UI.dn={i:hitId(e),x:e.clientX,y:e.clientY,lx:e.clientX};try{cvs.setPointerCapture(e.pointerId)}catch(_){}
  {const ci=hitCoin(e);if(ci>=0){UI.drag={coin:1,ci,x:0,z:0,hi:null,txt:'',tgt:null};cvs.style.cursor='grabbing';UI.dn.coin=1;return}}
@@ -582,7 +582,7 @@ cvs.addEventListener('pointermove',e=>{
   if(canPrev(it)&&!UI.panel&&!$('zoom').classList.contains('on'))showHv(it.c);else hideHv();
   const tip=$('tip');let tt='',rg=null;
   if(it&&it.zone==='ohand'){tt=`Kartu Pegangan Bot: ${G.o.hand.length}`}
-  else if(!(it&&it.zone==='hand')&&!overHand&&!onCoin){aim(e);const gp=ray.ray.intersectPlane(PL0,PT),sl=gp&&slotAt(gp.x,gp.z);if(sl){rg={x:sl.p[0],z:sl.p[1],s:sl.p[2],ok:3};if(!(canPrev(it)&&it.mon)){tt=sl.t;if(sl.mon&&UI.abl&&UI.abl.includes(sl.mon.id))tt+=`\nAbility siap dipakai: ${sl.mon.card.ab.n}`}}}   // Pokémon yang sedang dipratinjau: tanpa tooltip slot (membingungkan), cincin sorot tetap
+  else if(!(it&&it.zone==='hand')&&!overHand&&!onCoin){aim(e);const gp=ray.ray.intersectPlane(PL0,PT),sl=gp&&slotAt(gp.x,gp.z);if(sl){rg={x:sl.p[0],z:sl.p[1],s:sl.p[2],ok:3};if(!(canPrev(it)&&(it.mon||it.zone==='stad'))){tt=sl.t;if(sl.mon&&UI.abl&&UI.abl.includes(sl.mon.id))tt+=`\nAbility siap dipakai: ${sl.mon.card.ab.n}`}}}   // Pokémon/Stadium yang sedang dipratinjau: tanpa tooltip slot (membingungkan), cincin sorot tetap
   if(tt){tip.innerHTML=iconize(tt);tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=e.clientY+16+'px'}else tip.style.display='none';UI.hp=rg}});
 const endDn=()=>{const dn=UI.dn;if(dn){clearTimeout(dn.lp);if(dn.lpOn){hideHv();if(hov===dn.i||dn.br)hov=null}}};
 cvs.addEventListener('pointerup',e=>{
