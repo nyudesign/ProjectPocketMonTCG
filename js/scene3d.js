@@ -183,6 +183,30 @@ const LCG=new THREE.PlaneGeometry(.31,.23),LCT={},lencana=n=>LCT[n]||(LCT[n]=cte
 function newCardMesh(){const bm=()=>new THREE.MeshBasicMaterial({map:BACKT,alphaTest:.5}),g=new THREE.Group(),f=new THREE.Mesh(GEO,bm()),b=new THREE.Mesh(GEO,bm());b.rotation.y=Math.PI;
  g.add(f,b);g.userData={f,off:{x:0,z:0},sh:0,fl:0,key:'',t:null,pop:0};return g}
 /* Pokémon Tool terpasang = kotak gambar kecil berbingkai kuning di tepi kiri kartu, ala TCG Pocket. Gambarnya potongan ilustrasi kartu Tool itu sendiri */
+/* ikon efek ala TCG Pocket (efekMon/efekSisi di js/fx.js): bulatan putih berisi tanda. Satu gambar untuk papan (tekstur) dan menu (SVG) */
+const EFP={naik:['#f97316','M12 4.5 20.5 19h-17z'],turun:['#06a6c9','M12 19.5 3.5 5h17z'],lindung:['#5b9df5','M12 3l7.5 2.8v5.6c0 4.6-3.1 8-7.5 9.6-4.4-1.6-7.5-5-7.5-9.6V5.8z'],buruk:['#2563eb','M12 2c1.2 5.6 4.4 8.8 10 10-5.6 1.2-8.8 4.4-10 10-1.2-5.6-4.4-8.8-10-10 5.6-1.2 8.8-4.4 10-10z'],
+  larang:['#dc2626','M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zm0 3.4a6.1 6.1 0 0 1 3.5 1.1L7 15.5A6.1 6.1 0 0 1 12 5.9zm0 12.2a6.1 6.1 0 0 1-3.5-1.1L17 8.5a6.1 6.1 0 0 1-5 9.6z']},
+ EFN={naik:'Menguat',turun:'Melemah',lindung:'Terlindung',larang:'Dilarang',buruk:'Efek buruk'},EFT={},
+ efSvg=k=>`<svg class="efi" viewBox="0 0 24 24" role="img" aria-label="${EFN[k]}"><circle cx="12" cy="12" r="11.5" fill="#fff" stroke="#0f172a" stroke-opacity=".25"/><path transform="translate(3.4 3.4) scale(.717)" fill="${EFP[k][0]}" d="${EFP[k][1]}"/></svg>`,
+ efTex=k=>EFT[k]||(EFT[k]=ctex(128,128,x=>{x.scale(128/24,128/24);x.fillStyle='#0f172a59';x.beginPath();x.arc(12,12.5,11.4,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(12,12,10.9,0,7);x.fill();x.translate(3.4,3.4);x.scale(.717,.717);x.fillStyle=EFP[k][0];x.fill(new Path2D(EFP[k][1]))})),
+ efMesh=(p,s)=>{const m=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));m.userData.s=s;m.scale.set(s,s,1);p.add(m);return m},
+ EFX=.42,EFY=.34,EFS=.27,   // letak & garis tengah ikon di kartu (lokal: lebar kartu = 1), di bawah panel HP, tepi kanan
+ EFD={p:null,o:null},efDi=sd=>{const m=sd==='p'?1:-1,a=LAY.act(1);return LAYMODE?[-4.12*m,Z.ben(0,m)[1],innerHeight<520?.8:.62]:[2.08*m,(.45+a[1]-.29)/2*m,.68]};   // ikon sisi: di samping Cadangan (desktop), di samping Pokémon Bertarung (HP, Cadangannya selebar layar)
+let EFSAMPAI=0;   // sampai kapan animasi efek berjalan (ditunggu FX.settle)
+/* daftar efek berubah: pasang ikonnya; yang baru: cahaya (hanya naik/turun), ikon membesar lalu menciut ke tempatnya, dan artinya sebagai pesan */
+function efBaru(m,L,t0,tx,cahaya){const now=performance.now(),s=m.userData.s;EFSAMPAI=Math.max(EFSAMPAI,t0+(RMO?300:1500));
+ const mulai=()=>{say(tx,2600);if(cahaya&&!RMO)cahaya()};t0>now+20?setTimeout(mulai,t0-now):mulai();if(RMO)return;
+ m.scale.set(.001,.001,1);FXL.push({o:new THREE.Object3D(),t0:t0+(cahaya?380:0),dur:900,upd(p){if(p<0)return;const f=p<.3?2.5*Math.sin(p/.3*Math.PI/2):p<.62?2.5:1+1.5*(1-(p-.62)/.38)**2;m.scale.set(s*f,s*f,1)}});setTimeout(()=>m.scale.set(s,s,1),t0-now+1500)}
+const efDaftar=(o,L)=>{const k=efTeks(L);if(o.ek===k)return null;const lama=o.el;o.ek=k;o.el=L;o.ei=[...new Set(L.map(e=>e.ic))];return lama?L.filter(e=>!lama.some(q=>q.t===e.t&&q.st===e.st)):[]};
+function efPasang(o,mon,it){const baru=efDaftar(o,efekMon(mon));if(!baru)return;if(!o.em){o.em=efMesh(o.g,EFS);o.em.position.set(EFX,EFY,.06)}
+ if(!baru.length)return;const c=baru.find(e=>e.ic==='naik'||e.ic==='turun');efBaru(o.em,baru,Math.max(performance.now(),o.hold||0)+(baru.some(e=>/^HP/.test(e.t))?500:120),`${cname(mon.card)}: ${efTeks(baru,'. ')}`,c&&(()=>{const T=LI.get(it.id);if(T)cahayaDaya(T,c.ic==='naik')}))}   // HP dari Tool: sesudah kartunya masuk ke kotak
+function efSisi(){let pesan=null;for(const sd of['p','o']){const o=EFD[sd]||(EFD[sd]={}),baru=efDaftar(o,G.phase==='setup'?[]:efekSisi(sd)),[x,z,s]=efDi(sd);if(!o.em){o.em=efMesh(scene,s);o.em.rotation.x=-Math.PI/2}
+  o.em.userData.s=s;o.em.position.set(x,.03,z);if(!baru||!baru.length){if(baru)o.em.scale.set(s,s,1);continue}const tx=efTeks(baru,'. ');efBaru(o.em,baru,performance.now()+700,baru[0].st?tx:`${who(sd)}: ${tx}`);if(tx===pesan)continue;pesan=tx}}   // 0,7 dtk: sesudah kartu Stadium/Trainer mendarat
+/* beberapa efek di satu tempat: ikonnya bergantian */
+function efGanti(now){const n=now/1600|0,g=o=>{const m=o&&o.em;if(!m)return;const I=o.ei||[];m.visible=I.length>0;if(m.visible){const t=efTex(I[n%I.length]);if(m.material.map!==t){m.material.map=t;m.material.needsUpdate=true}}};for(const o of OV.values())g(o);g(EFD.p);g(EFD.o)}
+/* efek di titik papan x,z: teks tooltip */
+function efTip(x,z){for(const sd of['p','o']){const o=EFD[sd],[a,b,s]=efDi(sd);if(o&&o.el&&o.el.length&&Math.hypot(x-a,z-b)<s*.6)return efTeks(o.el)}
+ for(const[id,o]of OV){const T=LI.get(id);if(o.el&&o.el.length&&T&&Math.hypot(x-T.x-EFX*T.s,z-T.z+EFY*T.s)<EFS*.6*T.s)return efTeks(o.el)}return''}
 const TBW=.32,TBH=.226,TBXY=i=>[-.43,.14-i*.3],TBG=(()=>{const g=new THREE.PlaneGeometry(TBW,TBH),u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,.19+u.getX(i)*.62,.52+u.getY(i)*.313);return g})(),
  TBF=[[.075,0x17181c],[.045,0xffd21f]].map(([k,c])=>[new THREE.PlaneGeometry(TBW+k,TBH+k),new THREE.MeshBasicMaterial({color:c,transparent:true,depthWrite:false})]);
 function toolBox(c,i){const g=new THREE.Group(),p=new THREE.Mesh(TBG,new THREE.MeshBasicMaterial({map:cardTex(c),transparent:true,depthWrite:false}));TBF.forEach(([a,m],j)=>{const q=new THREE.Mesh(a,m);q.position.z=j*.004;g.add(q)});p.position.z=.008;g.add(p);g.position.set(...TBXY(i),.05);return g}
@@ -237,7 +261,7 @@ function drawHp(o,now=performance.now()){
  if(dc&&k>0){x.globalAlpha=k;x.translate(tw+8,-84);x.beginPath();if(a.dir>0){x.moveTo(26,-22);x.lineTo(54,24);x.lineTo(-2,24)}else{x.moveTo(-2,-20);x.lineTo(54,-20);x.lineTo(26,26)}x.closePath();
   x.lineWidth=10;x.strokeStyle='#232722';x.stroke();x.fillStyle=rgb(dc[1]);x.fill()}
  x.restore();o.tex.needsUpdate=true}
-function updHp(){const now=performance.now();for(const o of OV.values())if(o.a)drawHp(o,now)}
+function updHp(){const now=performance.now();efGanti(now);for(const o of OV.values())if(o.a)drawHp(o,now)}
 /* bola Energi 3D: sphere ber-shader (gradasi tubuh, kilap, rim, cincin tepi putih ala Pocket) + decal simbol 512px (tools/orb-sym.py)
    yang dipetakan ke permukaan bola dan selalu menghadap kamera; warna [terang, gelap] per tipe */
 /* warna pembeda Energi Spesial bersimbol bintang (pendar, percikan, cincin efek ORBFX); tubuh bolanya tetap putih Bening seperti kartunya */
@@ -353,9 +377,10 @@ function sync(){
   let px=PX.get(it.id);if(!px){px=new THREE.Mesh(GEO,PXM);px.userData.id=it.id;PX.set(it.id,px);scene.add(px)}
   px.position.set(it.x,it.y,it.z);px.rotation.x=it.up?-Math.PI/2+(it.tilt||0):Math.PI/2;px.scale.setScalar(it.s);px.updateMatrixWorld();
   if(it.mon&&(it.zone==='act'||it.zone==='ben')&&it.up){let o=OV.get(it.id);if(!o){o={g:new THREE.Group(),key:''};o.g.rotation.x=-Math.PI/2;scene.add(o.g);OV.set(it.id,o)}
-   o.g.visible=true;const m=it.mon,k=[m.card.type,hp(m),maxHp(m),m.sp,m.poison,m.burn,m.en.length,toolsOf(m).map(t=>t.id)].join('|');if(o.key!==k){o.key=k;ovBuild(o,m)}}
+   o.g.visible=true;const m=it.mon,k=[m.card.type,hp(m),maxHp(m),m.sp,m.poison,m.burn,m.en.length,toolsOf(m).map(t=>t.id)].join('|');if(o.key!==k){o.key=k;ovBuild(o,m)}efPasang(o,m,it)}
   else{const o=OV.get(it.id);if(o)o.g.visible=false}
   cfSync(it.id,it.mon,!!(it.mon&&it.zone==='act'&&it.up))}
+ efSisi();
  const dest=new Map();for(const sd of['p','o']){const m=sd==='p'?1:-1;for(const c of G[sd].discard)dest.set(c.id,[...Z.dis(m),1]);for(const c of G[sd].deck)dest.set(c.id,[...Z.dk(m),0])}
  let st=0;   // KO: kartu Pokémon dulu, lalu Energi/Tool menyusul satu per satu
  for(const[id,g]of M)if(!seen.has(id)){const d=g.userData;d.dest=dest.get(id)||null;if(!d.die){d.die=1;d.dieT=now;d.fly=d.dest?flyTo(g,now+(st++)*90,d.dest[3]?1.1:.7):null}const q=PX.get(id);if(q){scene.remove(q);PX.delete(id)};const o=OV.get(id);if(o){scene.remove(o.g);OV.delete(id)}cfDrop(id)}

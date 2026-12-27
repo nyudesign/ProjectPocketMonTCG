@@ -721,6 +721,66 @@ AB.gen={why:(sd,m,evo)=>{const S=G[sd],g=m.card.ab.g||[],tr=g.find(s=>s.op==='on
  async run(sd,m){const c=m.card,ab0=G.abMon;G.abMon=m;try{const r=await genTrainer(sd,c,abFx(m));if(r==='cancel')return'cancel';if(m.card===c)m.used.gen=1;(G[sd].abUsed=G[sd].abUsed||[]).push({tn:G[sd].tn,n:c.ab.n});   // G.abMon: "Pokémon ini" untuk langkah efek
   if(c.ab.g.some(s=>s.op==='selfKO')&&inPlay(G[sd]).includes(m)){m.dmg=Math.max(m.dmg,maxHp(m));log(`${cname(m.card)} KO karena Ability-nya sendiri`);fx('sync');await resolveKO()}}finally{G.abMon=ab0}}};
 /* Stadium yang efeknya dipakai pemain (1x per giliran, kedua pemain); langkahnya sama dengan Trainer umum */
+/* ---------- efek yang sedang berlaku: satu tabel untuk ikon di kartu dan di papan, menu Pokémon, tooltip, dan pesan ----------
+   ic: naik (segitiga oranye), turun (segitiga biru muda), lindung (perisai), larang (tanda dilarang), buruk (bintang biru); t = arti; k = sampai kapan ('' = selama terpasang) */
+const kapanEf=(sd,tn)=>G[sd].tn===tn&&G.cur===sd?'giliran ini':G[sd].tn<tn?`giliran ${sd==='p'?'kamu':'Bot'} berikutnya`:null;   // tn = nomor giliran sisi sd saat efek berlaku; null = sudah lewat
+const tipeN=t=>({C:'Bening',G:'Daun'})[t]||TYPES[t][0];   // nama tipe seperti di kartu
+const dariEf=s=>s.basic?' dari Pokémon Basic':s.exOnly?' dari Pokémon ex':s.evo?' dari Pokémon Evolusi':s.ab?' dari Pokémon yang memiliki Ability':s.burned?' dari Pokémon yang Luka Bakar':s.tag?` dari Pokémon ${s.tag==='futur'?'Futur':'Purba'}`:s.upto?` sejumlah ${s.upto} atau kurang`:'';
+function efekMon(m){const sd=ownerOf(m),o=opp(sd),x=m.x||{},L=[],add=(ic,t,s,tn)=>{const k=s?kapanEf(s,tn):'';if(k!==null)L.push({ic,t,k})},tn=q=>q.tn;
+ const h=[...tOps(m,'hpUp').filter(s=>ownerIs(m.card,s.o)),...enOps(m,'hpUp')].filter(s=>!s.t||m.card.type===s.t).reduce((n,s)=>n+s.n,0);if(h)add('naik',`HP maksimal +${h}`);
+ if(x.boost)add('naik',`Kerusakan serangan +${x.boost.n}`,sd,tn(x.boost));
+ if(x.boostN)add('naik',`${x.boostN.name}: kerusakan ${x.boostN.set?'menjadi ':'+'}${x.boostN.n}`,sd,tn(x.boostN));
+ if(x.weak)add('turun',`Kerusakan serangan -${x.weak.n}`,sd,tn(x.weak));
+ if(x.shield)add('lindung',`Tidak menerima kerusakan${x.shield.all?' dan efek':''} serangan${dariEf(x.shield)}`,o,tn(x.shield));
+ if(m.opal)add('lindung','Tidak menerima kerusakan serangan dari Pokémon Basic',o,m.opal);
+ if(x.teamShield)add('lindung',`Pokémon ${x.teamShield.tag==='futur'?'Futur':'Purba'} tidak menerima kerusakan dari Pokémon ex`,o,tn(x.teamShield));
+ if(x.red)add('lindung',`Kerusakan yang diterima -${x.red.n}${dariEf(x.red)}`,o,tn(x.red));
+ if(x.noWeak)add('lindung','Tidak memiliki Kelemahan',o,x.noWeak);
+ if(x.spiky)add('lindung',`Bila terkena serangan, penyerangnya menerima ${x.spiky.n} Token Kerusakan`,o,tn(x.spiky));
+ if(x.reflect)add('lindung','Bila terkena serangan, penyerangnya menerima kerusakan yang sama',o,x.reflect);
+ if(x.noRet)add('larang','Tidak bisa mundur',sd,x.noRet);
+ if(x.noAtk)add('larang','Tidak bisa menyerang',sd,x.noAtk);
+ if(x.noAtkN)add('larang',`Tidak bisa memakai ${x.noAtkN.n}`,sd,tn(x.noAtkN));
+ if(x.noAtkEver)add('larang',`Tidak bisa memakai ${x.noAtkEver} sampai meninggalkan Arena Bertarung`);
+ if(x.noEn)add('larang','Tidak bisa dipasangi Energi dari tangan',sd,x.noEn);
+ if(x.atkFlip)add('buruk',`Penentuan ${G.dadu?'dadu':'koin'} sebelum menyerang, serangan bisa gagal`,sd,x.atkFlip);
+ if(x.costUp)add('buruk',`Menyerang dan mundur butuh +${x.costUp.n} Energi`,sd,tn(x.costUp));
+ if(x.vuln)add('buruk',`Kerusakan yang diterima +${x.vuln.n}`,o,tn(x.vuln));
+ if(x.weakTo)add('buruk',`Kelemahan menjadi ${tipeN(x.weakTo.t)}`,x.weakTo.sd,tn(x.weakTo));
+ if(x.enCtr)add('buruk',`Menerima ${x.enCtr.n} Token Kerusakan bila dipasangi Energi`,sd,tn(x.enCtr));
+ if(x.enEnd)add('buruk','Giliran berakhir bila dipasangi Energi',sd,x.enEnd);
+ if(x.doom)add('buruk',x.doom.kind==='ctr'?`Menerima ${x.doom.n} Token Kerusakan di akhir giliran`:'KO di akhir giliran',sd,tn(x.doom));
+ if(x.bounty)add('buruk',`Bila KO, lawan mengambil +${x.bounty.n} Kartu Point`,x.bounty.sd,tn(x.bounty));
+ return L}
+/* efek untuk seluruh sisi: Stadium yang mengenai Pokémon sisi itu, dan efek pada pemainnya */
+function efekSisi(sd){const S=G[sd],o=opp(sd),P=inPlay(S),L=[],st=G.stadium&&G.stadium.card,tp=t=>'Pokémon '+tipeN(t),
+ add=(ic,t,s,tn)=>{const k=s?kapanEf(s,tn):'';if(k!==null)L.push({ic,t,k})},S1=(ic,t,kena)=>{if(typeof kena==='function'?P.some(kena):kena)L.push({ic,t,k:'',st:cname(st)})},pn=s=>s.t?tp(s.t):`Pokémon ${s.o}`,STG=['Basic','Stage 1','Stage 2'];
+ if(st&&bmax(sd)===8)S1('naik','Cadangan muat 8 Pokémon',true);
+ for(const s of st&&st.g||[])switch(s.op){
+  case'stHp':S1(s.n>0?'naik':'turun',`HP maksimal ${s.name||'Pokémon '+STG[s.stage]} ${s.n>0?'+':''}${s.n}`,m=>s.name?m.card.n===s.name:m.card.stage===s.stage);break;
+  case'stBoost':S1('naik',`Kerusakan serangan ${pn(s)} +${s.n}`,m=>ownerIs(m.card,s.o));break;
+  case'stFreeRet':S1('naik',`${pn(s)} mundur tanpa Energi`,m=>ownerIs(m.card,s.o));break;
+  case'stRetDown':S1('naik',`${s.name} mundur dengan Energi -${s.n}`,m=>m.card.n===s.name);break;
+  case'stEvoNew':S1('naik',`${tp(s.t)} boleh berevolusi di giliran masuknya`,m=>isT(m,s.t));break;
+  case'stRed':S1('lindung',`Kerusakan serangan ke ${pn(s)} -${s.n}`,m=>s.t?isT(m,s.t):ownerIs(m.card,s.o));break;
+  case'stNeutral':S1('lindung','Pokémon tanpa Peraturan tidak menerima kerusakan dari Pokémon ex',m=>!rule(m.card));break;
+  case'stBenchSafe':S1('lindung','Cadangan tidak menerima Token Kerusakan dari efek lawan',S.bench.length>0);break;
+  case'stNoCondEn':S1('lindung','Pokémon yang mengenakan Energi tidak terkena Kondisi Khusus',m=>m.en.length>0);break;
+  case'stToolsOff':S1('larang','Pokémon Tool tidak memiliki efek',m=>toolsOf(m).length>0);break;
+  case'stNoAb':S1('larang',`${tp(s.t)} tidak memiliki Ability`,m=>m.card.type===s.t&&!!m.card.ab);break;
+  case'stPoison':S1('buruk',`Racun menaruh ${s.n} Token Kerusakan lebih banyak`,m=>m.card.type!==s.not);break;
+  case'stBenchCtr':S1('buruk',`Basic yang masuk Cadangan menerima ${s.n} Token Kerusakan`,true);break;
+  case'stKeepConf':S1('buruk','Pusing tidak pulih walau berevolusi',m=>m.sp==='confused');break;
+  case'stTeraCost':S1('buruk','Serangan Pokémon Terastal butuh +1 Energi',m=>!!m.card.tera)}
+ for(const b of S.boost||[])add('naik',`Kerusakan serangan ${b.t?tp(b.t)+' ':b.norule?'Pokémon tanpa Peraturan ':''}+${b.n}${b.ex?' ke Pokémon ex':''}`,sd,b.tn);
+ for(const g of S.guard||[])add('lindung',`Kerusakan serangan yang diterima ${g.t?tp(g.t)+' ':''}-${g.n}`,o,g.tn);
+ if(S.noItem)add('larang','Tidak bisa memainkan Item',sd,S.noItem);
+ if(S.noEvoHand)add('larang','Tidak bisa berevolusi dari tangan',sd,S.noEvoHand);
+ if(S.noRetP)add('larang','Pokémon yang Racun tidak bisa mundur',sd,S.noRetP);
+ if(S.noAtkAll)add('larang','Pokémon tidak bisa menyerang',sd,S.noAtkAll);
+ if(S.noAtkEnLE)add('larang',`Pokémon dengan ${S.noAtkEnLE.k} Energi atau kurang tidak bisa menyerang`,sd,S.noAtkEnLE.tn);
+ return L}
+const efTeks=(L,p='\n')=>L.map(e=>`${e.st?e.st+': ':''}${e.t}${e.k?` (${e.k})`:''}`).join(p);
 const stUseOf=()=>G&&G.stadium&&(G.stadium.card.g||[]).find(s=>s.op==='stUse');
 function whyStadium(sd){const u=stUseOf(),S=G[sd];if(!u)return'Stadium ini tidak punya efek yang bisa dipakai';if(G.cur!==sd)return'Bukan giliranmu';if(S.used.stad)return'Efek Stadium sudah dipakai giliran ini';
  if(u.sup&&!(S.supPlayed&&(!u.supName||cname(S.supPlayed).includes(u.supName))))return u.supName?`Mainkan Supporter ${u.supName} dulu giliran ini`:'Mainkan Supporter dulu giliran ini';return genWhy(sd,{g:u.g})}

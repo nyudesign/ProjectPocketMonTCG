@@ -75,6 +75,14 @@ function cleanseFx(g,col){const s=g.scale.x,P=g.position;ring(P.x,P.z,0xffffff);
 function pillars(P,s,col){const up=SU();for(let i=0;i<9;i++){const ox=(i/8-.5)*1.1*s,h=1.4+Math.random()*1.2,c=i%3===1?col:i%2?0xa5f3fc:0xffffff;
  vsp(VX.pillar,c,P,1,700+i%3*80,(m,q)=>{const e=1-(1-q)**3;m.position.set(P.x+ox,P.y+.15,P.z).addScaledVector(up,s*(.15+e*h*.5));m.scale.set(s*.26,s*h*(.35+e*.65),1);m.material.opacity=Math.sin(Math.PI*Math.min(1,q*1.3))*.95},{d:i*22})}
  for(let i=0;i<10;i++){const ox=(Math.random()-.5)*s;vsp(VX.star,0xffffff,P,.2,800,(m,q)=>{m.position.set(P.x+ox,P.y+.2,P.z).addScaledVector(up,s*q*2.2);m.scale.setScalar(s*.16*Math.sin(Math.PI*q));m.material.opacity=Math.sin(Math.PI*q)},{d:100+i*40})}}
+/* kekuatan Pokémon naik/turun ala TCG Pocket (tools/ref/pocket-vfx-naik.jpg, -turun.jpg): kabut, garis cahaya, dan cincin tipis yang naik (emas) atau tenggelam (biru) sambil melebar; T = {x,y,z,s} kartunya */
+const CDG=new THREE.RingGeometry(.485,.5,72);
+function cahayaDaya(T,naik){const s=T.s,P=V3(T.x,T.y+.15,T.z),up=SU(),D=naik?850:950,W=naik?[0xff9a3c,0xffc861,0xfff1c4]:[0x3b82f6,0x38bdf8,0xc7e6ff];
+ vsp(VX.glow,W[0],P.clone().addScaledVector(up,.2*s),1,D,(m,q)=>{m.scale.set(s*1.75,s*2.1,1);m.material.opacity=Math.sin(Math.PI*q)*.6});
+ for(let i=0;i<16;i++){const ox=((i*7%16)/15-.5)*1.05*s,l=s*(.35+Math.random()*.5),a=(Math.random()*.5-.75)*s;
+  vsp(VX.pillar,W[i%3],P,1,420+Math.random()*240,(m,q)=>{const e=naik?q:1-q;m.position.set(P.x+ox,P.y,P.z).addScaledVector(up,a+e*1.5*s);m.scale.set(s*.05,l,1);m.material.opacity=Math.sin(Math.PI*q)},{d:i*28,r:naik?0:Math.PI})}
+ for(let i=0;i<(naik?3:2);i++){const m=new THREE.Mesh(CDG,new THREE.MeshBasicMaterial({color:naik?W[1+i%2]:[0x818cf8,0x60a5fa][i],transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;scene.add(m);
+  FXL.push({o:m,t0:performance.now()+160+i*130,dur:D-160,upd(q){if(q<0)return;const e=1-(1-q)**2,k=s*(1.05+e*.85);m.position.set(P.x,P.y+.05+(naik?e:1-e)*.7*s,P.z).addScaledVector(up,naik?.15*s+e*.3*s:.4*s-e*.6*s);m.scale.set(k,k*.62,1);m.material.opacity=Math.sin(Math.PI*Math.min(1,q*1.15))*.95}})}}
 const DOMEG=new THREE.IcosahedronGeometry(1,1);
 function dome(g){const m=new THREE.Mesh(DOMEG,new THREE.MeshBasicMaterial({color:0xbae6fd,wireframe:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(m);
  FXL.push({o:m,t0:performance.now(),dur:1500,upd(p){m.position.copy(g.position);m.scale.set(g.scale.x*.78,g.scale.x*.5,g.scale.x);m.rotation.y=p*1.6;m.material.opacity=Math.sin(Math.PI*p)*.9}})}
