@@ -967,9 +967,9 @@ function syarat(k){if(SYR[k])return SYR[k];const c=CARDS[k],R=SYR[k]={p:[],rugi:
   if(/Ambil .*Deck|tambahkan ke Kartu Pegangan/.test(tx))R.bantu=1.6;if(/Energi Dasar/.test(tx)&&/kenakan/.test(tx)){R.acc=en;R.bantu=2}}
  return R}
 const BSM={},bisaMain=nm=>BSM[nm]??(BSM[nm]=Object.values(CARDS).some(c=>!c.hide&&polos(c.n)===nm&&!isMon(c))),   // kartu Trainer/Energi bernama nm (Pokémon bernama nm harus ada di deck)
- penuhi=(s,L,ET)=>{const M=Object.keys(L).filter(k=>isMon(CARDS[k]));return s.f?s.n?M.reduce((a,k)=>a+(s.f(CARDS[k])?L[k]:0),0)>=s.n:M.some(k=>s.f(CARDS[k])):s.t?s.t.some(t=>ET.has(t)):s.ks?M.some(k=>[CARDS[k].ab,...CARDS[k].atk].some(a=>a&&a.tx&&new RegExp('menjadi[^.]*'+s.ks).test(a.tx))):M.some(k=>polos(CARDS[k].n)===s.nm)||bisaMain(s.nm)},
+ penuhi=(s,L,ET,ketat)=>{const M=Object.keys(L).filter(k=>isMon(CARDS[k]));return s.f?s.n?M.reduce((a,k)=>a+(s.f(CARDS[k])?L[k]:0),0)>=s.n:M.some(k=>s.f(CARDS[k])):s.t?s.t.some(t=>ET.has(t)):s.ks?M.some(k=>[CARDS[k].ab,...CARDS[k].atk].some(a=>a&&a.tx&&new RegExp('menjadi[^.]*'+s.ks).test(a.tx))):(ketat?Object.keys(L):M).some(k=>polos(CARDS[k].n)===s.nm)||!ketat&&bisaMain(s.nm)},   // ketat: deck sudah jadi, kartu bernama itu harus benar-benar ada
  rugiDeck=L=>{const M=Object.keys(L).filter(k=>isMon(CARDS[k]));return M.some(k=>{const r=syarat(k).rugi;return r&&M.some(x=>r(CARDS[x]))})},
- mati=(L,ET)=>Object.keys(L).filter(k=>isMon(CARDS[k])&&syarat(k).p.some(s=>s.ab&&!penuhi(s,L,ET)));   // Pokémon yang syarat Ability-nya tidak ada di deck
+ mati=(L,ET,ketat)=>Object.keys(L).filter(k=>isMon(CARDS[k])&&syarat(k).p.some(s=>s.ab&&!penuhi(s,L,ET,ketat)));   // Pokémon yang syarat Ability-nya tidak ada di deck
 /* bobot undian keluarga f (erat = kelompok sempit: pelatih, Terastal, Futur, Purba, Mega; n lembar tiap tahap) untuk deck L: menutup kebutuhan yang sudah ada > sekelompok > biasa > Ability-nya sendiri mati */
 function cocok(f,n,L,ET){const X={...L};f.forEach((k,i)=>X[k]=(X[k]||0)+n[i]);let w=1;
  for(const k of f){const s=syarat(k);for(const p of s.p)w*=penuhi(p,X,ET)?p.f&&penuhi({f:p.f},L,ET)?p.erat?6:2:1:p.ab?.04:.5;if(!s.acc||!s.acc.length||s.acc.some(t=>ET.has(t)))w*=s.bantu}
@@ -1004,6 +1004,8 @@ function buildRecDeck(fmt='std',awal=null,gaya=null){const M=typeof META_POLA===
   if(tries<100&&(rugiDeck(L)||mati(L,ET).length))continue;   // ada Ability yang mati atau merugikan sendiri: undi ulang. Yang tidak bisa dipenuhi (mis. kartu pilihan pemain) dilepas dulu, Energi yang tidak cocok paling akhir
   const nP=countDeck(L),cv=pick(M.cnt[Object.keys(M.cnt).sort((a,b)=>Math.abs(a-nP)-Math.abs(b-nP))[0]]),s2=+Object.keys(L).some(k=>CARDS[k].stage===2),punya=f=>Object.keys(L).reduce((a,k)=>a+(f(CARDS[k])?L[k]:0),0),KD=['supporter','item','tool','stadium','senergy'],enD=punya(c=>c.k==='energy'),sisa=KD.map((kd,i)=>Math.max(0,cv[i]-punya(c=>c.k===kd)));let ace=punya(c=>c.ace);
   if(awal)for(const jatah=Math.max(0,60-countDeck(L)-Math.max(0,cv[5]-enD));sisa.reduce((a,b)=>a+b,0)>jatah;)sisa[sisa.indexOf(Math.max(...sisa))]--;   // jumlah per jenis: dari list yang jumlah Pokémonnya paling dekat
+  for(const s of Object.keys(L).filter(k=>isMon(CARDS[k])).flatMap(k=>syarat(k).p))if(s.ab&&s.nm&&!penuhi(s,L,ET,1)){const k=Object.keys(CARDS).find(k=>polos(CARDS[k].n)===s.nm&&!isMon(CARDS[k])&&!CARDS[k].hide&&FORMATS[fmt].ok(CARDS[k])),i=k?KD.indexOf(CARDS[k].k):-1;
+   if(i>=0&&!(CARDS[k].ace&&ace)){const n=CARDS[k].ace?1:Math.min(3,awal?sisa[i]:3);muat4(k,n);sisa[i]=Math.max(0,sisa[i]-n);if(CARDS[k].ace)ace=1}}   // kartu yang disebut Ability (mis. Lokasi Festival) masuk lebih dulu
   KD.forEach((kd,i)=>{let left=sisa[i];const cand=trs.filter(k=>CARDS[k].k===kd&&fitsDeck(CARDS[k],L,ET)),bisa=k=>free(k)&&!(CARDS[k].ace&&ace),
     isi=k=>{const n=Math.min(left,CARDS[k].ace?1:M.tr[k][2]);q(k,n);left-=n;if(CARDS[k].ace)ace=1};
    for(const k of trs)if(L[k]&&CARDS[k].k===kd&&!CARDS[k].ace){const n=L[k];muat4(k,Math.min(left,M.tr[k][2]-n));left-=L[k]-n}   // Trainer pilihan pemain digenapkan ke jumlah yang lazim
@@ -1011,7 +1013,7 @@ function buildRecDeck(fmt='std',awal=null,gaya=null){const M=typeof META_POLA===
    while(left>0){const r=cand.filter(bisa).map(k=>[k,M.tr[k][s2]+.001]);if(!r.length)break;isi(pick(r)[0])}});   // sisa slot: undian berbobot tingkat pemakaian. Diisi berurutan, kartu teratas jenis kecil (Stadium) masuk ke hampir semua deck
   const E=60-countDeck(L);if(E<0||(!awal||tries<150)&&(E+enD<3||E+enD>22))continue;
   if(E)fillEn(L,ET,E);if((!awal||tries<150)&&[...ET].some(t=>punya(c=>c.k==='energy'&&c.t===t)<3))continue;   // Energi Dasar hanya tipe yang dipakai serangan Pokémon di deck
-  if(countDeck(L)!==60||!legal(L,fmt).ok)continue;
+  if(countDeck(L)!==60||!legal(L,fmt).ok||tries<100&&mati(L,ET,1).length)continue;
   return{L,name:lines.slice(0,2).map(f=>CARDS[f[f.length-1]].ni).join(' + '),utama:lines[0]}}
  return null}
 /* ---------- gaya main: model kecil yang belajar dari riwayat pertandingan di perangkat ini ----------
