@@ -88,12 +88,13 @@ kbd{font:600 11px var(--fd)}
 .dk .go1{flex:none;font:600 13.5px var(--fb);color:var(--paper);display:flex;align-items:center;gap:4px}
 .empty-st{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--ink2);border-radius:var(--r)}
 /* ---- HUD dalam pertandingan ---- */
-.hud{position:absolute;left:8px;display:none;align-items:center;gap:8px;width:fit-content;padding:5px 10px 5px 8px;background:var(--ink-a);color:var(--paper);border-radius:var(--rs);font:600 12.5px var(--fb);z-index:5}
+/* sisa Kartu Point: menempel di tepi dalam bingkai kipasnya (--x, --y dari fit()), sisi luar rata dengan bingkai */
+.hud{position:absolute;display:none;width:fit-content;padding:5px 8px 5px 6px;background:var(--ink-a);border-radius:var(--rs);z-index:5}.hud:has(.pips:empty){visibility:hidden}
 body.bt .hud{display:flex}
-#hudt{top:calc(6px + env(safe-area-inset-top,0px));max-width:calc(100vw - 16px)}#hudb{bottom:calc(6px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 196px)}
+#hudt{top:calc(var(--y) + 4px);right:var(--x)}#hudb{bottom:calc(var(--y) + 4px);left:var(--x)}
 #hudt .ic{color:#ff6b70}#hudb .ic{color:#7da2ff}
-.pl{display:flex;flex-direction:column;line-height:1.25;min-width:0;flex:none}.hud .nm{display:flex;align-items:center;gap:8px}.hud .nm b{display:flex;align-items:center;gap:5px;font-weight:600}
-.pips{display:flex;gap:3px;flex-wrap:nowrap}.pips i{width:8px;height:8px;border-radius:2.5px;border:1px solid #6b6d75;background:transparent}.pips i.on{background:var(--yel);border-color:var(--yel)}
+.hud .nm{display:flex;align-items:center;gap:6px}.hud .ic{width:14px;height:14px}
+.pips{display:flex;gap:3px}.pips i{width:8px;height:8px;border-radius:2.5px;border:1px solid #6b6d75;background:transparent}.pips i.on{background:var(--yel);border-color:var(--yel)}
 #bbar{position:absolute;right:8px;bottom:calc(6px + env(safe-area-inset-bottom,0px));display:none;gap:4px;z-index:5;padding:4px;background:var(--ink-a);border-radius:13px}body.bt #bbar{display:flex}
 #bbar .b{min-height:36px;padding:7px 11px 9px;font-size:13px;min-width:36px}
 #bbar .b::after{content:'';position:absolute;inset:-4px 0}   /* area tap ≥44px tanpa memperbesar tampilan */
@@ -264,7 +265,7 @@ body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh){visibility:hidden}
 /* label Kelemahan / Unggul di antara dua Pokémon Bertarung (ala TCG Pocket) dan di angka kerusakan */
 #lmh{position:fixed;inset:0;z-index:8;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .2s,visibility .2s}#lmh.on{visibility:visible;opacity:1}
 .lw{position:absolute;display:flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;background:var(--paper);color:var(--tx);border:2px solid var(--redd);border-radius:var(--rs);font:700 13px/1.15 var(--fd);white-space:nowrap}.lw .ci{width:16px;height:16px;margin:0}.lw.adv{background:var(--grn);border-color:var(--grn);color:#fff}
-.lw.ba{translate:0 calc(-100% - 2px)}.lw.at{translate:0 calc(-100% + 2px)}#lmh.on .lw{animation:lwin .28s cubic-bezier(.22,1,.36,1)}@keyframes lwin{from{scale:1.35;opacity:0}}
+.lw.ba{translate:-50% calc(-100% - 2px)}.lw.at{translate:0 calc(-100% + 2px)}#lmh.on .lw{animation:lwin .28s cubic-bezier(.22,1,.36,1)}@keyframes lwin{from{scale:1.35;opacity:0}}
 .dmg small{position:absolute;left:50%;bottom:calc(100% + 2px);translate:-50% 0;padding:3px 9px 4px;border-radius:7px;background:var(--redd);color:#fff;font:700 clamp(13px,calc(var(--fs)*.26),22px)/1.1 var(--fd);-webkit-text-stroke:0;text-shadow:none;letter-spacing:.02em}.dmg small.poison{background:#7a2fa8}.dmg small.burn{background:#b3410e}
 #pback{display:none;position:fixed;right:10px;top:50%;z-index:45}#panel.look{background:transparent;pointer-events:none}#panel.look .pk{visibility:hidden}
 #pflt{display:flex;gap:4px;align-items:center;font:600 13px var(--fb);color:var(--mute)}#pflt:empty{display:none}
@@ -518,7 +519,7 @@ body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh){visibility:hidden}
 .ar{--k:min(14.5cqw,18.5cqh);display:grid;grid-template-columns:repeat(5,var(--k));grid-template-rows:auto;justify-content:center;align-content:space-between;gap:4px min(2cqw,14px);padding-block:0}
 .ar figure{gap:3px}.ar figcaption{font-size:12.5px;white-space:nowrap}.ar .lwn{grid-column:3;height:calc(var(--k)*.95);overflow:hidden;display:flex;align-items:flex-end}
 .ar .ln{grid-column:1/-1;height:3px;background:rgb(255 255 255/.7);border-radius:2px}.ar .sisi{grid-column:4/6;align-self:end;justify-self:start;margin-bottom:6px;padding:4px 9px 5px;border-radius:7px;background:var(--redd);white-space:nowrap}
-.ar .pt{grid-column:1/3}.ar .pt div{display:grid;grid-template-columns:repeat(3,calc(var(--k)*.46));gap:4px}.ar .pt .kr{width:100%}.ar .bn{grid-column:1/-1}.ar .bn div{display:flex;gap:min(2cqw,14px)}
+.ar .pt{grid-column:1/3}.ar .pt div{display:flex}.ar .pt .kr{width:calc(var(--k)*.76)}.ar .pt .kr+.kr{margin-left:calc(var(--k)*-.56)}.ar .bn{grid-column:1/-1}.ar .bn div{display:flex;gap:min(2cqw,14px)}
 .ar .tg{grid-column:1/-1;height:calc(var(--k)*.9 + 20px);overflow:hidden}.ar .tg div{display:flex}.ar .tg .kr+.kr{margin-left:calc(var(--k)*-.28)}
 .gl{width:100%;border-collapse:collapse;font-size:13.5px;text-align:left}.gl th,.gl td{padding:6px 8px;border-bottom:1px solid var(--paper3)}.gl th{font:600 13px var(--fb);color:var(--tx2)}
 /* hasil pertandingan */
@@ -594,8 +595,6 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
 /* ---- desktop: panel di sisi kanan, tidak menutupi arena ---- */
 @media (min-width:761px) and (min-aspect-ratio:23/20){
  #bbar{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;right:12px}
- #hudt{top:calc(var(--mid,50%) - 44px);bottom:auto;left:auto;right:12px;max-width:260px}
- #hudb{top:calc(var(--mid,50%) + 8px);bottom:auto;left:auto;right:12px;max-width:260px}
  #pickbar{top:calc(66px + env(safe-area-inset-top,0px));left:auto;right:12px;transform:none;width:min(320px,28vw);max-width:none;font-size:13.5px;padding:10px 12px;gap:8px}
  #msg{top:calc(12px + env(safe-area-inset-top,0px));left:12px;transform:translate(0,-10px);max-width:min(360px,27vw);font-size:13.5px}
  #msg.on{transform:translate(0,0)}
@@ -603,11 +602,9 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
 /* ---- HP (potret): kartu tangan menyembul di tepi bawah ala Pocket; info & tombol di kanan garis tengah (--mid dari fit()) ---- */
 @media (max-aspect-ratio:23/20){
  #tl::before,#tl::after{width:clamp(14px,4.5vw,36px)}
- #hudt,#hudb{left:auto;right:6px;bottom:auto;max-width:64vw;padding:4px 9px 4px 7px;font-size:12px}
- #hudt{top:calc(var(--mid,50dvh) - 48px)}#hudb{top:calc(var(--mid,50dvh) + 19px)}
  #bbar{top:calc(var(--mid,50dvh) - 17px);bottom:auto;right:6px;padding:0;background:none}
  #bbar .b{min-height:34px}
- #hudt,#hudb,#bbar,#pickbar,#msg{scale:var(--hk,1)}#hudt,#hudb{max-width:calc(64vw/var(--hk,1))}#hudt{transform-origin:100% 100%}#hudb{transform-origin:100% 0}#bbar{transform-origin:100% 50%}#pickbar,#msg{transform-origin:0 0;max-width:calc(94vw/var(--hk,1))}
+ .hud,#bbar,#pickbar,#msg{scale:var(--hk,1)}#hudt{transform-origin:100% 0}#hudb{transform-origin:0 100%}#bbar{transform-origin:100% 50%}#pickbar,#msg{transform-origin:0 0;max-width:calc(94vw/var(--hk,1))}
  #b-end{order:1}#b-menu{order:2}
  #turn .tb{padding:6px 26px 7px}#turn .tb span{font-size:12px;max-width:80vw;text-align:center}
  #go{--gw:86vw}

@@ -226,7 +226,7 @@ const KORD={pokemon:0,supporter:1,item:2,tool:3,stadium:4,senergy:5,energy:6},by
 const panelPay=o=>panelPick({cards:o.mon.en,min:o.cost,max:o.cost,cost:true,card:o.mon.card,title:`Mundur ke ${cname(o.to.card)}. Pilih ${o.cost} Energi untuk dibuang ke Trash.`});
 /* --- Label Kelemahan ala TCG Pocket: tampil sebentar di sisi yang berhadapan tiap kali pasangan Pokémon Bertarung berubah (awal main, evolusi, ganti Pokémon) --- */
 const LMH={k:'',t:0},lmhOff=()=>{clearTimeout(LMH.t);$('lmh').className=''};
-const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&!z)return'';const[l,t]=px2(it.x-.5*it.s,it.y,it.z+s*(s<0?.9:.7)*it.s);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':'ba'}" style="left:${l}px;top:${t}px">${w?`Kelemahan ${costIcons(w.t)}×${w.x}`:'Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot)
+const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&!z)return'';const[l,t]=px2(it.x-(s<0?.5*it.s:0),it.y,it.z+s*(s<0?.9:.7)*it.s);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':'ba'}" style="left:${l}px;top:${t}px">${w?`Kelemahan ${costIcons(w.t)}×${w.x}`:'Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot)
 /* menu serangan terbuka: label di Pokémon Bot tetap tampil sampai menu ditutup */
 const lmhMenu=()=>{const b=G.o.active,y=b&&lemah(G.p.active,b,'o');clearTimeout(LMH.t);$('lmh').innerHTML=y?lmhTg(b,y,null,1):'';$('lmh').className=y?'on':''};
 const lmhSibuk=()=>UI.tfx||UI.stage||UI.drag||document.querySelector('.ov.on,#disc.on,#turn.on,#go.on,#am.on,#atkb.on,#abt.on,#ann.on,#ban.on,.dmg')||[...M.values()].some(g=>g.userData.fly||g.userData.evoT>performance.now());
@@ -634,7 +634,7 @@ function slotAt(px,pz){const hit=p=>Math.abs(px-p[0])<=p[2]/2+.07&&Math.abs(pz-p
   for(let i=0;i<BENCHN[m];i++)if((m>0||S.bench[i])&&hit(Z.ben(i,m)))return{t:`Cadangan ${nm} ${i+1}/${BENCHN[m]}${nmon(S.bench[i])}`,p:Z.ben(i,m),mon:S.bench[i]};
   if(hit(Z.dk(m)))return{t:`Deck ${nm}: ${S.deck.length} kartu`,p:Z.dk(m)};
   if(hit(Z.dis(m)))return{t:`Trash ${nm}: ${S.discard.length} kartu${S.discard.length?'\nKlik untuk melihat isinya':''}`,p:Z.dis(m)};
-  for(let i=0;i<6;i++)if(hit(Z.pri(i,m)))return{t:`Kartu Point ${nm}: ${S.prizes.length} tersisa\nDiambil saat membuat KO`,p:Z.pri(i,m)}}
+  const g=prizeBox(m);if(px>g.l&&px<g.r&&pz>g.t&&pz<g.b)return{t:`Kartu Point ${nm}: ${S.prizes.length} tersisa\nDiambil saat membuat KO`,p:Z.pri(Math.max(0,S.prizes.length-1),m)}}
  if(hit(LAY.stad))return{t:G.stadium?`Stadium: ${cname(G.stadium.card)}\nBerlaku untuk kedua pemain`:'Stadium (kosong)\nStadium berlaku untuk kedua pemain',p:LAY.stad,id:G.stadium&&G.stadium.card.id};return null}
 cvs.addEventListener('pointerdown',e=>{
  UI.dn={i:hitId(e),x:e.clientX,y:e.clientY,lx:e.clientX};try{cvs.setPointerCapture(e.pointerId)}catch(_){}
@@ -706,7 +706,7 @@ function loop(t){
   else if(UI.drag&&UI.drag.hi&&T.mon&&Math.abs(T.x-UI.drag.hi.x)<.01&&Math.abs(T.z-UI.drag.hi.z)<.01)ts*=1.07+Math.sin(s*8)*.015;
   g.position.x+=(tx+(d.sh>.02?(Math.random()-.5)*.25*d.sh:0)-g.position.x)*k;g.position.z+=(tz-g.position.z)*k;g.position.y+=(ty-g.position.y)*ky;
   g.scale.x+=(ts-g.scale.x)*ky;g.scale.y=g.scale.z=g.scale.x;g.rotation.x+=(rx-g.rotation.x)*(dr?.3:.14);d.rzb=(d.rzb??g.rotation.z)+((T.rz||0)-(d.rzb??g.rotation.z))*.12;d.st=(d.st||0)+((d.stz||0)-(d.st||0))*.12;g.rotation.z=d.rzb+d.st;
-  d.sh*=.9;d.fl*=.92;d.pop*=.9;const c=d.fl>.02?1-d.fl*.7:1;if(d.fl>.02||d.glow){d.f.material.color.setRGB(1,d.glow?1:c,d.glow?Math.min(1,c+.2):c);if(d.fl<=.02)d.glow=0}else if(d.ko)d.f.material.color.setRGB(.6,.52,.56);else if(T.zone==='hand'&&UI.placing&&G&&G.phase==='setup'&&T.c&&!bolehTaruh(T.c))d.f.material.color.setRGB(.4,.41,.45);/* persiapan: kartu yang belum bisa ditaruh diredupkan */else d.f.material.color.setRGB(1,1,1);g.children[1].material.color.setScalar(T.zone==='pz'?.55:1);/* punggung Kartu Point lebih gelap dari Pokémon */   // KO: meredup
+  d.sh*=.9;d.fl*=.92;d.pop*=.9;const c=d.fl>.02?1-d.fl*.7:1;if(d.fl>.02||d.glow){d.f.material.color.setRGB(1,d.glow?1:c,d.glow?Math.min(1,c+.2):c);if(d.fl<=.02)d.glow=0}else if(d.ko)d.f.material.color.setRGB(.6,.52,.56);else if(T.zone==='hand'&&UI.placing&&G&&G.phase==='setup'&&T.c&&!bolehTaruh(T.c))d.f.material.color.setRGB(.4,.41,.45);/* persiapan: kartu yang belum bisa ditaruh diredupkan */else d.f.material.color.setRGB(1,1,1);   // KO: meredup
   const o=OV.get(id);if(o){o.g.position.set(g.position.x,g.position.y+.045*g.scale.x,g.position.z);o.g.scale.setScalar(g.scale.x);o.g.rotation.x=g.rotation.x;o.g.rotation.z=d.st||0}   // ikut miring & skala kartu (stage ×1.5), kalau tidak panel HP tertutup kartu
   if(T.zone==='hand'){const q=PX.get(id);if(q){q.position.z=T.z-((UI.handUp&&!UI.drag)?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(UI.stage||UI.am&&!UI.amLook?1.7*LAY.hs:0);q.updateMatrixWorld()}}}
  updHp();cfUpdate(s);
