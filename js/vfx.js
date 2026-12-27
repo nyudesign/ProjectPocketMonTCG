@@ -80,9 +80,10 @@ function dome(g){const m=new THREE.Mesh(DOMEG,new THREE.MeshBasicMaterial({color
  FXL.push({o:m,t0:performance.now(),dur:1500,upd(p){m.position.copy(g.position);m.scale.set(g.scale.x*.78,g.scale.x*.5,g.scale.x);m.rotation.y=p*1.6;m.material.opacity=Math.sin(Math.PI*p)*.9}})}
 /* ---------- gerak penyerang: panggung (samping, menjauhi celah pita), terjang, kembali ---------- */
 const setOff=(gs,x,z,o)=>gs.forEach(g=>{const u=g.userData;u.off.x=x;u.off.z=z;Object.assign(u,o)});
-function stageAtk(a,sd){const m=sd==='p'?1:-1,P=portrait(),st=[(P?1.1:1.95)*m,P?.45*m+1.2/Math.tan(ELEV):.65*m,.16*m];/* HP: kamera miring membuat kartu terangkat (1,2) tampak naik; geser balik supaya pita tidak menutupi nama & HP */monMeshes(a).forEach(g=>{const u=g.userData;u.stg=st;u.off.x=st[0];u.off.z=st[1];Object.assign(u,{lift:1.2,stz:st[2],dash:0})})}
+const lekat=m=>[...m.en,...toolsOf(m)].map(c=>M.get(c.id)).filter(Boolean);   // kartu yang terpasang di bawah Pokémon
+function stageAtk(a,sd){const g=M.get(a.id);if(!g)return;UI.lone=a.id;lekat(a).forEach(q=>q.visible=false);/* menyerang: hanya kartu Pokémon itu yang tampak (user) */const m=sd==='p'?1:-1,P=portrait(),st=[(P?1.1:1.95)*m,P?.45*m+1.2/Math.tan(ELEV):.65*m,.16*m];/* HP: kamera miring membuat kartu terangkat (1,2) tampak naik; geser balik supaya pita tidak menutupi nama & HP */const u=g.userData;u.stg=st;u.off.x=st[0];u.off.z=st[1];Object.assign(u,{lift:1.2,stz:st[2],dash:0})}
 const restage=c=>c.gs.forEach(g=>{const u=g.userData,s=u.stg;if(s){u.off.x=s[0];u.off.z=s[1];Object.assign(u,{lift:1.2,stz:s[2]})}});
-function homeAtk(c){c.gs.forEach(g=>{const u=g.userData;u.stg=null;u.off.x=u.off.z=0;Object.assign(u,{lift:0,stz:0,dash:1})});setTimeout(()=>c.gs.forEach(g=>g.userData.dash=0),450)}
+function homeAtk(c){c.gs.forEach(g=>{const u=g.userData;u.stg=null;u.off.x=u.off.z=0;Object.assign(u,{lift:0,stz:0,dash:1})});setTimeout(()=>{c.gs.forEach(g=>g.userData.dash=0);if(UI.lone===c.a.id){UI.lone=null;lekat(c.a).forEach(q=>q.visible=true)}},450)}
 function dashAtk(c,f=.82,trail=1){const T=c.g.userData.t,tp=c.t.position,a=above(c.g,.3),b=above(c.t,.3);setOff(c.gs,(tp.x-T.x)*f,(tp.z-T.z)*f,{lift:.2,stz:0,dash:1});
  if(trail)FXL.push({o:new THREE.Object3D(),t0:performance.now(),dur:200,upd(){vsp(VX.streak,c.col,above(c.g,.3),1,240,(m,k)=>{m.scale.set(1.5,.3*(1-k),1);m.material.opacity=.7*(1-k)},{r:sang(a,b)})}});
  return sleep(190)}
@@ -136,15 +137,15 @@ async function atkIntro(o){const a=o.mon,c=a.card,g=M.get(a.id),b=$('atkb');b.in
  if(g){stageAtk(a,o.sd);gather(g,VC(c.type))}camFx(1.14,0);   // tanpa pelat aura di belakang kartu (user: tidak perlu)
  b.classList.remove('on');void b.offsetWidth;b.classList.add('on');/* pukulan mulai saat pita sedang keluar (85% animasinya), bukan sesudahnya */await sleep(1270);camFx();if(RMO)b.classList.remove('on');else b.onanimationend=()=>b.classList.remove('on');await sleep(60)}
 Object.assign(FX,{
- /* Pokémon Tool bereaksi, ala TCG Pocket: papan menggelap kecuali di sekitar Tool, garis cahaya memusat ke kartunya lalu berkilat putih, label nama
+ /* Pokémon Tool bereaksi, ala TCG Pocket: papan menggelap kecuali di sekitar kotak Tool yang membesar, garis cahaya memusat ke situ lalu berkilat putih, label nama
     tampil; gelap hilang (±1,6 dtk), baru efeknya dijalankan mesin. att: Tool yang membalas dengan Token Kerusakan, duri melesat ke penyerang */
- toolspot:async(tool,mon,att)=>{const g=M.get(tool.id),ag=att&&M.get(att.id),bw=ownerOf(mon)==='p',l=$('tfx'),t=showTag(`<b><em>Pokémon Tool</em>${cname(tool)}</b>`,M.get(mon.id),1);
-  try{if(g){const u=g.userData;Object.assign(u,{lift:1.2,pop:.9,glow:1});u.off.x=.95*g.scale.x;u.off.z=(bw?1:-1)*.12*g.scale.x;/* ke samping: HP & damage counter bek tetap terlihat */
-    const T=u.t||g.position,k=g.scale.x,[x,y]=px2(T.x+u.off.x,T.y+.6,T.z+u.off.z),r=Math.abs(px2(T.x+k*.5,T.y,T.z)[0]-px2(T.x-k*.5,T.y,T.z)[0]);
+ toolspot:async(tool,mon,att)=>{const o=OV.get(mon.id),tb=()=>o&&o.tb&&o.tb[tool.id],ag=att&&M.get(att.id),l=$('tfx'),P=new THREE.Vector3(),besar=k=>{const b=tb();if(b){b.scale.setScalar(1+1.3*k);b.position.x=TBXY(0)[0]+.2*k;b.position.z=.05+.3*k}},t=showTag(`<b><em>Pokémon Tool</em>${cname(tool)}</b>`,M.get(mon.id),1);
+  try{if(tb()){tb().getWorldPosition(P);const k=o.g.scale.x,[x,y]=px2(P.x+.2*k,P.y+.3*k,P.z),r=Math.max(46,Math.abs(px2(P.x+.3*k,P.y,P.z)[0]-px2(P.x-.3*k,P.y,P.z)[0]));
+    if(!RMO)FXL.push({o:new THREE.Object3D(),t0:performance.now(),dur:1720,upd(p){besar(p<.13?bkOut(p/.13):p>.88?(1-p)/.12:1)}});
     l.style.cssText=`--x:${x}px;--y:${y}px;--r:${r}px`;const hw=t.offsetWidth/2,at=y-r*.95;t.style.left=Math.min(innerWidth-6-hw,Math.max(6+hw,x))+'px';t.style.top=(at-t.offsetHeight<6?y+r*.95+t.offsetHeight:at)+'px';l.innerHTML='<i></i>'+Array.from({length:14},(_,i)=>`<s style="--a:${i*360/14+(i%3)*7}deg;--d:${(i%4)*60}ms"></s>`).join('');l.className='on'}
-   await sleep(RMO?700:1500);l.className='';await sleep(220);if(g&&ag){await shot(above(g,.3),above(ag,.5),{tex:VX.star,col:0xfde68a,s:.75,dur:380,h:.9,trail:0xfcd34d});boom(above(ag,.5),0xfcd34d,.9)}await sleep(120)}
-  finally{l.className='';if(g){const u=g.userData;u.lift=0;u.off.x=u.off.z=0}t.classList.remove('on','tool')}},
+   await sleep(RMO?700:1500);l.className='';await sleep(220);if(tb()&&ag){await shot(P,above(ag,.5),{tex:VX.star,col:0xfde68a,s:.75,dur:380,h:.9,trail:0xfcd34d});boom(above(ag,.5),0xfcd34d,.9)}await sleep(120)}
+  finally{l.className='';besar(0);t.classList.remove('on','tool')}},
  strike:async o=>{const a=o.a,g=M.get(a.id);if(!g)return;const t=o.tgt&&M.get(o.tgt.id),
-  c={a,g,t,gs:monMeshes(a),sd:o.sd,at:o.at,n:o.n,col:VC(a.card.type),big:Math.min(1.7,.85+Math.max(0,(o.n||0)*10)/160)};   // n = damage akhir/10 (Kepala untuk flip3)
+  c={a,g,t,gs:[g],sd:o.sd,at:o.at,n:o.n,col:VC(a.card.type),big:Math.min(1.7,.85+Math.max(0,(o.n||0)*10)/160)};   // n = damage akhir/10 (Kepala untuk flip3)
  const k=o.fail?'fail':t?vfxOf(a.card,o.at):'buff';ATK.hc=VHC[k]||null;
  try{await VR[k](c)}finally{homeAtk(c);setTimeout(()=>ATK.hc=null)}}});

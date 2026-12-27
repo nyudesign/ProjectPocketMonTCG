@@ -91,7 +91,7 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;
  if($('panel').classList.contains('look'))return $('pback').click();
  if($('panel').classList.contains('on')&&$('p-cancel').style.display!=='none')return $('p-cancel').click();
  if(UI.pkcb&&$('pk-x').style.display!=='none')$('pk-x').click()});
-function closeAll(){pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;if(UI.pan)pan(false);UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
+function closeAll(){UI.lone=null;pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;if(UI.pan)pan(false);UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
 FX.log=t=>{const lb=$('lgb');if(lb)lb.insertAdjacentHTML('beforeend',logRow(t));if(!/^(Kamu|Giliran \d)/.test(t))say(t,2400,/^Bot/.test(t)||G.cur==='o'?'bot':'info')};   // aksi Bot & hasil efek tampil sebagai pesan singkat
 FX.sync=()=>{sync();const d=UI.disc;if($('disc').classList.contains('on')&&G[d.sd].discard.length!==d.n)discIsi(d.sd,d.f)};
 /* --- Zoom --- */
@@ -303,7 +303,6 @@ const tyVars=(el,t)=>['--b1','--b2','--tt'].forEach((k,i)=>el.style.setProperty(
 const showTag=(html,g,tool)=>{const t=$('abt');t.innerHTML=html;t.classList.remove('on');t.classList.toggle('tool',!!tool);void t.offsetWidth;t.classList.add('on');
  if(!g){t.style.left='50%';t.style.top='16%';return t}const p=g.position,sy=z=>(1-p.clone().setZ(z).project(cam).y)/2*innerHeight,y=sy(p.z-.9*g.scale.x),hw=t.offsetWidth/2;
  t.style.left=Math.min(innerWidth-6-hw,Math.max(6+hw,(p.clone().project(cam).x+1)/2*innerWidth))+'px';t.style.top=(y-t.offsetHeight<6?sy(p.z+.8*g.scale.x)+t.offsetHeight:y)+'px';return t};
-const monMeshes=m=>[m.id,...m.en.map(e=>e.id),m.tool&&m.tool.id].map(i=>M.get(i)).filter(Boolean);
 Object.assign(FX,{
  /* kocok ala PTCGL: kartu deck berhamburan sambil berputar di sekitar deck, lalu dirapikan lagi */
  shuffle:async sd=>{const[x,z,s0]=Z.dk(sd==='p'?1:-1),t0=performance.now(),D=RMO?200:950;shufT[sd]=t0+D;
@@ -392,7 +391,7 @@ Object.assign(FX,{
  /* tunggu angka damage, HP turun, label kondisi, & kartu terbang selesai (efek serangan/Checkup), lalu jeda ms; tanpa animasi yang baru selesai = langsung lanjut */
  settle:async(ms=TEMPO.langkah)=>{for(let i=0;i<120;i++){const now=performance.now();let busy=!!document.querySelector('.dmg,.stp');for(const o of OV.values())if(o.a&&now<o.a.t0+o.a.D+120)busy=true;for(const g of M.values())if(g.userData.fly)busy=true;if(!busy)break;TENANG=now;await sleep(50)}const w=TENANG+ms-performance.now();if(w>0&&!RMO)await sleep(w)},
  /* pita giliran di garis tengah ~1,9 dtk; selama itu kartu belum boleh dimainkan (UI.tfx) karena kartu awal giliran belum diambil */
- turnstart:async sd=>{UI.tfx=1;hud();await FX.settle(TEMPO.giliran);closeAm();const l=$('tl');l.className='';void l.offsetWidth;l.className='on '+sd;const t=$('turn'),S=G[sd],first=sd==='p'&&S.tn===1;
+ turnstart:async sd=>{UI.lone=null;UI.tfx=1;hud();await FX.settle(TEMPO.giliran);closeAm();const l=$('tl');l.className='';void l.offsetWidth;l.className='on '+sd;const t=$('turn'),S=G[sd],first=sd==='p'&&S.tn===1;
   const note=first?(G.first==='p'?'Giliran pertama: belum boleh menyerang, memakai Supporter, atau evolusi':'Giliran pertama: belum boleh evolusi'):'';
   t.innerHTML=`<div class="tb"><small>Giliran ke-${S.tn}</small><b>${sd==='p'?'Kamu':'Bot'}</b>${note?`<span>${note}</span>`:''}</div>`;t.className='on '+sd;
   if(first)say('Seret kartu dari tangan ke arena. Pokémon bertepi kuning punya Ability yang bisa dipakai.',5200,'good');
@@ -546,7 +545,7 @@ function moveDrag(e){
    else if(d.tg&&d.tg.length)txt=c.k==='pokemon'?`Seret ke ${c.from} yang menyala`:'Seret ke Pokémon yang menyala';
    else{const m=c.k==='pokemon'?mons.find(q=>q.mon.card.n===c.from):mons[0],w=isEn(c)?whyEnergy('p',m&&m.mon):m?(c.k==='tool'?whyTool('p',c,m.mon):whyEvolve('p',c,m.mon)):`Tidak ada ${c.from} di Arena`;txt='⛔ '+w}}
   else if(c.k==='pokemon'||c.fossil){const w=c.fossil?whyFossil('p',c):whyBasic('p',c);d.act=!w&&benZone?1:0;d.hi={x:slotBen[0],z:slotBen[1],s:slotBen[2],ok:!w};txt=w?'⛔ '+w:benZone?'Lepas di Cadangan':'Seret ke Cadangan yang menyala'}
-  else{const w=whyTrainer('p',c),inZ=Math.abs(d.x)<2.3&&Math.abs(d.z)<.65;d.dz=1;d.act=!w&&inZ?1:0;d.dzc=w?0xff5a5a:inZ?0x4dff88:0xb6ffcc;txt=w?'⛔ '+w:inZ?'Lepas untuk memainkan kartu':'Seret ke kotak di tengah arena'}}
+  else{const w=whyTrainer('p',c),[dc,dw]=dropX(),inZ=Math.abs(d.x-dc)<dw&&Math.abs(d.z)<.65;d.dz=1;d.act=!w&&inZ?1:0;d.dzc=w?0xff5a5a:inZ?0x4dff88:0xb6ffcc;txt=w?'⛔ '+w:inZ?'Lepas untuk memainkan kartu':'Seret ke kotak yang menyala di tengah arena'}}
  if(txt!==d.txt){d.txt=txt;say(txt,6000)}}
 function drop(){
  const d=UI.drag;UI.drag=null;cvs.style.cursor='';
@@ -577,7 +576,7 @@ function fxCoin(m){const it=LI.get(m.id);if(it){ring(it.x,it.z,0xfcd34d);burst(i
    aslinya muncul saat HP mulai turun (o.hold). Lepas di luar sasaran: kembali melengkung ke baki. Bayangan di meja menunjukkan tinggi koin, jejak emas saat terbang */
 const RES={},CV=new THREE.Vector3(),CA=new THREE.Vector3(),bkOut=x=>1+2.7*(x-1)**3+1.7*(x-1)**2;   // RES: damage yang masih di udara per Pokémon, agar koin berikutnya menuju slot token berikutnya
 function coinThrow(m,mon,land,from){const u=m.userData;RES[mon.id]=(RES[mon.id]||0)+10;u.st=null;m.visible=true;
- u.fl={t0:performance.now(),D:RMO?1:from?520:420,P:(from||m.position).clone(),k:from?0:u.k,pop:!!from,mon,land,L:tokXY(coinsFor(mon.dmg+RES[mon.id]).length-1,conds(mon).length)}}   // from: Bot, koin melompat keluar dari kartu sumber
+ u.fl={t0:performance.now(),D:RMO?1:from?520:420,P:(from||m.position).clone(),k:from?0:u.k,pop:!!from,mon,land,L:tokXY(coinsFor(mon.dmg+RES[mon.id]).length-1,conds(mon).length,toolsOf(mon).length)}}   // from: Bot, koin melompat keluar dari kartu sumber
 const coinBack=m=>{const u=m.userData;u.fl={t0:performance.now(),D:RMO?1:300,P:m.position.clone(),k:u.k,back:1}};
 /* posisi melayang koin ke-i: di atas kartu asalnya (UI.stage.at), 1 baris (≤3 koin) atau 2 baris; tanpa kartu asal: baki lama di dekat tangan */
 function trayPos(i,s,v){const st=UI.stage,it=st&&st.at&&LI.get(st.at.id),b=1.6+Math.sin(s*3+i)*.07;if(!it)return v.set(-(LAY.W/2-.9)+i*.75,b,(LAY.handZ||5)-1.4);
@@ -587,7 +586,7 @@ function trayPos(i,s,v){const st=UI.stage,it=st&&st.at&&LI.get(st.at.id),b=1.6+M
    Petunjuk singkat menempel di bawah koin (#pickbar.near), kartu tangan turun selama langkah ini (loop), isyarat seret menyusul (stageUI) */
 function coinStage(st,txt,cancel){const a=st.at,o=a&&OV.get(a.id),g=a&&M.get(a.id),nt=a?coinsFor(a.dmg).length:0,now=performance.now();UI.stage=st;
  DCS.forEach((m,i)=>{const u=m.userData;u.st=null;m.visible=i<st.max;if(!m.visible)return;
-  const P=o&&nt?o.g.localToWorld(new THREE.Vector3(...tokXY(Math.min(i,nt-1),conds(a).length),.07)):g?g.position.clone().setY(.4):trayPos(i,0,new THREE.Vector3());
+  const P=o&&nt?o.g.localToWorld(new THREE.Vector3(...tokXY(Math.min(i,nt-1),conds(a).length,toolsOf(a).length),.07)):g?g.position.clone().setY(.4):trayPos(i,0,new THREE.Vector3());
   u.fl={t0:now+i*80,D:RMO?1:360,P,k:.2,back:1}});
  st.ht=now+(RMO?0:700+st.max*80);$('pickbar').classList.add('near');pickShow(txt,cancel);stageUI(now);sync()}
 /* langkah koin: petunjuk menempel tepat di bawah kumpulan koin. Isyarat seret (garis putus-putus + tangan) dari koin ke sasaran pertama
@@ -692,7 +691,7 @@ function glows(){const L=[];if(!G||!G.p)return L;const dr=UI.drag,hi=dr&&dr.hi,n
  if(UI.attach&&(!dr||dr.pend))UI.attach.tgts.forEach(nyala);   // pasang Energi dari efek: sasaran menyala
  if(UI.candy&&(!dr||dr.candy))UI.candy.mons.filter(m=>!dr||UI.candy.ok(dr.card,m)).forEach(nyala);   // Permen Langka: Basic sasaran
  if(!UI.drag)for(const id of[...(UI.abl||[]),...(UI.stl?[UI.stl]:[])]){const it=LI.get(id);if(it)L.push({x:it.x,z:it.z,s:it.s,ok:1})}   // Ability siap: cahaya tepi kuning ala Pocket (tak saat drag, agar tak tertukar dgn sasaran)
- if(UI.atk&&!UI.drag){const it=LI.get(UI.atk);if(it)L.push({x:it.x,z:it.z,s:it.s*1.08,ok:4})}   // bisa menyerang: cincin cyan ala Pocket (ketuk = menu serangan), sedikit lebih besar dari cincin Ability
+ if(UI.atk&&!UI.drag&&!UI.lone){const it=LI.get(UI.atk);if(it)L.push({x:it.x,z:it.z,s:it.s*1.08,ok:4})}   // bisa menyerang: cincin cyan ala Pocket (ketuk = menu serangan), sedikit lebih besar dari cincin Ability
  if(UI.hp)L.push(UI.hp);
  return L}
 /* lift & skala tambahan kartu yang berevolusi menurut waktu t (dtk): diam saat kartu baru menumpuk, naik (ease-out-back), melayang, turun (ease-in-out) */
@@ -726,7 +725,7 @@ function loop(t){
  updHp();cfUpdate(s);
  for(const k in AURA_M)AURA_M[k].opacity=.55+Math.sin(s*3)*.2;glowUpd(s);
  ZH.visible=false;slbUpd();
- const dzv=!!(UI.drag&&UI.drag.dz);DZ.visible=dzv;if(dzv){DZ.material.color.setHex(UI.drag.dzc||0x4dff88);DZ.material.opacity=.75+Math.sin(s*7)*.25}
+ const dzv=!!(UI.drag&&UI.drag.dz);DZ.visible=dzv;if(dzv){const[dc,dw]=dropX();DZ.position.x=dc;DZ.scale.x=dw/2.3;DZ.material.color.setHex(UI.drag.dzc||0x4dff88);DZ.material.opacity=.75+Math.sin(s*7)*.25}
  coinsUpd(s,now);stageUI(now);
  const gl=glows();RG.forEach((m,i)=>{const g=gl[i];if(!g){m.visible=false;return}m.visible=true;m.position.set(g.x,.2,g.z);m.scale.setScalar(g.s*1.14);m.material.color.setHex(g.ok===4?0x38d9ff:g.ok===3?0x9bdcff:g.ok?0xfcd34d:0xfb7185);m.material.opacity=.7+Math.sin(s*9)*.3});
  if(CS){const i=Math.min(CS.F.length-1,((now-CS.t0)*.12)|0);coinPose(CS.F[i]);if(i>=CS.F.length-1&&!CS.done){CS.done=1;CS.res()}}   // simulasi 120 langkah/dtk
