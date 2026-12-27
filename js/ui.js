@@ -226,7 +226,7 @@ const KORD={pokemon:0,supporter:1,item:2,tool:3,stadium:4,senergy:5,energy:6},by
 const panelPay=o=>panelPick({cards:o.mon.en,min:o.cost,max:o.cost,cost:true,card:o.mon.card,title:`Mundur ke ${cname(o.to.card)}. Pilih ${o.cost} Energi untuk dibuang ke Trash.`});
 /* --- Label Kelemahan ala TCG Pocket: tampil sebentar di sisi yang berhadapan tiap kali pasangan Pokémon Bertarung berubah (awal main, evolusi, ganti Pokémon) --- */
 const LMH={k:'',t:0},lmhOff=()=>{clearTimeout(LMH.t);$('lmh').className=''};
-const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&!z)return'';const[l,t]=px2(it.x-(s<0?.5*it.s:0),it.y,it.z+s*(s<0?.9:.7)*it.s);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':'ba'}" style="left:${l}px;top:${t}px">${w?`Kelemahan ${costIcons(w.t)}×${w.x}`:'Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot)
+const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&!z)return'';const[l,t]=px2(it.x-(s<0?.5:LAYMODE?0:-.5)*it.s,it.y,it.z+s*(s<0?.9:.7)*it.s);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':LAYMODE?'ba':'ba ka'}" style="left:${l}px;top:${t}px">${w?`Kelemahan ${costIcons(w.t)}×${w.x}`:'Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot; HP: rata kanan kartu, supaya tidak menutupi pil Kartu Point di kanannya)
 /* menu serangan terbuka: label di Pokémon Bot tetap tampil sampai menu ditutup */
 const lmhMenu=()=>{const b=G.o.active,y=b&&lemah(G.p.active,b,'o');clearTimeout(LMH.t);$('lmh').innerHTML=y?lmhTg(b,y,null,1):'';$('lmh').className=y?'on':''};
 const lmhSibuk=()=>UI.tfx||UI.stage||UI.drag||document.querySelector('.ov.on,#disc.on,#turn.on,#go.on,#am.on,#atkb.on,#abt.on,#ann.on,#ban.on,.dmg')||[...M.values()].some(g=>g.userData.fly||g.userData.evoT>performance.now());
@@ -653,14 +653,14 @@ cvs.addEventListener('pointermove',e=>{
  if(dn){const mv=Math.hypot(e.clientX-dn.x,e.clientY-dn.y);
   if(dn.br){   // jari di kartu tangan (HP): menyamping = lihat kartu lain ala Pocket, naik = seret kartu yang sedang dilihat
    const up=dn.y-e.clientY;if(mv<=9)return;if(dn.br===1&&up<Math.abs(e.clientX-dn.x))dn.br=2;
-   if(dn.br===1||up>28||e.clientY<px2(0,1,LAY.handZ-.7*LAY.hs)[1]-6){dn.br=0;dn.lpOn=0;dn.pan=1;hideHv();const it=LI.get(hov);if(it){startDrag(it);if(UI.drag)return moveDrag(e)}hov=null;return}
+   if(dn.br===1||up>28||e.clientY<handTop()-6){dn.br=0;dn.lpOn=0;dn.pan=1;hideHv();const it=LI.get(hov);if(it){startDrag(it);if(UI.drag)return moveDrag(e)}hov=null;return}
    const i=hitId(e),it=i!==null&&LI.get(i);if(it&&it.zone==='hand'&&i!==hov){hov=i;showHv(it.c)}dn.pan=1;return}
   if(mv>9){clearTimeout(dn.lp);if(dn.lpOn){hideHv();dn.lpOn=0}}
   if(mv>9&&dn.i!==null&&!dn.pan){const it=LI.get(dn.i);if(it&&G){startDrag(it);if(UI.drag)return moveDrag(e)}dn.pan=1}
   if(mv>9)dn.pan=1;return}
  if(e.pointerType==='mouse'&&G&&G.p){const onCoin=hitCoin(e)>=0,i=onCoin?null:hitId(e),it=i!==null&&LI.get(i);hov=it&&it.zone==='hand'?i:null;cvs.style.cursor=onCoin?'grab':'';   // koin damage counter ada di atas kartu: tanpa pratinjau/tooltip kartu di bawahnya
   let overHand=false;
-  if(LAYMODE&&!UI.drag&&!UI.stage&&!UI.attach&&!UI.panel){const bz=Z.ben(2,1),by=px2(0,.06,bz[1]+.7*bz[2])[1],sh=(1-LAY.hvis)*1.4*LAY.hs+.3,topY=px2(0,.95,(LAY.handZ||5)-sh-.7*LAY.hs)[1];
+  if(LAYMODE&&!UI.drag&&!UI.stage&&!UI.attach&&!UI.panel){const bz=Z.ben(2,1),by=px2(0,.06,bz[1]+.7*bz[2])[1],sh=(1-LAY.hvis)*1.4*LAY.hs+.3,topY=handTop(sh);
    if(!UI.handUp&&e.clientY>by+2)UI.handUp=true;else if(UI.handUp&&e.clientY<topY-6)UI.handUp=false;overHand=UI.handUp&&e.clientY>topY}else UI.handUp=false;
   if(canPrev(it)&&!UI.panel&&!$('zoom').classList.contains('on'))showHv(it.c);else hideHv();
   const tip=$('tip');let tt='',rg=null;
@@ -701,12 +701,12 @@ function loop(t){
    continue}
   if(d.fly){if(now>=d.fly.t0&&flyStep(g,d.fly,now,T.x,T.y,T.z,T.s,1))d.fly=null;continue}   // sedang terbang melengkung ke discard
   const dr=UI.drag&&UI.drag.id===id,hv=hov===id&&T.zone==='hand',ev=d.evo&&evoCurve((now-d.evo.t0)/1000),k=dr?.4:d.dash?.32:T.dl?.22:.17,ky=ev?1:k,lf=ev?ev[0]:d.lift||0;   // ev: timeline evolusi (tanpa lerp = tanpa jeda)
-  let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+((UI.stage||UI.am&&!UI.amLook)&&T.zone==='hand'?1.7*LAY.hs:0)/* langkah koin & menu Pokémon: tangan turun keluar layar */,ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv?.1:0):Math.PI/2;
+  let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+((UI.stage||UI.am&&!UI.amLook)&&T.zone==='hand'?1.7*LAY.hs:0)/* langkah koin & menu Pokémon: tangan turun keluar layar */,ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv&&LAYMODE?.1:0):Math.PI/2;
   if(T.zone==='dk'&&shufT[T.sd]>t){const i=+id.slice(3);tx+=Math.sin(t/60+i*2)*.5;tz+=Math.cos(t/55+i)*.18;ty+=.12*Math.abs(Math.sin(t/90+i))}
   if(UI.candy&&T.zone==='hand'&&!dr&&UI.candy.cards.includes(T.c)){ty+=.35;tz-=.3;ts*=1.04+Math.sin(s*6)*.025}   // Permen Langka: kartu Stage 2 yang bisa dipakai terangkat & berdenyut
   if(T.dl&&!dr&&now<T.dl.t1){const P=Z.dk(T.sd==='p'?1:-1);tx=P[0];tz=P[1];ty=.14;ts=P[2];rx=Math.PI/2}   // bagi kartu awal: tunggu di deck
   if(d.grow){if(now<d.grow)ts=.001;else d.grow=0}   // Energi/Tool baru: tumbuh di bawah Pokémon setelah hantunya masuk (tuck)
-  if(dr){tx=UI.drag.x;tz=UI.drag.z;ty=1.6;ts=1.2;rx=-Math.PI/2+.3}
+  if(dr){tx=UI.drag.x;tz=UI.drag.z;ty=1.6;ts=1.2;rx=-Math.PI/2+Math.max(.3,LAY.tilt)}
   else if(UI.drag&&UI.drag.hi&&T.mon&&Math.abs(T.x-UI.drag.hi.x)<.01&&Math.abs(T.z-UI.drag.hi.z)<.01)ts*=1.07+Math.sin(s*8)*.015;
   g.position.x+=(tx+(d.sh>.02?(Math.random()-.5)*.25*d.sh:0)-g.position.x)*k;g.position.z+=(tz-g.position.z)*k;g.position.y+=(ty-g.position.y)*ky;
   g.scale.x+=(ts-g.scale.x)*ky;g.scale.y=g.scale.z=g.scale.x;g.rotation.x+=(rx-g.rotation.x)*(dr?.3:.14);d.rzb=(d.rzb??g.rotation.z)+((T.rz||0)-(d.rzb??g.rotation.z))*.12;d.st=(d.st||0)+((d.stz||0)-(d.st||0))*.12;g.rotation.z=d.rzb+d.st;

@@ -16,10 +16,10 @@ const GEO=new THREE.PlaneGeometry(1,1.4);
 let BENCHN={1:5,'-1':5};   // slot Cadangan per sisi (m=1 kamu, m=-1 Bot)
 /* HP: kamera miring ±54° ala TCG Pocket, Pokémon Bertarung paling besar. k = 0..1 dari fit(): makin tinggi layarnya makin besar kartunya */
 const L_PORT={k:0,as:()=>1.5+.35*L_PORT.k,az:()=>.745+.7*L_PORT.as(),act:m=>[0,L_PORT.az()*m,L_PORT.as()],ben:(i,m)=>{const n=BENCHN[m],big=n>5;return[(i-(n-1)/2)*(big?.74:1.2),(.745+1.4*L_PORT.as()+1.19)*m,big?.7:.98]},pri:(i,m)=>[-m*(2.43-i*.165),(L_PORT.az()+.2)*m,.7],dk:m=>[m*1.5,(L_PORT.az()+.2)*m,.7],dis:m=>[m*2.4,(L_PORT.az()+.2)*m,.7],stad:[-1.32,0,.55],
- W:6.3,Hg:10.9,elev:.95,zc:.15,hs:1.3,ohs:.7,hvis:.9,hmin:.62,ovis:.45,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
+ W:6.3,Hg:10.9,elev:.95,tilt:Math.PI/2-.95,zc:.15,hs:1.3,ohs:.7,hvis:.9,hmin:.62,ovis:.45,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
  labels:T=>{for(const m of[1,-1]){T('ACTIVE',0,.36*m,'center',11);T('BENCH',-2.25,2.68*m,'center',11);T('PRIZE',-2.05,.7*m,'center',10);T('DECK',1.5,2.15*m,'center',10);T('DISCARD',2.4,2.1*m,'center',9);T('TRASH',2.4,2.28*m,'center',9)}T('STADIUM',2.35,0,'center',10)}};
 const L_LAND={act:m=>[0,1.6*m,1.3],ben:(i,m)=>{const n=BENCHN[m],big=n>5;return[(i-(n-1)/2)*(big?.9:1.32),3.72*m,big?.82:1.06]},pri:(i,m)=>[-m*(4.58-i*.15),1.95*m,.8],dk:m=>[m*4.25,1.95*m,.8],dis:m=>[m*4.25,3.4*m,.8],stad:[-1.45,0,.7],   // Bench 8: lebih rapat
- W:10.6,Hg:10.5,elev:1.25,zc:.15,hs:1.7,ohs:.8,hvis:.64,ovis:.5,hsp:1.3,
+ W:10.6,Hg:10.5,elev:1.25,tilt:.15,zc:.15,hs:1.7,ohs:.8,hvis:.64,ovis:.5,hsp:1.3,
  labels:T=>{for(const m of[1,-1]){T('ACTIVE',-1.2,1.6*m,'right',13);T('BENCH',-3.75,3.72*m,'center',13);T('PRIZE',-4.05,.5*m,'center',12);T('DECK',4.25,1.28*m,'center',12);T('DISCARD',4.25,4.12*m,'center',11);T('TRASH',4.25,4.32*m,'center',11)}T('STADIUM',4.1,0,'center',12)}};
 let LAY=L_PORT,LAYMODE=null;
 const Z={act:m=>LAY.act(m),ben:(i,m)=>LAY.ben(i,m),pri:(i,m)=>LAY.pri(i,m),dk:m=>LAY.dk(m),dis:m=>LAY.dis(m)};
@@ -141,8 +141,9 @@ function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  if(land){LAY.handZ=Math.max(ctT+f*cdT/sE-LAY.hvis*hh+hh/2,bb+.18+hh/2);LAY.handW=LAY.W-1.3}
  else{/* HP ala Pocket: tangan menyembul hvis di atas strip HUD bawah, baris muat selebar layar; bila sempit, papan naik sampai Bench Bot mepet pil Bot */
   const cy=sE*cdT,ndc=(y,z)=>{const ry=y-cy,rz=z-cE*cdT-ctT;return(ry*cE-rz*sE)/((-ry*sE-rz*cE)*f)},zAt=(n,y)=>cE*cdT+ctT+(y-cy)/(cE*f*n-sE)*(-cE-sE*f*n);   // NDC-y titik (0,y,z) & kebalikannya
-  const zs=zAt(2*sb/h-1,1),zg=zAt(2*(sb+20)/h-1,1),zc=zAt(ndc(0,bb)-12/h,1),sh=Math.max(0,Math.min(zc-zs+LAY.hmin*hh,((1-ndc(0,-bb))*h/2-10)*2*f*cdT/(sE*h)));   // zs: tepi bawah layar, zc: 6px di bawah Bench (tinggi kartu tangan y≈1)
-  ctT+=sh;LAY.handZ=Math.max(zg+sh-LAY.hvis*hh,zc)+hh/2;LAY.handW=2*((cy-1)*sE+(cE*cdT+ctT-LAY.handZ)*cE)*f*(a-12/h)-LAY.hs;   // lebar layar pada kedalaman tangan, margin 6px   // zg: tangan naik 20px dari tepi bawah (zona usap Home sistem) bila ada ruang; papan tetap
+  const pz=(n,v)=>zAt(n,1)+v*hh/(sE-cE*f*n),nc=()=>ndc(0,bb)-12/h;   // tangan tegak lurus pandangan (LAY.tilt), sisinya lurus: pz = letak tengah kartu bila titik v×tinggi di atas tengahnya ada di NDC n; nc = 6px di bawah Cadangan
+  const sh=Math.max(0,Math.min(pz(nc(),.5)-pz(2*sb/h-1,.5-LAY.hmin),((1-ndc(0,-bb))*h/2-10)*2*f*cdT/(sE*h)));
+  ctT+=sh;LAY.handZ=Math.max(pz(2*(sb+20)/h-1,.5-LAY.hvis),pz(nc(),.5));LAY.handW=2*((cy-1)*sE+(cE*cdT+ctT-LAY.handZ)*cE)*f*(a-12/h)-LAY.hs;   // lebar layar pada kedalaman tangan, margin 6px   // tangan naik 20px dari tepi bawah (zona usap Home sistem) bila ada ruang; papan tetap
   document.documentElement.style.setProperty('--hk',Math.min(1,(innerWidth*.35-22)/100).toFixed(2));   // layar sangat sempit atau halaman di-zoom: tombol, titik Kartu Point & petunjuk mengecil agar tidak menutupi Pokémon Bertarung (papan tidak ikut zoom). .35 = ruang di sisi kartu, 100 = lebar tombol/titik
  }
  /* posisi layar titik (x,0,z): garis tengah (--mid, untuk tombol & pita giliran) dan pil sisa Kartu Point, yang menempel di tepi dalam bingkai kipasnya */
@@ -152,6 +153,9 @@ function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  const hd=f*cdT/sE,upx=h/(2*hd);LAY.ohandZ=Math.min(ctT-hd+(land?0:8/upx)+LAY.ovis*oh-oh/2,-(bb+.18+oh/2));
  if(!cd){cd=cdT;ct=ctT}
  if(G&&G.p)sync()}
+/* kartu pegangan ke-n: e = maju ke arah mata, up = naik di layar. Di HP kartunya tegak lurus pandangan, jadi tumpukannya digeser searah pandangan supaya tepi atasnya tetap rata */
+const tumpuk=(e,up)=>LAYMODE?{y:.95+e,z:LAY.handZ-up}:{y:.95+e*Math.sin(ELEV)+up*Math.cos(ELEV),z:LAY.handZ+e*Math.cos(ELEV)-up*Math.sin(ELEV)},
+ handTop=(dz=0)=>px2(0,.95+.7*LAY.hs*Math.sin(LAY.tilt),LAY.handZ-dz-.7*LAY.hs*Math.cos(LAY.tilt))[1];   // y layar tepi atas kartu pegangan
 const setCam=()=>{};
 /* zoom sinematik sesaat (pita serangan ala Pocket) + guncangan benturan; sudut kamera tetap, selalu kembali ke 1x. Mati bila reduced-motion */
 /* RMO = efek ringkas: pilihan di Menu (ptcg.efek), kalau belum pernah dipilih mengikuti setelan sistem. Aturan CSS prefers-reduced-motion ikut dinyalakan/dimatikan */
@@ -371,7 +375,7 @@ function lay(){
    const ng=T.size,sp=Math.min(LAY.hsp,LAY.handW/Math.max(ng-1,1));let gi=0;
    for(const g of T.values()){const ada=g.filter(q=>!sp0(q[0])),top=ada[0]||g[0];let j=0;
     for(const q of g){const[c,i]=q,b=q===top?0:Math.min(++j,2);   // b: lembar di bawahnya mengintip sedikit di kiri atas
-     add(c.id,c,{sd,zone:'hand',idx:i,top:top[0].id,n:q===top?ada.length:0,x:(gi-(ng-1)/2)*sp-b*.05,z:(LAY.handZ||5.6)-b*.05,s:LAY.hs,y:.95+gi*.03-b*.008,tilt:.15,dl:D?{t1:D.hold?1e15:D.t0+i*85}:null,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // hide: selama ditunjukkan menghadap layar (mulligan, handShow)
+     add(c.id,c,{sd,zone:'hand',idx:i,top:top[0].id,n:q===top?ada.length:0,x:(gi-(ng-1)/2)*sp-b*.05,...tumpuk(gi*.03-b*.008,b*.05),s:LAY.hs,tilt:LAY.tilt,dl:D?{t1:D.hold?1e15:D.t0+i*85}:null,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // hide: selama ditunjukkan menghadap layar (mulligan, handShow)
     gi++}}
   else S.hand.forEach((c,i)=>{
    const dl=D?{t1:D.hold?1e15:D.t0+i*85}:null;   // kartu Bot: tunggu di deck lalu keluar satu per satu
