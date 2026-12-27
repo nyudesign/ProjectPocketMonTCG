@@ -50,9 +50,31 @@ async function flipsUntil(sd,why,tx){const rs=[];while(rs.length<40&&Math.random
 /* Lencana Ulang: koin karena serangan Pokémon {Bening} pemakainya boleh dilempar ulang, sekali per giliran */
 async function reflip(sd,rs){const S=G&&G[sd],a=G&&G.gx&&G.atk&&G.atk.sd===sd&&G.atk.a,s=a&&rs.length&&!S.used.reflip&&isT(a,'C')&&tOps(a,'reflip')[0];
  if(!s||!(DEC[sd].bot?rs.filter(Boolean).length*2<rs.length:await ask(sd,'confirm',{title:`Lempar ulang koin? Hasil: ${rs.filter(Boolean).length} sisi depan`,tx:s.tl.tx,card:s.tl})))return false;S.used.reflip=1;log(`${cname(s.tl)}: koin dilempar ulang`);return true}
+/* langkah sebelum kerusakan yang hasilnya pasti (tanpa koin, pilihan, atau perubahan papan): dipakai genPre dan kiraDmg. true = sudah dikerjakan */
+function praPasti(s,sd,a,at,X){const E=G[opp(sd)],d=E.active;switch(s.op){
+  case'addPer':X.base+=s.per*gCount(s.of,sd,a,s);return true;
+  case'mul':X.base=s.per*gCount(s.of,sd,a,s);return true;
+  case'addIf':X.lastIf=gCond(s.if,sd,a,s,at);if(X.lastIf)X.base+=s.add;return true;   // lastIf: dibaca langkah "Pada kondisi tersebut, ..."
+  case'setIf':if(gCond(s.if,sd,a,s,at))X.base=s.n;return true;
+  case'setBase':X.base=(!s.ex||d&&rule(d.card))&&(!s.dmgd||d&&d.dmg>0)?s.n:0;return true;   // "kepada semua Pokémon (ex) lawan": Bertarung lewat damage biasa, Cadangan di benchDmgAll
+  case'addLastHit':if(a.hitT===E.tn)X.base+=a.hitD||0;return true;   // damage serangan yang diterima di giliran lawan sebelumnya (dicatat hitMon)
+  case'failIfNot':if(!gCond('oppHas',sd,a,s))X.fail=1;return true;
+  case'failUnless':if(!gCond(s.if,sd,a,s,at)===!s.not)X.fail=1;return true;   // not: gagal bila syaratnya justru terpenuhi
+  case'ignoreEff':X.ign.eff=1;return true;
+  case'ignoreRes':X.ign.res=1;if(s.weak)X.ign.weak=1;return true;
+  case'ignoreWeak':X.ign.weak=1;return true}return false}
+/* kerusakan yang pasti diterima Pokémon Bertarung lawan, untuk menu serangan. null = tergantung koin, pilihan, sasaran lain, atau kartu tertutup */
+const TANPA_ANGKA=new Set(['atkFirstOk','onlyFirst2','notFirst2','prizePlus','altCost','needUsed']);   // langkah GPRE yang tidak mengubah kerusakan
+function kiraDmg(sd,at){const a=G[sd].active,o=opp(sd),d=G[o].active,X={ign:{},fail:0};if(!a||!d||G.cur!==sd||['flip3','arrow'].includes(at.fx))return null;
+ X.base=dasarSerang(sd,a,at);
+ for(const s of at.g||[]){if(s.op==='copyAtk'||s.of==='oppHandP'||s.op==='ifFlip'&&s.then.some(t=>GPRE.has(t.op)))return null;
+  if(!GPRE.has(s.op)||TANPA_ANGKA.has(s.op))continue;if(!praPasti(s,sd,a,at,X))return null;if(X.fail)return 0}
+ if(X.base<=0)return at.dmg||(at.g||[]).some(s=>s.op==='mul')?0:null;   // serangan tanpa kerusakan: tidak ada angka
+ const n=calcDmg(a,d,o,X.base,X).d;
+ return n>0&&!X.ign.eff&&(d.card.key==='cinccino'&&!abOff(d)||pab(d,'pFlipNoDmg'))||n>=hp(d)&&(pab(d,'pSurviveFlip')||d.dmg===0&&(pab(d,'pSurvive')||tOps(d,'survive')[0]))?null:n}
 /* pra: X={base,tgt,fail,ign} */
 async function genPre(sd,a,at,X){const o=opp(sd),E=G[o],list=X.post=[...at.g];   // X.post: langkah sesudah damage (cabang koin yang lolos ikut disisipkan)
- for(let i=0;i<list.length;i++){const s=list[i];if(s.op==='ifFlip'){if(flipOk(X,s))list.splice(i+1,0,...s.then);continue}if(!GPRE.has(s.op))continue;
+ for(let i=0;i<list.length;i++){const s=list[i];if(s.op==='ifFlip'){if(flipOk(X,s))list.splice(i+1,0,...s.then);continue}if(!GPRE.has(s.op))continue;if(praPasti(s,sd,a,at,X)){if(X.fail)return;continue}
   switch(s.op){
    case'flipFail':X.fl=[await flip(sd,at.n,at.tx)];if(!X.fl[0]){X.fail=1;return}break;
    case'flipMul':X.fl=await flips(sd,s.n,at.n,at.tx);X.base=s.per*heads(X);break;   // semua lemparan dicatat di X.fl untuk cabang "Jika ..."
@@ -61,15 +83,8 @@ async function genPre(sd,a,at,X){const o=opp(sd),E=G[o],list=X.post=[...at.g];  
    case'flipUntilAdd':X.fl=Array(await flipsUntil(sd,at.n,at.tx)).fill(true);X.base+=s.per*heads(X);break;
    case'flipAdd':X.fl=[await flip(sd,at.n,at.tx)];if(X.fl[0])X.base+=s.add;break;
    case'flip2Add':X.fl=await flips(sd,2,at.n,at.tx);if(heads(X)===2)X.base+=s.add;break;
-   case'addPer':X.base+=s.per*gCount(s.of,sd,a,s);break;
-   case'mul':X.base=s.per*gCount(s.of,sd,a,s);break;
-   case'addIf':X.lastIf=gCond(s.if,sd,a,s,at);if(X.lastIf)X.base+=s.add;break;   // lastIf: dibaca langkah "Pada kondisi tersebut, ..."
-   case'failIfNot':if(!gCond('oppHas',sd,a,s)){X.fail=1;return}break;
    case'flipMulEn':X.fl=a.en.length?await flips(sd,a.en.length,at.n,at.tx):[];X.base=s.per*heads(X);break;
    case'optBoost':{const d=E.active,kill=d&&hp(d)>X.base&&hp(d)<=X.base+s.add,ok=sd==='p'?await ask(sd,'confirm',{title:`Tambah ${s.add} kerusakan?`,tx:`${cname(a.card)} juga menerima ${s.self} kerusakan.`,card:a.card}):kill&&hp(a)>(s.self||0);if(ok){X.base+=s.add;X.optSelf=s.self;X.optThen=s.then}break}
-   case'ignoreEff':X.ign.eff=1;break;
-   case'ignoreRes':X.ign.res=1;if(s.weak)X.ign.weak=1;break;
-   case'ignoreWeak':X.ign.weak=1;break;
    case'costHand':{const S=G[sd],pool=S.hand.filter(gp(sd,s.p));if(pool.length<s.n){X.fail=1;return}   // "buang N ... dari tangan; jika tidak dapat, serangan gagal"
     const r=pool.length>s.n?await ask(sd,'cards',{title:`Buang ${s.n} kartu dari tangan untuk menyerang`,cards:pool,min:s.n,max:s.n,card:a.card,cost:true,pref:()=>1}):pool;r.slice(0,s.n).forEach(c=>{S.hand.splice(S.hand.indexOf(c),1);S.discard.push(c)});fx('sync');log(`${who(sd)} membuang ${s.n} kartu dari tangan`);break}
    case'costToolSelf':{if(!a.tool){X.fail=1;return}const tl=await pickTool(sd,a,a.card);dropTool(sd,a,tl);log(`${cname(tl)} dibuang dari ${cname(a.card)}`);fx('sync');break}
@@ -79,7 +94,6 @@ async function genPre(sd,a,at,X){const o=opp(sd),E=G[o],list=X.post=[...at.g];  
    case'optEnBoost':{const S=G[sd],d=E.active,es=a.en.filter(e=>!s.t||e.t===s.t),k=s.all?es.length:s.n;if(!k||es.length<k)break;   // "Pemain dapat membuang/mengembalikan Energi: kerusakan bertambah"
     if(!(DEC[sd].bot?!!(d&&hp(d)>X.base&&hp(d)<=X.base+s.add):await ask(sd,'confirm',{title:`${s.to==='hand'?'Kembalikan ke tangan':s.to==='deck'?'Kocok ke Deck':'Buang'} ${s.all?'semua':k} Energi untuk +${s.add} kerusakan?`,tx:at.tx,card:a.card})))break;
     const r=s.all?es:await chooseEn(sd,{en:es},k,`Pilih ${k} Energi`,a.card);r.forEach(e=>{a.en.splice(a.en.indexOf(e),1);(s.to==='hand'?S.hand:s.to==='deck'?S.deck:S.discard).push(e)});if(s.to==='deck')await shuffleDeck(sd);fx('sync');X.base+=s.add;break}
-   case'setIf':if(gCond(s.if,sd,a,s,at))X.base=s.n;break;
    case'flipOppBenchTails':X.fl=E.bench.length?await flips(o,E.bench.length,at.n,at.tx):[];X.base=s.per*(X.fl.length-heads(X));break;
    case'stripOppPre':stripOpp(E,[E.active].filter(Boolean),s);break;
    case'discMul':{const S=G[sd],d=E.active,okE=e=>(!s.t||e.t===s.t)&&(!s.basic||e.k==='energy');   // buang Energi (tangan / Pokémon ini / Cadangan / Arena sendiri): kerusakan per lembar
@@ -95,13 +109,10 @@ async function genPre(sd,a,at,X){const o=opp(sd),E=G[o],list=X.post=[...at.g];  
    case'gustFirst':{const ms=effBlocked(E.active)?[]:E.bench.filter(t=>!effBlocked(t));if(ms.length){const t=await ask(sd,'mon',{title:'Tarik 1 Pokémon Cadangan lawan',mons:ms,ctx:'gust',sd:o,pref:x=>(100-hp(x)/10)+(x.card.prize||1)*20});swapActive(o,t);log(`${cname(t.card)} ditarik ke Arena Bertarung lawan`)}X.tgt=E.active;break}
    case'snipe':{const ms=(s.bench?E.bench:inPlay(E)).filter(t=>(!s.ex||rule(t.card))&&(!s.sen||t.en.some(e=>e.k==='senergy'))),dm=t=>s.perTgt?s.perTgt*ctrs(t):s.of?s.per*gCount(s.of,sd,a,s):s.per?s.per*a.en.length:s.n;   // perTgt: per Token Kerusakan sasaran; of: hitungan gCount
     X.tgt=ms.length?await ask(sd,'mon',{title:s.perTgt?`Pilih Pokémon lawan: ${s.perTgt} kerusakan per Token Kerusakannya`:`Pilih Pokémon lawan yang terkena ${dm()} kerusakan`,mons:ms,ctx:'target',sd:o,pref:x=>hp(x)<=dm(x)?1000+(x.card.prize||1)*10:dm(x)-hp(x)}):null;X.base=X.tgt?dm(X.tgt):0;break}
-   case'setBase':X.base=(!s.ex||E.active&&rule(E.active.card))&&(!s.dmgd||E.active&&E.active.dmg>0)?s.n:0;break;   // "kepada semua Pokémon (ex) lawan": Bertarung lewat damage biasa, Cadangan di benchDmgAll
-   case'failUnless':if(!gCond(s.if,sd,a,s,at)===!s.not){X.fail=1;return}break;   // not: gagal bila syaratnya justru terpenuhi
    case'atkFirstOk':case'onlyFirst2':break;
    case'flipN':{const n=s.of?gCount(s.of,sd,a,s):s.n;X.fl=n?await flips(sd,n,at.n,at.tx):[];break}
    case'flipUntilN':X.fl=Array(await flipsUntil(sd,at.n,at.tx)).fill(true);break;
    case'mulHeads':X.base=s.per*heads(X);break;   // syarat giliran, dicek whyAttack
-   case'addLastHit':if(a.hitT===E.tn)X.base+=a.hitD||0;break;   // damage serangan yang diterima di giliran lawan sebelumnya (dicatat hitMon)
    case'prizePlus':if(G.atk)G.atk.plus=(G.atk.plus||0)+s.n;break;   // Kartu Point tambahan bila serangan ini membuat KO (resolveKO)
    case'optDiscBoost':{const S=G[sd],es=a.en.filter(e=>e.k==='energy'&&e.t===s.t),d=E.active;if(es.length<s.k)break;
     const ok=DEC[sd].bot?!!(d&&hp(d)>X.base&&hp(d)<=X.base+s.add):await ask(sd,'confirm',{title:`Buang ${s.k} Energi ${TYPES[s.t][0]} untuk +${s.add} kerusakan?`,tx:at.tx,card:a.card});

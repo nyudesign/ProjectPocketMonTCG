@@ -295,6 +295,9 @@ async function actRetreat(sd){const w=whyRetreat(sd);if(w)return w;const S=G[sd]
  if(gd&&!await flip(sd,gd.card.ab.n,gd.card.ab.tx)){S.ret=1;log(`${cname(a.card)} gagal mundur`);return}
  pay.forEach(c=>{a.en.splice(a.en.indexOf(c),1);S.discard.push(c)});swapActive(sd,m);S.ret=1;log(`${who(sd)} mundur: ${cname(a.card)} → ${cname(m.card)}`);await moveFx();await resolveKO()}
 const bestTarget=(sd,pref)=>{const l=sideMons(sd);return l.sort((a,b)=>pref(b)-pref(a))[0]};
+/* kerusakan dasar sebelum langkah efek umum (genPre); juga dipakai kiraDmg */
+function dasarSerang(sd,a,at){const S=G[sd],bn=a.x&&a.x.boostN;let b=at.dmg;if(bn&&bn.tn===S.tn&&bn.name===at.n)b=bn.set?bn.n:b+bn.n;   // efek giliran sebelumnya: kerusakan serangan ini bertambah/menjadi N
+ return at.fx==='ledak'?60*(G.prizeN-G[opp(sd)].prizes.length):at.fx==='en40'?40*a.en.length:at.fx==='union'?30*S.bench.length:at.fx==='jaw'&&a.dmg>0?b+150:at.fx==='landing'&&!G.stadium?0:b}
 async function actAttack(sd,k,second){const w=whyAttack(sd,k);if(w)return w;   // second: serangan kedua Orkes Festival
  const S=G[sd],E=G[opp(sd)],a=S.active,o=opp(sd);let at=atkList(a)[k];
  log(`⚔️ ${cname(a.card)} memakai ${at.n}`);await fx('announce',{mon:a,name:at.n,tx:at.tx,sd,kind:'Jurus'});
@@ -302,11 +305,7 @@ async function actAttack(sd,k,second){const w=whyAttack(sd,k);if(w)return w;   /
  if(a.x&&a.x.atkFlip===S.tn&&!(await flips(sd,a.x.atkFlipK||1,'Efek serangan lawan','Sisi belakang = serangan gagal.')).every(Boolean)){await fx('strike',{a,at,sd,fail:1});log('Serangan gagal');return finishTurn()}   // efek serangan lawan sebelumnya
  const cp=(at.g||[]).find(s=>s.op==='copyAtk');   // Slowking, Mimikyu Tim Roket: serangan kartu lain dipakai sebagai serangan ini
  if(cp){const c2=await copyPick(sd,a,cp,at);if(!c2){log('Tidak ada serangan yang bisa ditiru');await fx('strike',{a,at,sd,fail:1});return finishTurn()}at=c2;log(`${cname(a.card)} memakai ${at.n}`);await fx('announce',{mon:a,name:at.n,tx:at.tx,sd,kind:'Jurus'})}
- let base=at.dmg,tgt=E.active;const bn=a.x&&a.x.boostN;if(bn&&bn.tn===S.tn&&bn.name===at.n)base=bn.set?bn.n:base+bn.n;   // efek giliran sebelumnya: kerusakan serangan ini bertambah/menjadi N
- if(at.fx==='jaw'&&a.dmg>0)base+=150;
- if(at.fx==='ledak')base=60*(G.prizeN-E.prizes.length);
- if(at.fx==='en40')base=40*a.en.length;
- if(at.fx==='union')base=30*S.bench.length;
+ let base=dasarSerang(sd,a,at),tgt=E.active;
  if(at.fx==='flip3'){G.atk={sd,a};G.gx={ign:{}};/* agar Lencana Ulang bisa melempar ulang */base=10*(await flips(sd,3,at.n,at.tx)).filter(Boolean).length;G.gx=null}
  if(at.fx==='landing'&&!G.stadium){base=0;log('Tidak ada Stadium: serangan gagal')}
  G.atk={sd,a,tera:!!a.card.tera,act:E.active};(S.atks=S.atks||[]).push({tn:S.tn,id:a.id,tag:a.card.tag});S.lastAtk={tn:S.tn,n:at.n};(a.atkBy=a.atkBy||{})[S.tn]=at.n;   // lastAtk: serangan yang tak boleh dipakai 2 giliran berturut-turut
