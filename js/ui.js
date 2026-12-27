@@ -60,7 +60,6 @@ function hud(){
  be.classList.toggle('ready',setup&&!be.disabled);   // Siap menyala kuning begitu Pokémon Bertarung sudah ditaruh
  UI.abl=canAct()?ownMons().filter(it=>it.mon.card.ab&&!it.mon.card.ab.passive&&!it.mon.card.ab.setup&&!abWhy('p',it.mon)).map(it=>it.id):[];UI.stl=canAct()&&stUseOf()&&!whyStadium('p')?G.stadium.card.id:null;UI.atk=canAct()&&p.active&&atkList(p.active).some((a,k)=>!whyAttack('p',k))?p.active.id:null;lemahCek()}   // stl: Stadium yang efeknya bisa dipakai ikut menyala
 $('b-end').onclick=()=>{if(G.phase==='setup'){if(UI.placing&&G.p.active){const r=UI.placing;UI.placing=null;r()}}else if(canAct())confirmEnd()};
-$('b-log').onclick=()=>$('log').classList.toggle('on');$('log-x').onclick=()=>$('log').classList.remove('on');
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 async function confirmEnd(){const pend=pendingActions('p');if(!pend.length||lsGet('ptcg.confirmEnd','1')!=='1')return finishTurn();
  const v=await dlg(`<h2>Akhiri giliran?</h2><p>Masih bisa kamu lakukan:</p><ul class="todo">${pend.map(t=>`<li><span>${ic('todo')}</span>${t}</li>`).join('')}</ul><label class="skip"><input type="checkbox" id="ce-skip"> Jangan tanya lagi (bisa dinyalakan lagi di Menu)</label>`,[['Akhiri giliran','y','go'],['Lanjut main','n','ghost',1]]);
@@ -75,21 +74,20 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!G.ove
 const TEMPO={angka:1000,langkah:650,bot:1400,giliran:700};let TENANG=-1e9;FX.pause=()=>sleep(TEMPO.bot);   // langkah: jeda antar langkah; bot: jeda antar tindakan Bot; TENANG: saat animasi terakhir selesai
 /* Menu: pengaturan berubah langsung di tempat (tanpa menutup dialog); aksi di bawahnya */
 $('b-menu').onclick=async()=>{if(!G)return;const on=lsGet('ptcg.confirmEnd','1')==='1';
- const p=dlg(`<h2>Menu</h2><div class="set"><span>Efek animasi</span><div class="seg" id="mn-fx"></div></div>${bisaPenuh()?`<label class="tgl">Layar penuh<input type="checkbox" id="mn-fs"${document.fullscreenElement?' checked':''}></label>`:''}<label class="tgl">Tanya dulu sebelum akhiri giliran<input type="checkbox" id="mn-ce"${on?' checked':''}></label>`,[[`${ic('log')} Catatan pertandingan`,'log','ghost'],[`${ic('rules')} Aturan main`,'rules','ghost'],[`${ic('flag')} Menyerah`,'conc','atk'],['Tutup',0,'go',1]]);
+ const p=dlg(`<h2>Menu</h2><div class="set"><span>Efek animasi</span><div class="seg" id="mn-fx"></div></div>${bisaPenuh()?`<label class="tgl">Layar penuh<input type="checkbox" id="mn-fs"${document.fullscreenElement?' checked':''}></label>`:''}<label class="tgl">Tanya dulu sebelum akhiri giliran<input type="checkbox" id="mn-ce"${on?' checked':''}></label>`,[[`${ic('rules')} Aturan main`,'rules','ghost'],[`${ic('flag')} Menyerah`,'conc','atk'],['Tutup',0,'go',1]]);
  const ef=()=>seg($('mn-fx'),[[0,'Penuh'],[1,'Ringkas']],+RMO,k=>{lsSet('ptcg.efek',String(k));efekRingkas(!!k);ef()});ef();if($('mn-fs'))$('mn-fs').onchange=e=>{lsSet('ptcg.fs',e.target.checked?'1':'0');layarPenuh(e.target.checked)};$('mn-ce').onchange=e=>lsSet('ptcg.confirmEnd',e.target.checked?'1':'0');
- const v=await p;if(v==='log')$('log').classList.add('on');else if(v==='rules')showRules();else if(v==='conc')askConcede()};
+ const v=await p;if(v==='rules')showRules();else if(v==='conc')askConcede()};
 async function askConcede(){const v=await dlg(`<h2>Menyerah?</h2><p>Pertandingan ini akan dihitung <b>kalah</b>.</p>`,[['Menyerah','y','atk'],['Lanjut main','n','ghost',1]]);if(v==='y'&&G&&!G.over){closeAll();concede('p')}}
 /* Escape: tutup lapisan teratas; dialog hanya bila punya tombol batal (data-esc) */
-addEventListener('keydown',e=>{if(e.key!=='Escape'||!G)return;
- if($('dlg').classList.contains('on')){const b=$('dlg-b').querySelector('[data-esc]');if(b)b.click();return}
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+ if($('dlg').classList.contains('on')){const b=$('dlg-b').querySelector('[data-esc]');if(b){b.click();e.stopImmediatePropagation()}return}   // juga di menu & Susun Deck (belum ada G); hentikan supaya layar di bawahnya tidak ikut kembali ke menu
+ if(!G)return;
  if($('zoom').classList.contains('on'))return closeZoom();if($('disc').classList.contains('on'))return $('disc').classList.remove('on');
- if(UI.am===1)return closeAm();if(UI.amLook)return amLook(0);if($('log').classList.contains('on'))return $('log').classList.remove('on');
+ if(UI.am===1)return closeAm();if(UI.amLook)return amLook(0);
  if($('panel').classList.contains('on')&&$('p-cancel').style.display!=='none')return $('p-cancel').click();
  if(UI.pkcb&&$('pk-x').style.display!=='none')$('pk-x').click()});
 function closeAll(){pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
-/* --- Log --- */
-const TURNHDR=/^Giliran \d+ · /;   // baris judul giliran di catatan (dari mesin)
-FX.log=t=>{const d=document.createElement('div'),h=TURNHDR.test(t);if(h)d.className='t';d.innerHTML=iconize(t);const b=$('log-b');b.append(d);b.scrollTop=1e9;if(!h&&!t.startsWith('Kamu'))say(t,2400,'bot')};
+FX.log=t=>{if(!/^(Kamu|Giliran \d)/.test(t))say(t,2400,'bot')};   // aksi Bot tampil sebagai pesan singkat
 FX.sync=()=>{sync();const d=UI.disc;if($('disc').classList.contains('on')&&G[d.sd].discard.length!==d.n)discIsi(d.sd,d.f)};
 /* --- Zoom --- */
 const spChip=m=>[m.sp==='asleep'?ic('zzz')+' Tidur':'',m.sp==='confused'?ic('dizzy')+' Pusing':'',m.sp==='paralyzed'?ic('zap')+' Lumpuh':'',m.poison?ic('skull')+' Racun':'',m.burn?ic('flame')+' Luka Bakar':''].filter(Boolean);
@@ -732,7 +730,7 @@ const botRecent=add=>{let a=[];try{a=JSON.parse(localStorage.getItem('ptcg.botRe
 async function startBattle(list,fmt,opt){if(lsGet('ptcg.fs','1')==='1')layarPenuh(true);layarNyala(true);   // sebelum await: layar penuh hanya boleh dari ketukan
  UI.last={list,fmt,art:opt&&opt.art};closeAll();resetScene();UI.placing=null;
  ['menu','pre','db'].forEach(i=>$(i).classList.remove('on'));$('end').classList.remove('on');
- document.body.classList.add('bt');$('log-b').innerHTML='';
+ document.body.classList.add('bt');
  UI.themeI=(UI.themeI+1+rnd(2))%THEMES.length;const tn=setTheme(UI.themeI);
  DEC.p=UIDEC;DEC.o={...BOT,turn:s=>botTurn(s)};
  const bd=opt?.bot||botDeck(fmt,botRecent().slice(0,2+rnd(2)));if(!opt?.bot)botRecent(bd.name);UI.last.bot=bd;say(`Arena: ${tn} · Deck Bot: ${esc(bd.name)}`,3400);   // deck Bot 2-3 pertandingan terakhir tidak diulang; Sudden Death memakai deck yang sama
