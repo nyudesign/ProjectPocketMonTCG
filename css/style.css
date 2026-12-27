@@ -581,7 +581,6 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
  #bbar{top:calc(var(--mid,50dvh) - 17px);bottom:auto;right:6px;padding:0;background:none}
  #bbar .b{min-height:34px}
  .hud,#bbar,#pickbar,#msg{scale:var(--hk,1)}#hudt{transform-origin:100% 0}#hudb{transform-origin:0 100%}#bbar{transform-origin:100% 50%}#pickbar,#msg{transform-origin:0 0;max-width:calc(94vw/var(--hk,1))}
- #b-end{order:1}#b-menu{order:2}
  #turn .tb{padding:6px 26px 7px}#turn .tb span{font-size:12px;max-width:80vw;text-align:center}
  #go{--gw:86vw}
  /* petunjuk, pesan, Kembali ke kartu: di ruang kosong antara kipas Bot dan Cadangan Bot. Petunjuk tinggi naik lagi agar Cadangan tetap bisa diketuk */
