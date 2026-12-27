@@ -262,7 +262,7 @@ function updDB(){
  $('db-del').disabled=!DB.id||isBuiltin(DB.id);$('db-clear').disabled=!n;if(DB.only)dbFilter()}
 $('db-back').onclick=()=>showScr('menu');
 $('db-side').addEventListener('click',e=>{const t=e.target.closest('.dtog');if(!t)return;t.setAttribute('aria-expanded',$('db-side').classList.toggle('open'))});   // HP: panel deck jadi bilah tipis (jumlah + sah/belum); Kelola membuka rincian, nama, simpan
-$('db-rec').onclick=()=>{const d=!total()&&(buildRecDeck(DB.fmt)||buildGenDeck(DB.fmt)||buildDeck(DB.fmt));DB.list=d?d.L:recommend(DB.list);updDB();$('db-chk').insertAdjacentHTML('afterbegin',`<div class="chk ok">${ic('spark')} ${d?`Deck rekomendasi dimuat: ${esc(d.name)}.`:'Dilengkapi jadi 60 kartu: Trainer staple dan Energi.'}</div>`)};   // deck kosong: Pokémon acak, susunan mengikuti pola list turnamen Limitless (fx.js)
+$('db-rec').onclick=()=>{const d=!total()&&(buildRecDeck(DB.fmt)||buildGenDeck(DB.fmt)||buildDeck(DB.fmt));DB.list=d?d.L:recommend(DB.list,DB.fmt);updDB();$('db-chk').insertAdjacentHTML('afterbegin',`<div class="chk ok">${ic('spark')} ${d?`Deck rekomendasi dimuat: ${esc(d.name)}.`:'Dilengkapi jadi 60 kartu dengan pola deck turnamen.'}</div>`)};   // deck kosong: Pokémon acak, susunan mengikuti pola list turnamen Limitless (fx.js)
 $('db-clear').onclick=()=>{DB.list={};DB.art={};DB.id=null;DB.name='';$('db-name').value='';$('db-load').value='';namaSalah(0);updDB()};
 const namaSalah=on=>{const e=$('db-name');on?e.setAttribute('aria-invalid','true'):e.removeAttribute('aria-invalid');$('db-nm-e').textContent=on?'Isi nama deck dulu':''};   // satu-satunya syarat simpan: deck punya nama
 $('db-name').addEventListener('input',()=>namaSalah(0));
