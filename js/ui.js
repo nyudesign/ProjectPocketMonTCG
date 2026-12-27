@@ -364,7 +364,8 @@ Object.assign(FX,{
   FXL.push({o:wf,t0:performance.now()+260,dur:560,upd(p){if(p<0)return;wf.position.copy(g.position);wf.position.y+=.02;wf.rotation.copy(g.rotation);wf.scale.copy(g.scale);wf.material.opacity=p<.3?p/.3*.95:.95*(1-(p-.3)/.7)}});   // kilat putih di kartu
   await sleep(1060);pillars(P,it.s,col);halo(0x67e8f9,900,(m,p)=>{m.scale.setScalar(it.s*(1.13+p*.06));m.material.opacity=p<.15?p/.15:1-(p-.15)/.85});ring(P.x,P.z,0x67e8f9);burst(P.x,P.z,col,26,1.6);shake(.05);
   await sleep(380);u.evo=null},
- announce:async o=>{const c=o.mon.card;
+ announce:async o=>{const c=o.mon.card;if(o.sd==='p'&&o.kind==='Jurus'){const s=G.srg=G.srg||{};s[c.key]=(s[c.key]||0)+1}   // bahan riwayat main (catatMain)
+ 
   if(o.kind==='Jurus')return atkIntro(o);
   /* Ability: kartu berkilat putih + percikan emas, label nama menempel di atas kartu sampai efeknya selesai (abend) */
   const g=M.get(o.mon.id);tyVars(showTag(`<b><em>Ability</em>${o.name}</b>`,g),c.type);
@@ -411,7 +412,7 @@ Object.assign(FX,{
   t.innerHTML=`<div class="tb"><small>Giliran ke-${S.tn}</small><b>${sd==='p'?'Kamu':'Bot'}</b>${note?`<span>${note}</span>`:''}</div>`;t.className='on '+sd;
   if(first)say('Seret kartu dari tangan ke arena. Pokémon bertepi kuning punya Ability yang bisa dipakai.',5200,'good');
   await sleep(RMO?1200:1900);t.className='';UI.tfx=0},
- end:r=>{const g=G,masih=()=>G===g&&document.body.classList.contains('bt');setTimeout(async()=>{if(!masih())return;closeAm();hideHv();   // masih: pemain belum keluar atau mulai pertandingan lain
+ end:r=>{catatMain(r);const g=G,masih=()=>G===g&&document.body.classList.contains('bt');setTimeout(async()=>{if(!masih())return;closeAm();hideHv();   // masih: pemain belum keluar atau mulai pertandingan lain
   goPita(r==='p'?'MENANG':r==='o'?'KALAH':'SERI',r==='o'?'kalah':'');await sleep(RMO?900:2100);if(!masih())return;$('go').className='';showEnd(r)},700)},
  /* siapa jalan duluan: satu dialog (tebak sisi koin / ganjil-genap), lempar 3D, lalu pemenang memilih urutan */
  decideFirst:async()=>{
@@ -435,8 +436,8 @@ function endWhy(r){if(G.why==='menyerah')return r==='p'?'Bot menyerah':'Kamu men
 function showEnd(r){layarNyala(false);const b=$('end-b'),t=r==='p'?'Kamu menang':r==='o'?(G.why==='menyerah'?'Kamu menyerah':'Bot menang'):'Seri';
  b.innerHTML=`<div class="endh ${r==='tie'?'':r}"><small>Hasil pertandingan</small><b>${t}</b></div>${endWhy(r)===t?'':`<p>${endWhy(r)}.</p>`}<ul class="endl"><li>Kartu Point tersisa: kamu ${G.p.prizes.length}, Bot ${G.o.prizes.length}</li><li>Giliran dimainkan: kamu ${G.p.tn}, Bot ${G.o.tn}</li></ul>`;
  const add=(l,cls,f)=>{const e=document.createElement('button');e.className='b '+cls;e.textContent=l;e.onclick=()=>{$('end').classList.remove('on');f()};b.append(e)};
- if(r==='tie')add('Sudden Death (1 Kartu Point)','atk',()=>startBattle(UI.last.list,UI.last.fmt,{prizes:1,bot:UI.last.bot,art:UI.last.art}));
- add('Main lagi','go',()=>startBattle(UI.last.list,UI.last.fmt,{art:UI.last.art}));add('Ganti deck','ghost',()=>{toMenu();renderPre();showScr('pre')});add('Menu utama','ghost',()=>toMenu());$('end').classList.add('on');b.querySelector('.b').focus({preventScroll:true})}
+ if(r==='tie')add('Sudden Death (1 Kartu Point)','atk',()=>startBattle(UI.last.list,UI.last.fmt,{prizes:1,bot:UI.last.bot,art:UI.last.art,nama:UI.last.nama}));
+ add('Main lagi','go',()=>startBattle(UI.last.list,UI.last.fmt,{art:UI.last.art,nama:UI.last.nama}));add('Ganti deck','ghost',()=>{toMenu();renderPre();showScr('pre')});add('Menu utama','ghost',()=>toMenu());$('end').classList.add('on');b.querySelector('.b').focus({preventScroll:true})}
 /* --- Lempar koin dalam permainan ala TCG Pocket: layar meredup, teks aturan di atas, pil jumlah Kepala/Ekor + jumlah lemparan.
    Koin pertama dilempar dari bawah ke tengah lalu pindah ke slotnya; koin berikutnya dilempar langsung di slotnya (3 per baris); hasil ditahan sebentar lalu tutup (tanpa layar biru muda: permintaan user) --- */
 const coinUrl=(()=>{const U={};return h=>U[h]||(U[h]=coinArt(h,256).toDataURL())})();
@@ -763,7 +764,7 @@ function resetScene(){for(const o of[EFD.p,EFD.o])if(o){o.ek=o.el=undefined;o.ei
 const botRecent=add=>{let a=[];try{a=JSON.parse(localStorage.getItem('ptcg.botRecent')||'[]')}catch(e){}if(!Array.isArray(a))a=[];   // nama deck Bot terakhir, terbaru di depan
  if(add){a=[add,...a.filter(x=>x!==add)].slice(0,3);try{localStorage.setItem('ptcg.botRecent',JSON.stringify(a))}catch(e){}}return a};
 async function startBattle(list,fmt,opt){layarNyala(true);
- UI.last={list,fmt,art:opt&&opt.art};closeAll();resetScene();UI.placing=null;
+ UI.last={list,fmt,art:opt&&opt.art,nama:opt&&opt.nama};closeAll();resetScene();UI.placing=null;
  ['menu','pre','db'].forEach(i=>$(i).classList.remove('on'));$('end').classList.remove('on');
  document.body.classList.add('bt');
  UI.themeI=(UI.themeI+1+rnd(2))%THEMES.length;const tn=setTheme(UI.themeI);
