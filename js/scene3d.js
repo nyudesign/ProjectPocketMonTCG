@@ -150,7 +150,7 @@ function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  const pxAt=(x,z)=>{const ry=-sE*cdT,rz=z-cE*cdT-ctT,d=-ry*sE-rz*cE;return[(1+x/(d*f*a))*w/2,(1-(ry*cE-rz*sE)/(d*f))*h/2]};
  document.documentElement.style.setProperty('--mid',Math.round(pxAt(0,0)[1])+'px');
  for(const[id,m]of[['hudb',1],['hudt',-1]]){const g=prizeBox(m),z=m>0?g.t:g.b,[x,y]=pxAt(m>0?g.l:g.r,z),e=$(id).style;e.setProperty('--x',Math.round(m>0?x:w-x)+'px');e.setProperty('--y',Math.round(m>0?h-y:y)+'px')}
- const hd=f*cdT/sE,upx=h/(2*hd);LAY.ohandZ=Math.min(ctT-hd+(land?0:8/upx)+LAY.ovis*oh-oh/2,-(bb+.18+oh/2));
+ const hd=f*cdT/sE,upx=h/(2*hd);LAY.ohandZ=Math.min(ctT-hd+(land?0:8/upx)+LAY.ovis*oh-oh/2,-(bb+.18+oh/2));LAY.oe=Math.atan2(sE*cdT-.4,cE*cdT+ctT-LAY.ohandZ);   // oe: arah dari kartu pegangan Bot ke mata
  if(!cd){cd=cdT;ct=ctT}
  if(G&&G.p)sync()}
 /* kartu pegangan ke-n: e = maju ke arah mata, up = naik di layar. Di HP kartunya tegak lurus pandangan, jadi tumpukannya digeser searah pandangan supaya tepi atasnya tetap rata */
@@ -377,9 +377,10 @@ function lay(){
     for(const q of g){const[c,i]=q,b=q===top?0:Math.min(++j,2);   // b: lembar di bawahnya mengintip sedikit di kiri atas
      add(c.id,c,{sd,zone:'hand',idx:i,top:top[0].id,n:q===top?ada.length:0,x:(gi-(ng-1)/2)*sp-b*.05,...tumpuk(gi*.03-b*.008,b*.05),s:LAY.hs,tilt:LAY.tilt,dl:D?{t1:D.hold?1e15:D.t0+i*85}:null,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // hide: selama ditunjukkan menghadap layar (mulligan, handShow)
     gi++}}
-  else S.hand.forEach((c,i)=>{
+  else{const st=n>1?Math.min(.1,.64/(n-1)):0,R=st&&Math.min(.62*LAY.ohs,(LAY.W-2)/n)/st;   // kartu Bot: kipas ala Pocket, porosnya di luar layar (sisi Bot), kartu tengah paling rendah
+   S.hand.forEach((c,i)=>{const a=(i-(n-1)/2)*st,e=i*.02;   // e: lembar berikutnya maju ke arah mata, bukan ke atas (di kamera miring itu tampak seperti tangga)
    const dl=D?{t1:D.hold?1e15:D.t0+i*85}:null;   // kartu Bot: tunggu di deck lalu keluar satu per satu
-   add(c.id,c,{sd,zone:'ohand',up:0,x:(i-(n-1)/2)*Math.min(.62,(LAY.W-2)/Math.max(n,1)),z:LAY.ohandZ||-5,s:LAY.ohs,y:.4+i*.02,dl,hide:MU})})}
+   add(c.id,c,{sd,zone:'ohand',up:0,x:R*Math.sin(a),z:(LAY.ohandZ||-5)-R*(1-Math.cos(a))+e*Math.cos(LAY.oe),s:LAY.ohs,y:.4+e*Math.sin(LAY.oe),rz:-a,dl,hide:MU})})}}
  if(G.limbo&&UI.limbo&&UI.limbo.c===G.limbo){const l=UI.limbo,P=playSpot(l.sd);add(l.c.id,l.c,{sd:l.sd,zone:'limbo',x:P[0],y:P[1],z:P[2],s:P[3],up:1,hide:l.pos==='hidden'})}
  if(G.stadium){const[x,z,s]=LAY.stad;add(G.stadium.card.id,G.stadium.card,{sd:G.stadium.owner,zone:'stad',x,z,s,y:.1,up:1})}
  if(UI.attach){const ls=UI.attach.list,n=ls.length,[cx,cz,s,w]=LAYMODE?[2.02,2.15,.74,2.4]:[0,Z.ben(0,1)[1]+1.38+.9/Math.tan(ELEV),.8,4],sp=Math.min(s+.1,w/Math.max(n-1,1));   // Energi dari efek: di separuh pemain dekat tujuan (desktop: kanan Pokémon Bertarung, dekat Deck/Trash; ponsel: di bawah Cadangan, Kartu Pegangan turun; suku terakhir = angkatan y .9 yang tampak naik di kamera miring)
