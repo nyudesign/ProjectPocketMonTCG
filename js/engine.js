@@ -85,16 +85,16 @@ function calcDmg(att,def,defSd,base,X=G.gx||{ign:{}}){   // X: serangan umum yan
   berry=d>0&&tOps(def,'berry').find(s=>isT(att,s.t));if(berry)pr+=berry.n;if(pr)d=Math.max(0,d-pr);if(nd&&nd.ge&&d>=nd.ge)return nol(`${def.card.ab.n}: ${nm} tidak menerima kerusakan ${nd.ge} atau lebih`)}
  return{d,berry,ign,lw}}
 async function hitMon(att,def,defSd,base){
- const X=G.gx||{ign:{}},r=calcDmg(att,def,defSd,base,X),isAct=G[defSd].active===def,asd=opp(defSd),now=G[asd].tn,byOpp=!!(att&&G.cur===asd),berry=r.berry;let d=r.d,pakai=berry&&berry.tl;if(r.why){log(r.why);return 0}
+ const X=G.gx||{ign:{}},r=calcDmg(att,def,defSd,base,X),isAct=G[defSd].active===def,asd=opp(defSd),now=G[asd].tn,byOpp=!!(att&&G.cur===asd),berry=r.berry;let d=r.d;const pakai=berry?[berry.tl]:[];if(r.why){log(r.why);return 0}
  if(d>0&&!r.ign&&(def.card.key==='cinccino'&&!abOff(def)||pab(def,'pFlipNoDmg'))&&await flip(defSd,def.card.ab.n,def.card.ab.tx)){log(`${def.card.ab.n} mencegah kerusakan`);d=0}
  if(d>0&&byOpp&&def.dmg===0&&d>=hp(def)){const tsv=tOps(def,'survive')[0],sv=pab(def,'pSurvive')||tsv;   // HP masih penuh: bertahan dgn sisa HP
-  if(sv){d=hp(def)-sv.n;log(`${cname(def.card)} bertahan dengan sisa HP ${sv.n}`);if(sv===tsv)pakai=sv.tl}}
+  if(sv){d=hp(def)-sv.n;log(`${cname(def.card)} bertahan dengan sisa HP ${sv.n}`);if(sv===tsv)pakai.push(sv.tl)}}
  const sf=d>0&&byOpp&&d>=hp(def)&&pab(def,'pSurviveFlip');   // Annihilape: lempar koin, sisi depan = tidak KO, sisa HP 10
  if(sf&&await flip(defSd,def.card.ab.n,def.card.ab.tx)){d=Math.max(0,hp(def)-sf.n);log(`${cname(def.card)} bertahan dengan sisa HP ${sf.n}`)}
  if(d>0){def.dmg+=d;if(byOpp&&hp(def)<=0)def.koByAtk=1;if(G.gx&&isAct)G.gx.dealt=d;fx('hit',def.id,d,att&&att.card.type,0,r.lw&&'weak');log(`${cname(def.card)} menerima ${d} kerusakan`)}
  if(d>0&&byOpp&&isAct&&def.x&&def.x.reflect===now){att.dmg+=d;fx('hit',att.id,d,null,1);log(`${cname(att.card)} menerima ${d/10} Token Kerusakan (efek serangan sebelumnya)`)}
  if(d>0&&byOpp){if(def.hitT!==now){def.hitT=now;def.hitD=0}def.hitD+=d;const sp=def.x&&def.x.spiky;if(isAct&&sp&&sp.tn===now){await fx('settle');att.dmg+=10*sp.n;fx('hit',att.id,10*sp.n,null,1);log(`${cname(att.card)} menerima ${sp.n} Token Kerusakan`)}}   // catatan damage per giliran lawan
- if(pakai){await fx('settle');await fx('toolspot',pakai,def);dropTool(defSd,def,pakai);log(`${cname(pakai)} ${berry?'mengurangi kerusakan lalu ':''}dibuang`);fx('sync')}   // Beri & Penyokong Bertahan Hidup
+ for(const tl of pakai){await fx('settle');await fx('toolspot',tl,def);dropTool(defSd,def,tl);log(`${cname(tl)} ${berry&&tl===berry.tl?'mengurangi kerusakan lalu ':''}dibuang`);fx('sync')}   // Beri & Penyokong Bertahan Hidup
  if(d>0&&byOpp&&!pab(att,'pNoAbEff')){const pc=pab(def,'pCtrAtk'),ps=isAct&&pab(def,'pStatusAtk'),bal=async(n,ab)=>{if(!n)return;await fx('settle');att.dmg+=10*n;fx('hit',att.id,10*n,null,1);log(`${ab.n}: ${cname(att.card)} menerima ${n} Token Kerusakan`)};   // Ability pasif: membalas penyerang
   if(pc&&(isAct||pc.any))await bal(pc.per?pc.n*gCount(pc.per,defSd,def,pc):pc.n,def.card.ab);
   if(isAct)for(const x of inPlay(G[defSd])){const q=pab(x,'pTeamCtr');if(q&&(!q.t||isT(def,q.t))&&(!q.names||q.names.includes(def.card.n)))await bal(q.n,x.card.ab)}   // Spiritomb, Wishiwashi
