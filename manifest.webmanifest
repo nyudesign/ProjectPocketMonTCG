@@ -10,8 +10,8 @@
   "standalone"
  ],
  "orientation": "portrait",
- "background_color": "#0d0e12",
- "theme_color": "#0d0e12",
+ "background_color": "#111214",
+ "theme_color": "#111214",
  "icons": [
   {
    "src": "assets/icons/app-192.png",

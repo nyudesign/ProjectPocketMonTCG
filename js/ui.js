@@ -35,7 +35,7 @@ const HURUF={M:[110,'M0 100V33L24 9H86L110 33V100','M55 9V100'],U:[102,'M0 0V67L
  goSvg=kata=>{let x=9;const P=[...kata].flatMap(h=>{const[w,...d]=HURUF[h],x0=x;x+=w+('LE'.includes(h)?31:40);return d.map(q=>[q,x0,h])});
   return`<svg class="gm" viewBox="0 0 ${x-31} 100" role="img" aria-label="${kata}">${['r','y','w'].map(c=>`<g class="${c}">${P.map(([d,x0,h],i)=>`<path d="${d}" transform="translate(${x0} 0)" pathLength="1"${h==='!'?' class="x"':''} style="--i:${i}"/>`).join('')}</g>`).join('')}</svg>`},
  goPita=(kata,ka,ki,bi,ba,cls='')=>{const go=$('go');go.innerHTML=`<i class="gs o"></i><i class="gs y"></i><i class="gs p"></i><div class="gw"><div class="gl"><span>${ka}</span><span>${ki}</span></div>${goSvg(kata)}<div class="gl"><span>${bi}</span><span>${ba}</span></div></div>`;go.className='';void go.offsetWidth;go.className='on '+cls},
- GOVS='<i class="hz"></i><i class="sq p"></i>Kamu <em>vs</em> Bot<i class="sq o"></i>';
+ GOVS='<i class="sq p"></i>Kamu <em>vs</em> Bot<i class="sq o"></i>';
 /* pita judul di atas layar (mis. mulligan Bot): masuk dari kiri dgn kilau berjalan; fungsi kembalian mengeluarkannya ke kanan */
 function banner(html,sd='o'){const e=$('ban');e.innerHTML=`<div class="rb">${html}</div>`;e.className='';void e.offsetWidth;e.className='on '+sd;return()=>{e.classList.add('out');setTimeout(()=>{if(e.classList.contains('out'))e.className=''},380)}}
 /* kartu baru di tanganmu (awal, sesudah mulligan, Lillie, Iris, dll): tampil tegak menghadap layar, lalu turun tepat ke slot tangan.

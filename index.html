@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d0e12">
+<meta name="theme-color" content="#111214">
 <link rel="icon" href="assets/icons/app-192.png"><link rel="apple-touch-icon" href="assets/icons/app-192.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Pokémon TCG Simulator</title>
@@ -11,9 +11,8 @@
 </head><body>
 <main id="app">
 <canvas id="cv" aria-label="Arena permainan"></canvas><div id="tl"></div>
-<section id="menu" class="scr on" aria-labelledby="m-title"><div class="hexbg" aria-hidden="true"></div><div class="mwrap">
- <header class="mhead"><p class="code"><span class="slash" aria-hidden="true"></span>PTCG/SIM<span class="sep">Standard H · I · J</span></p>
-  <h1 id="m-title">Pokémon TCG<span>Simulator</span></h1>
+<section id="menu" class="scr on" aria-labelledby="m-title"><div class="mwrap">
+ <header class="mhead"><h1 id="m-title">Pokémon TCG<span>Simulator</span></h1>
   <p class="lead">Duel melawan Bot dengan aturan turnamen resmi. Kartu dimainkan dengan menyeretnya ke arena.</p></header>
  <nav class="mnav" aria-label="Menu utama">
   <button class="mb main" id="m-battle" aria-keyshortcuts="1"><i data-ic="swords"></i><span><b>Main</b><small>Pilih deck, lawan Bot</small></span><kbd>1</kbd></button>
@@ -24,7 +23,7 @@
  <div class="mshow" id="m-show" role="group" aria-label="Main cepat dengan deck bawaan"></div>
 </div></section>
 <section id="pre" class="scr" aria-labelledby="pre-h"><div class="mbox">
- <div class="mtop"><button class="b ghost ib" id="pre-back" aria-label="Kembali ke menu"><i data-ic="back"></i></button><h2 id="pre-h">Pilih deck</h2><span class="code">MAIN/01</span></div>
+ <div class="mtop"><button class="b ghost ib" id="pre-back" aria-label="Kembali ke menu"><i data-ic="back"></i></button><h2 id="pre-h">Pilih deck</h2></div>
  <div class="lbl" id="pre-fmt-l">Format</div><div class="seg" id="pre-fmt"></div>
  <div id="pre-decks" class="list"></div></div></section>
 <section id="db" class="scr" aria-labelledby="db-h"><div class="dbtop"><button class="b ghost ib" id="db-back" aria-label="Kembali ke menu"><i data-ic="back"></i></button><h2 id="db-h">Susun deck</h2>
@@ -42,7 +41,7 @@
 <div id="log" role="log" aria-label="Catatan pertandingan"><div class="lh"><b>Catatan pertandingan</b><button class="x" id="log-x" aria-label="Tutup catatan"><i data-ic="x"></i></button></div><div id="log-b"></div></div>
 <div id="turn" aria-live="polite"></div><div id="flash"></div><div id="cfx"></div><div id="ann"></div><div id="tfx" aria-hidden="true"></div><div id="abt"></div><div id="atkb"></div><div id="flp" aria-live="polite"></div><div id="ban" aria-live="polite"></div><div id="go" aria-hidden="true"></div><div id="am"></div><div id="res" aria-live="polite"></div>
 <span id="gtip" role="tooltip"></span>
-<div id="zoom" class="ov" role="dialog" aria-modal="true" aria-label="Detail kartu"><div class="hexbg" aria-hidden="true"></div><div class="zbox"><button class="x" id="zx" aria-label="Tutup"><i data-ic="x"></i></button><div id="zleft"><img id="zimg" alt="Kartu" draggable="false"><i class="hl hs"></i><i class="hl ht"></i><i class="hl hg"></i></div><div id="ztrack" role="group" aria-roledescription="carousel" aria-label="Daftar kartu"></div><div id="zside"><div id="zinfo"></div><div id="zbtn"></div></div><button class="znav" id="zprev" aria-label="Kartu sebelumnya"><i data-ic="chevL"></i></button><button class="znav" id="znext" aria-label="Kartu berikutnya"><i data-ic="chevR"></i></button><div id="zdb"><span id="zdk"></span><div id="zvar" role="group" aria-label="Varian kartu"></div><div class="zctl"><button id="zmin" aria-label="Kurangi varian ini"><i data-ic="minus"></i></button><span id="zn" aria-live="polite">0</span><button id="zplus" aria-label="Tambah varian ini" aria-describedby="ztip"><i data-ic="plus"></i></button><span id="ztip" role="tooltip"></span></div></div></div></div>
+<div id="zoom" class="ov" role="dialog" aria-modal="true" aria-label="Detail kartu"><div class="zbox"><button class="x" id="zx" aria-label="Tutup"><i data-ic="x"></i></button><div id="zleft"><img id="zimg" alt="Kartu" draggable="false"><i class="hl hs"></i><i class="hl ht"></i><i class="hl hg"></i></div><div id="ztrack" role="group" aria-roledescription="carousel" aria-label="Daftar kartu"></div><div id="zside"><div id="zinfo"></div><div id="zbtn"></div></div><button class="znav" id="zprev" aria-label="Kartu sebelumnya"><i data-ic="chevL"></i></button><button class="znav" id="znext" aria-label="Kartu berikutnya"><i data-ic="chevR"></i></button><div id="zdb"><span id="zdk"></span><div id="zvar" role="group" aria-label="Varian kartu"></div><div class="zctl"><button id="zmin" aria-label="Kurangi varian ini"><i data-ic="minus"></i></button><span id="zn" aria-live="polite">0</span><button id="zplus" aria-label="Tambah varian ini" aria-describedby="ztip"><i data-ic="plus"></i></button><span id="ztip" role="tooltip"></span></div></div></div></div>
 <div id="panel" class="ov" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="pk"><div class="pk-top"><div id="pflt"></div><button class="b ghost" id="p-look"><i data-ic="eye"></i> Lihat arena</button></div><div class="pk-list"><button class="pk-nav" id="p-prev" aria-label="Kartu sebelumnya"><i data-ic="chevL"></i></button><div id="pcar"></div><button class="pk-nav" id="p-next" aria-label="Kartu berikutnya"><i data-ic="chevR"></i></button></div><div class="pk-bar"><div id="ptitle"></div><div class="pk-btn"><button class="b ghost" id="p-cancel">Batal</button><button class="b go" id="p-done">Selesai</button></div></div><div class="pk-bot"><img id="pimg" alt=""><div id="pslot"></div></div></div></div>
 <div id="lmh" role="status"></div>
 <button class="b go" id="pback"><i data-ic="undo"></i> Kembali ke kartu</button>

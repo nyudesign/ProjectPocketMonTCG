@@ -10,7 +10,7 @@ const showScr=id=>{['menu','pre','db'].forEach(i=>$(i).classList.toggle('on',i==
 function seg(el,opts,cur,f){el.innerHTML='';opts.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=k===cur?'on':'';b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{f(k)};el.append(b)})}
 /* ----- menu utama: angka di kaki menu dihitung dari data (bukan karangan), kartu deck bawaan = main cepat ----- */
 const playable=()=>Object.values(CARDS).filter(c=>!c.hide).length;
-function renderMenu(){const n=store.get().length;$('m-foot').innerHTML=`<b>${playable()}</b> kartu siap main · <b>${n}</b> deck tersimpan`;
+function renderMenu(){const n=store.get().length;$('m-foot').innerHTML=`<b>${playable()}</b> kartu siap main, format Standard H, I, J · <b>${n}</b> deck tersimpan`;
  const sh=$('m-show');if(sh.childElementCount)return;
  BUILTINS.forEach(d=>{const c=CARDS[d.ace],b=document.createElement('button');b.className='qp';
   b.innerHTML=`<img src="${IMG[c.img]}" alt="" width="250" height="350"><span class="tag"><span><small>Deck bawaan</small><b>${esc(d.name)}</b></span>${ic('play')}</span>`;
