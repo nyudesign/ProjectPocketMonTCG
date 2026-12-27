@@ -75,10 +75,14 @@ const vCnt=(k,v)=>{const a=DB.art[k]||{};return v===CARDS[k].img?(DB.list[k]||0)
 const shownV=k=>DB.list[k]&&vars(k).find(v=>vCnt(k,v)>0)||CARDS[k].img;   // tile: varian pertama yang ada di deck
 const canAdd=k=>{const c=CARDS[k];return total()<60&&(DB.list[k]||0)<maxFor(k)&&(c.k==='energy'||copiesByName(c.n)<4)};
 const noAdd=k=>canAdd(k)?'':total()>=60?'Deck sudah penuh (60 kartu).':CARDS[k].ace?'ACE SPEC maks. 1 per deck.':'Maks. 4 kartu bernama sama per deck, termasuk varian.';   // alasan + tidak bisa (zoom dan tile grid)
-/* tooltip bersama untuk + di tile grid (±1.700 tile: satu elemen, bukan satu per tile). Mouse: hover. HP: ketuk, hilang sendiri */
-const gTip=(b,k,tap)=>{const t=$('gtip'),m=noAdd(k);clearTimeout(t.tm);if(!m)return gHide();t.textContent=m;t.classList.add('on');b.setAttribute('aria-describedby','gtip');
+/* tooltip bersama: + di tile grid (±1.700 tile: satu elemen, bukan satu per tile). Mouse: hover. HP: ketuk, hilang sendiri */
+const gTip=(b,m,tap)=>{const t=$('gtip');clearTimeout(t.tm);if(!m)return gHide();t.textContent=m;t.classList.add('on');b.setAttribute('aria-describedby','gtip');
  const r=b.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight,top=r.top-h-8;t.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';t.style.top=(top<8?r.bottom+8:top)+'px';if(tap)t.tm=setTimeout(gHide,2500)};
-const gHide=()=>{const t=$('gtip');clearTimeout(t.tm);t.classList.remove('on')};addEventListener('scroll',gHide,{capture:true,passive:true});   // posisi fixed: grid digulir = sembunyikan
+const gHide=()=>{const t=$('gtip');clearTimeout(t.tm);t.classList.remove('on')};addEventListener('scroll',gHide,{capture:true,passive:true});
+/* elemen ber-data-tip: hover mouse dan fokus keyboard di sini; ketuk di HP lewat penangan klik elemennya */
+const tipEl=e=>e.target.closest&&e.target.closest('[data-tip]');
+addEventListener('pointerover',e=>{const b=e.pointerType==='mouse'&&tipEl(e);if(b)gTip(b,b.dataset.tip)});addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&tipEl(e))gHide()});
+addEventListener('focusin',e=>{const b=tipEl(e);if(b&&b.matches(':focus-visible'))gTip(b,b.dataset.tip)});addEventListener('focusout',e=>{if(tipEl(e))gHide()});   // posisi fixed: grid digulir = sembunyikan
 const cpArt=a=>JSON.parse(JSON.stringify(a||{}));
 function vAdd(k,v,d){if(d>0?!canAdd(k):!(vCnt(k,v)>0))return;
  DB.list[k]=(DB.list[k]||0)+d;if(!DB.list[k])delete DB.list[k];
@@ -94,8 +98,8 @@ function renderDB(){
   keys.forEach((k,i)=>{if(S&&(!i||sub(keys[i-1])!==sub(k))){const s=document.createElement('h4');s.className='dbsub';s.textContent=(S[sub(k)]||['',''])[1];t.append(s)}   // sub-judul jenis
    const c=CARDS[k],d=document.createElement('div'),nA=(c.alt||[]).length;d.className='tile';d.id='t-'+k;d.innerHTML=`<img class="sk" src="${IMG[shownV(k)]}" alt="${cname(c)}" loading="lazy" width="250" height="350">${nA?`<button class="skb" aria-label="${esc(cname(c))}: ${nA+1} varian" title="Varian kartu">${ic('layers')}<b>${nA+1}</b></button>`:''}<div class="ctl"><button aria-label="Kurangi ${cname(c)}">${ic('minus')}</button><span aria-live="polite">0</span><button aria-label="Tambah ${cname(c)}">${ic('plus')}</button></div>`;
    d.querySelector('img').onclick=()=>dbZoom(k);if(nA)d.querySelector('.skb').onclick=()=>dbZoom(k);const[bm,,bp]=d.querySelectorAll('.ctl button, .ctl span');
-   bm.onclick=()=>vAdd(k,shownV(k),-1);bp.onclick=()=>{const hv=matchMedia('(hover:hover)').matches;if(bp.getAttribute('aria-disabled')!=='true'){vAdd(k,shownV(k),1);if(hv&&bp.matches(':hover'))gTip(bp,k)}else if(!hv)gTip(bp,k,1)};   // klik yang membuat + penuh: kursor sudah di atas tombol (pointerenter tidak terpicu lagi), jadi alasan langsung tampil (rekaman user 10.51)
-   bp.onpointerenter=e=>{if(e.pointerType==='mouse'&&bp.getAttribute('aria-disabled')==='true')gTip(bp,k)};bp.onpointerleave=e=>{if(e.pointerType==='mouse')gHide()};bp.onfocus=()=>{if(bp.matches(':focus-visible')&&bp.getAttribute('aria-disabled')==='true')gTip(bp,k)};bp.onblur=gHide;SKIO.observe(d.firstChild);t.append(d)});g.append(t)}
+   bm.onclick=()=>vAdd(k,shownV(k),-1);bp.onclick=()=>{const hv=matchMedia('(hover:hover)').matches;if(bp.getAttribute('aria-disabled')!=='true'){vAdd(k,shownV(k),1);if(hv&&bp.matches(':hover'))gTip(bp,noAdd(k))}else if(!hv)gTip(bp,noAdd(k),1)};   // klik yang membuat + penuh: kursor sudah di atas tombol (pointerenter tidak terpicu lagi), jadi alasan langsung tampil (rekaman user 10.51)
+   bp.onpointerenter=e=>{if(e.pointerType==='mouse'&&bp.getAttribute('aria-disabled')==='true')gTip(bp,noAdd(k))};bp.onpointerleave=e=>{if(e.pointerType==='mouse')gHide()};bp.onfocus=()=>{if(bp.matches(':focus-visible')&&bp.getAttribute('aria-disabled')==='true')gTip(bp,noAdd(k))};bp.onblur=gHide;SKIO.observe(d.firstChild);t.append(d)});g.append(t)}
  g.insertAdjacentHTML('beforeend','<p class="note dbempty" hidden>Tidak ada kartu yang cocok. Ubah kata kunci atau filter.</p>');
  if(!$('db-t').options.length)$('db-t').innerHTML='<option value="">Semua tipe</option>'+Object.entries(TYPES).map(([k,v])=>`<option value="${k}">Pokémon ${v[0]}</option>`).join('')+'<option value="T">Trainer</option><option value="E">Energi</option>';
  seg($('db-view'),[['','Semua kartu'],['deck','Deck Anda']],'',k=>dbView(!!k));dbView(DB.only&&total()>0);   // masuk lagi dengan deck kosong: kembali ke Semua kartu

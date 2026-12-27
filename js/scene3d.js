@@ -128,8 +128,6 @@ let themeNow='';
 function setTheme(i){themeCur=i%THEMES.length;const T=THEMES[themeCur];themeNow=T.n;
  const k=ren.capabilities.maxTextureSize>=3000?2:1,old=mat.material.map;mat.material.map=ctex(1500*k,1200*k,x=>{x.scale(k,k);T.draw(x,1500,1200)});mat.material.needsUpdate=true;if(old)old.dispose();ren.setClearColor(T.clear);   // 2x (100px/unit) agar latar tak buram di HP
  if(propsG)scene.remove(propsG);propsG=buildProps(T.n,i*977+Date.now()%1000);scene.add(propsG);return T.n}
-const SP=new Float32Array(90*3);for(let i=0;i<90;i++){SP[i*3]=(Math.random()-.5)*11;SP[i*3+1]=Math.random()*5;SP[i*3+2]=(Math.random()-.5)*15}
-const spk=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(SP,3)),new THREE.PointsMaterial({size:.07,color:0xffffff,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(spk);
 /* ---------- kamera tetap (satu sudut, tanpa zoom; HP miring seperti Pocket) ---------- */
 let ELEV=.95,cd=0,ct=0,cdT=0,ctT=0,camMode='all';
 const portrait=()=>innerWidth/innerHeight<1.15;

@@ -523,10 +523,14 @@ function botDeck(fmt='std',recent=[]){const r=Math.random(),ra=recent.map(archOf
 
 function concede(sd){if(!G||G.over)return;log(`🏳️ ${who(sd)} menyerah`);G.why='menyerah';endGame(opp(sd))}
 
+/* pertanyaan "Akhiri giliran?": hanya tiga hal utama (permintaan user) */
 function pendingActions(sd){const S=G[sd],L=[];
- if(!S.en&&S.hand.some(isEn)&&inPlay(S).length)L.push('Pasang 1 Energi dari tangan');
- if(!S.sup&&S.hand.some(c=>c.k==='supporter'&&!whyTrainer(sd,c)))L.push('Mainkan Supporter dari tangan');
- if(!S.stad&&S.hand.some(c=>c.k==='stadium'&&!whyTrainer(sd,c)))L.push('Mainkan Stadium dari tangan');
- for(const m of inPlay(S))if(m.card.ab&&!m.card.ab.passive&&!m.card.ab.setup&&!abWhy(sd,m))L.push(`Pakai Ability ${m.card.ab.n} (${cname(m.card)})`);
- if(S.active&&atkList(S.active).some((_,k)=>!whyAttack(sd,k)))L.push('Menyerang dengan Pokémon Bertarung (menyerang juga mengakhiri giliran)');
+ if(!S.en&&S.hand.some(isEn)&&inPlay(S).length)L.push('Belum pasang Energi');
+ if(!S.sup&&S.hand.some(c=>c.k==='supporter'&&!whyTrainer(sd,c)))L.push('Belum pakai Supporter');
+ if(S.active&&atkList(S.active).some((_,k)=>!whyAttack(sd,k)))L.push('Belum menyerang');
  return L}
+/* masih ada langkah penting? tidak = tombol Akhiri bercincin. Item, Tool, dan Mundur sengaja tidak dihitung (hampir selalu bisa) */
+function stepsLeft(sd){const S=G[sd],mons=inPlay(S);
+ return pendingActions(sd).length>0||!S.stad&&S.hand.some(c=>c.k==='stadium'&&!whyTrainer(sd,c))||!!stUseOf()&&!whyStadium(sd)
+  ||mons.some(m=>m.card.ab&&!m.card.ab.passive&&!m.card.ab.setup&&!abWhy(sd,m))
+  ||S.hand.some(c=>canBench(sd,c)&&!whyBasic(sd,c)||isMon(c)&&c.stage>0&&mons.some(m=>!whyEvolve(sd,c,m)))}
