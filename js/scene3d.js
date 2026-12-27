@@ -129,7 +129,7 @@ function setTheme(i){themeCur=i%THEMES.length;const T=THEMES[themeCur];themeNow=
  const k=ren.capabilities.maxTextureSize>=3000?2:1,old=mat.material.map;mat.material.map=ctex(1500*k,1200*k,x=>{x.scale(k,k);T.draw(x,1500,1200)});mat.material.needsUpdate=true;if(old)old.dispose();ren.setClearColor(T.clear);   // 2x (100px/unit) agar latar tak buram di HP
  if(propsG)scene.remove(propsG);propsG=buildProps(T.n,i*977+Date.now()%1000);scene.add(propsG);return T.n}
 /* ---------- kamera tetap (satu sudut, tanpa zoom; HP miring seperti Pocket) ---------- */
-let ELEV=.95,cd=0,ct=0,cdT=0,ctT=0,camMode='all';
+let pxDiam=null,ELEV=.95,cd=0,ct=0,cdT=0,ctT=0,camMode='all';
 const portrait=()=>innerWidth/innerHeight<1.15;
 function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  const k=Math.max(0,Math.min(1,(h/w-1.78)/.38));if(land!==LAYMODE||!land&&k!==LAY.k){L_PORT.k=k;LAYMODE=land;LAY=land?L_LAND:L_PORT;ELEV=LAY.elev;drawSlots();if(G&&G.p)sync()}
@@ -145,7 +145,7 @@ function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
   document.documentElement.style.setProperty('--hk',Math.min(1,(innerWidth*.35-22)/100).toFixed(2));   // layar sangat sempit atau halaman di-zoom: tombol, titik Kartu Point & petunjuk mengecil agar tidak menutupi Pokémon Bertarung (papan tidak ikut zoom). .35 = ruang di sisi kartu, 100 = lebar tombol/titik
  }
  /* posisi layar titik (x,0,z): garis tengah (--mid, untuk tombol & pita giliran) dan pil sisa Kartu Point, yang menempel di tepi dalam bingkai kipasnya */
- const pxAt=(x,z,y=0)=>{const ry=y-sE*cdT,rz=z-cE*cdT-ctT,d=-ry*sE-rz*cE;return[(1+x/(d*f*a))*w/2,(1-(ry*cE-rz*sE)/(d*f))*h/2]};
+ const pxAt=pxDiam=(x,z,y=0)=>{const ry=y-sE*cdT,rz=z-cE*cdT-ctT,d=-ry*sE-rz*cE;return[(1+x/(d*f*a))*w/2,(1-(ry*cE-rz*sE)/(d*f))*h/2]};
  document.documentElement.style.setProperty('--mid',Math.round(pxAt(0,0)[1])+'px');
  for(const[id,m]of[['hudb',1],['hudt',-1]]){const g=prizeBox(m),z=m>0?g.t:g.b,[x,y]=pxAt(m>0?g.l:g.r,z),e=$(id).style;e.setProperty('--x',Math.round(m>0?x:w-x)+'px');e.setProperty('--y',Math.round(m>0?h-y:y)+'px')}
  const hd=f*cdT/sE,upx=h/(2*hd);LAY.ohandZ=Math.min(ctT-hd+(land?0:8/upx)+LAY.ovis*oh-oh/2,-(bb+.18+oh/2));LAY.oe=Math.atan2(sE*cdT-.4,cE*cdT+ctT-LAY.ohandZ);   // oe: arah dari kartu pegangan Bot ke mata
@@ -161,10 +161,18 @@ const setCam=()=>{};
 let RMO=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function efekRingkas(on){RMO=on;for(const s of document.styleSheets){let R=[];try{R=s.cssRules}catch(e){}for(const r of R)if(r.media&&(r.rm||/prefers-reduced-motion/.test(r.media.mediaText))){r.rm=1;r.media.mediaText=on?'all':'not all'}}}
 try{const v=localStorage.getItem('ptcg.efek');if(v)efekRingkas(v==='1')}catch(e){}
-let czm=1,czmT=1,czo=0,czoT=0,czk=0,CSH=0;
+let czm=1,czmT=1,czo=0,czoT=0,czx=0,czxT=0,cev=0,cevT=0,czk=0,CSH=0;
+/* kamera di sisi Bot (UI.pan): tegak lurus di atas Pokémon Bertarung dan Cadangan Bot yang ada, sedekat yang muat di sisa layar di bawah petunjuk (desktop: boleh juga di kirinya) */
+const TEGAK=1.53;
+function bingkai(){const f=Math.tan(cam.fov*Math.PI/360),w=innerWidth,h=innerHeight,K=[Z.act(-1),...kotak('o').flatMap((b,i)=>b?[Z.ben(i,-1)]:[])],
+ l=Math.min(...K.map(k=>k[0]-.5*k[2]))-.15,r=Math.max(...K.map(k=>k[0]+.5*k[2]))+.15,t=Math.min(...K.map(k=>k[1]-.7*k[2]))-.35,b=Math.max(...K.map(k=>k[1]+.7*k[2]))+.1,
+ e=$('pickbar'),on=e.classList.contains('on'),muat=(x0,y0,x1,y1)=>({s:Math.min((x1-x0)/(r-l),(y1-y0)/(b-t)),cx:(x0+x1)/2,cy:(y0+y1)/2}),q=[muat(8,on?e.offsetTop+e.offsetHeight+8:12,w-8,h-12)];
+ if(on&&LAYMODE)q.push(muat(8,12,e.offsetLeft-12,h-12));const p=q.reduce((a,c)=>c.s>a.s?c:a);return{d:h/(2*f*p.s),x:(l+r)/2-(p.cx-w/2)/p.s,z:(t+b)/2-(p.cy-h/2)/p.s}}
 /* camFx(k,z) = zoom sesaat; camFx() = kembali ke posisi diam: papan utuh, atau sisi Bot selama UI.pan (js/ui.js) */
-const camFx=(k,z=ctT)=>{if(RMO&&k)return;czk=k;czmT=1/(k||1);czoT=(k||!UI.pan?z:(Z.act(-1)[1]+Z.ben(0,-1)[1])/2)-ctT},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
-function camUpd(){cd+=(cdT-cd)*.1;ct+=(ctT-ct)*.1;czm+=(czmT-czm)*.08;czo+=(czoT-czo)*.08;const d=cd*czm,z=ct+czo;cam.position.set(0,Math.sin(ELEV)*d,Math.cos(ELEV)*d+z);cam.lookAt(0,0,z);
+const camFx=(k,z=ctT)=>{if(RMO&&k)return;const B=!k&&UI.pan&&bingkai();czk=k;czmT=B?B.d/cdT:1/(k||1);czoT=(B?B.z:z)-ctT;czxT=B?B.x:0;cevT=B?TEGAK-ELEV:0},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
+let camT=0;
+function camUpd(){const now=performance.now(),p=RMO?1:1-Math.exp(-Math.min(100,now-camT)/200);camT=now;   // menurut waktu, bukan jumlah frame: sama cepatnya di layar 60 dan 120 Hz
+ cd+=(cdT-cd)*.1;ct+=(ctT-ct)*.1;czm+=(czmT-czm)*p;czo+=(czoT-czo)*p;czx+=(czxT-czx)*p;cev+=(cevT-cev)*p;const d=cd*czm,z=ct+czo,el=ELEV+cev;cam.position.set(czx,Math.sin(el)*d,Math.cos(el)*d+z);cam.lookAt(czx,0,z);   // Efek Ringkas: langsung pindah, tanpa gerakan
  if(CSH>.003){cam.position.x+=(Math.random()-.5)*CSH;cam.position.z+=(Math.random()-.5)*CSH;CSH*=.86}}
 addEventListener('resize',fit);
 
@@ -288,7 +296,7 @@ const badgeT=k=>BDT[k]||(BDT[k]=ctex(320,100,x=>{const[n,c,t]=BADGE[k];x.shadowC
 function statusCure(k,P,g){if(RMO)return;const[n,c]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp cure';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
  e.innerHTML=`<i>${ic(n)}</i><b>PULIH</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700);if(g)cleanseFx(g,parseInt(c.slice(1),16))}
 const ROTC=['asleep','confused','paralyzed'];
-function statusPop(k,P,i){if(RMO)return;if(UI.pan&&!UI.want)panTahan(1450);const[n,c,t]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight+i*70}px;--c:${c}`;   // i: dua kondisi sekaligus bersusun, tidak bertumpuk
+function statusPop(k,P,i){if(RMO)return;if(UI.pan&&!UI.want)panTahan(1900);const[n,c,t]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight+i*70}px;--c:${c}`;   // i: dua kondisi sekaligus bersusun, tidak bertumpuk
  e.innerHTML=`<i>${ic(n)}</i><b>${t}</b>`;document.body.append(e);setTimeout(()=>e.remove(),2100)}
 function orbList(mon){if(mon.en.length<=4)return mon.en.map(e=>[orbKey(e),0]);const c=new Map();for(const e of mon.en){const k=orbKey(e);c.set(k,(c.get(k)||0)+1)}return[...c]}
 function ovBuild(o,mon){
