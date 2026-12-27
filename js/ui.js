@@ -155,7 +155,7 @@ $('zx').onclick=closeZoom;$('zoom').onclick=e=>{if(e.target.id==='zoom'&&!$('zoo
 /* --- Trash: laci kiri ala PTCG Live (arena tetap terlihat). Semua = urutan buang, terbaru dulu; tab jenis = kartu kembar ditumpuk --- */
 const DJ=[['Semua',()=>true],['Pokémon',isMon],['Trainer',c=>!isMon(c)&&!isEn(c)],['Energi',isEn]];
 function discIsi(sd,f){
- const D=G[sd].discard,tb=(el,l,on,go,n)=>{const b=document.createElement('button');b.innerHTML=l+(n==null?'':`<b>${n}</b>`);b.className=on?'on':'';b.setAttribute('aria-pressed',on);b.onclick=go;el.append(b)};
+ const D=G[sd].discard,tb=(el,l,on,go,n)=>{const b=document.createElement('button');b.innerHTML=l+(n==null?'':`<b>${n}</b>`);b.className=on?'on':'';b.setAttribute('aria-pressed',on);b.onclick=()=>{const i=[...el.children].indexOf(b);go();el.children[i].focus({preventScroll:true});$('disc-b').scrollTop=0};el.append(b)};   // tab dibuat ulang tiap ganti: fokus dikembalikan, gulir ke atas
  UI.disc={sd,f,n:D.length};$('disc').className=`on ${sd}`;['disc-tabs','disc-f','disc-b'].forEach(i=>$(i).innerHTML='');
  [['p','Kamu'],['o','Bot']].forEach(([k,l])=>tb($('disc-tabs'),l,k===sd,()=>discIsi(k,f)));
  DJ.forEach(([l,t],i)=>tb($('disc-f'),l,i===f,()=>discIsi(sd,i),D.filter(t).length));
