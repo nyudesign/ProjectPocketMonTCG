@@ -535,16 +535,17 @@ function moveDrag(e){
   txt=ov?`Lepas: ${cname(ov.mon.card)} berevolusi jadi ${cname(d.card)}`:`Seret ${cname(d.card)} ke Pokémon Basic yang menyala`}
  else if(d.mon){const w=UI.want,m=w.sd==='p'?1:-1,[ax,az]=Z.act(m);const over=Math.abs(d.x-ax)<1&&Math.abs(d.z-az)<1.2;d.over=over;d.hi={x:ax,z:az,s:Z.act(m)[2],ok:1};txt=over?`Lepas: ${cname(d.mon.card)} maju ke Arena Bertarung`:'Seret ke Arena Bertarung yang menyala'}
  else{const c=d.card,S=G.p,mons=ownMons(),ov=overMon(d.x,d.z,mons);d.ov=ov;d.act=0;d.dz=0;
-  const az=Z.act(1)[1],as=Z.act(1)[2],nb=Z.ben(S.bench.length,1),benZone=Math.abs(d.x-nb[0])<nb[2]*.5+.2&&Math.abs(d.z-nb[1])<nb[2]*.7+.25,actZone=Math.abs(d.x)<as*.5+.3&&Math.abs(d.z-az)<as*.7+.3;
-  const slotBen=Z.ben(S.bench.length,1);
-  if(G.phase==='setup'){const wantAct=!S.active,elig=bolehTaruh(c),sl=wantAct?Z.act(1):slotBen;   // placeOnly: hanya Basic dari kartu ekstra
-   d.hi={x:sl[0],z:sl[1],s:sl[2],ok:elig};d.act=elig&&(wantAct?actZone:benZone)?1:0;
-   txt=!elig?(UI.placeOnly?'Hanya Pokémon Basic dari kartu ekstra yang boleh ditaruh':'Hanya Pokémon Basic yang bisa ditaruh'):d.act?(wantAct?'Lepas di Arena Bertarung (tertutup)':'Lepas di Cadangan (tertutup)'):(wantAct?'Seret ke Arena Bertarung yang menyala':'Seret ke Cadangan yang menyala')}
+  const az=Z.act(1)[1],as=Z.act(1)[2],nb=Z.ben(BENCHN[1]-1,1),K=kotakKosong('p').map(i=>[i,Z.ben(i,1)]),jarak=q=>Math.abs(d.x-q[1][0]),kd=K.reduce((a,q)=>!a||jarak(q)<jarak(a)?q:a,null),benZone=!!kd&&Math.abs(d.x)<nb[0]+nb[2]*.5+.2&&Math.abs(d.z-nb[1])<nb[2]*.7+.25,actZone=Math.abs(d.x)<as*.5+.3&&Math.abs(d.z-az)<as*.7+.3;
+  /* Cadangan: semua kotak kosong menyala lembut (ks), yang terdekat dengan jari menyala penuh; lepas di antara kotak atau di kotak terisi = kotak kosong terdekat */
+  const keBen=ok=>{d.kb=benZone&&ok?kd[0]:null;d.ks=ok?K.map(([,p])=>({x:p[0],z:p[1],s:p[2]})):[];const p=ok?benZone&&kd[1]:K[0]&&K[0][1];d.hi=p?{x:p[0],z:p[1],s:p[2],ok}:null};d.ks=null;d.kb=null;
+  if(G.phase==='setup'){const wantAct=!S.active,elig=bolehTaruh(c),sl=Z.act(1);   // placeOnly: hanya Basic dari kartu ekstra
+   if(wantAct)d.hi={x:sl[0],z:sl[1],s:sl[2],ok:elig};else keBen(elig);d.act=elig&&(wantAct?actZone:benZone)?1:0;
+   txt=!elig?(UI.placeOnly?'Hanya Pokémon Basic dari kartu ekstra yang boleh ditaruh':'Hanya Pokémon Basic yang bisa ditaruh'):d.act?(wantAct?'Lepas di Arena Bertarung (tertutup)':'Lepas di Cadangan (tertutup)'):(wantAct?'Seret ke Arena Bertarung yang menyala':'Seret ke kotak Cadangan yang menyala')}
   else if(c.k==='pokemon'&&c.stage>0&&(ov||!canBench('p',c))||isEn(c)||c.k==='tool'){
    if(ov){const w=c.k==='pokemon'?whyEvolve('p',c,ov.mon):isEn(c)?whyEnergy('p',ov.mon):whyTool('p',c,ov.mon);d.act=w?0:1;d.hi={x:ov.x,z:ov.z,s:ov.s,ok:!w};txt=w?'⛔ '+w:'Lepas: '+(c.k==='pokemon'?'evolusikan':isEn(c)?'pasang Energi ke':'pasang Tool ke')+' '+cname(ov.mon.card)}
    else if(d.tg&&d.tg.length)txt=c.k==='pokemon'?`Seret ke ${c.from} yang menyala`:'Seret ke Pokémon yang menyala';
    else{const m=c.k==='pokemon'?mons.find(q=>q.mon.card.n===c.from):mons[0],w=isEn(c)?whyEnergy('p',m&&m.mon):m?(c.k==='tool'?whyTool('p',c,m.mon):whyEvolve('p',c,m.mon)):`Tidak ada ${c.from} di Arena`;txt='⛔ '+w}}
-  else if(c.k==='pokemon'||c.fossil){const w=c.fossil?whyFossil('p',c):whyBasic('p',c);d.act=!w&&benZone?1:0;d.hi={x:slotBen[0],z:slotBen[1],s:slotBen[2],ok:!w};txt=w?'⛔ '+w:benZone?'Lepas di Cadangan':'Seret ke Cadangan yang menyala'}
+  else if(c.k==='pokemon'||c.fossil){const w=c.fossil?whyFossil('p',c):whyBasic('p',c);d.act=!w&&benZone?1:0;keBen(!w);txt=w?'⛔ '+w:benZone?'Lepas di Cadangan':'Seret ke kotak Cadangan yang menyala'}
   else{const w=whyTrainer('p',c),[dc,dw]=dropX(),inZ=Math.abs(d.x-dc)<dw&&Math.abs(d.z)<.65;d.dz=1;d.act=!w&&inZ?1:0;d.dzc=w?0xff5a5a:inZ?0x4dff88:0xb6ffcc;txt=w?'⛔ '+w:inZ?'Lepas untuk memainkan kartu':'Seret ke kotak yang menyala di tengah arena'}}
  if(txt!==d.txt){d.txt=txt;say(txt,6000)}}
 function drop(){
@@ -560,9 +561,9 @@ function drop(){
  if(d.mon){if(d.over)wantEnd(d.mon);else say('Kartu kembali. Seret tepat ke Arena Bertarung yang menyala.');return}
  if(d.candy){const k=UI.candy;if(d.ov&&k){UI.candy=null;pickHide();k.res({card:d.card,mon:d.ov.mon})}else say('Kartu kembali. Seret ke Pokémon Basic yang menyala.',2600);sync();return}
  const c=d.card;if(!d.act){say(d.txt&&d.txt.startsWith('⛔')?d.txt:'Kartu kembali ke tangan. Lepas di tempat yang menyala.',2600);sync();return}
- getar(12);if(G.phase==='setup'){const r=setupPlace('p',c,!G.p.active?'active':'bench');if(r)say('⛔ '+r);return}
+ UI.bx=d.kb;getar(12);if(G.phase==='setup'){const r=setupPlace('p',c,!G.p.active?'active':'bench');if(r)say('⛔ '+r);return}
  if(c.k==='pokemon'&&c.stage>0&&d.ov)run(()=>actEvolve('p',c,d.ov.mon));
- else if(c.k==='pokemon'||c.fossil)run(()=>c.fossil?actFossil('p',c):actBasic('p',c));
+ else if(c.k==='pokemon'||c.fossil)run(()=>c.fossil?actFossil('p',c):actBasic('p',c)).then(()=>UI.bx=null);
  else if(isEn(c))run(()=>actEnergy('p',c,d.ov.mon));
  else if(c.k==='tool')run(()=>actTool('p',c,d.ov.mon));
  else run(()=>actTrainer('p',c))}
@@ -643,7 +644,7 @@ const PL0=new THREE.Plane(new THREE.Vector3(0,1,0),-.06);
 function slotAt(px,pz){const hit=p=>Math.abs(px-p[0])<=p[2]/2+.07&&Math.abs(pz-p[1])<=.7*p[2]+.07;
  for(const m of[1,-1]){const sd=m===1?'p':'o',nm=m===1?'kamu':'Bot',S=G[sd],nmon=mn=>mn&&!(G.hidden&&sd==='o')?`: ${cname(mn.card)}`:'';
   if(hit(Z.act(m)))return{t:`Arena Bertarung ${nm}${nmon(S.active)}\nPokémon yang sedang bertarung`,p:Z.act(m),mon:S.active};
-  for(let i=0;i<BENCHN[m];i++)if((m>0||S.bench[i])&&hit(Z.ben(i,m)))return{t:`Cadangan ${nm} ${i+1}/${BENCHN[m]}${nmon(S.bench[i])}`,p:Z.ben(i,m),mon:S.bench[i]};
+  const B=kotak(sd);for(let i=0;i<BENCHN[m];i++)if((m>0||B[i])&&hit(Z.ben(i,m)))return{t:`Cadangan ${nm} ${i+1}/${BENCHN[m]}${nmon(B[i])}`,p:Z.ben(i,m),mon:B[i]};
   if(hit(Z.dk(m)))return{t:`Deck ${nm}: ${S.deck.length} kartu`,p:Z.dk(m)};
   if(hit(Z.dis(m)))return{t:`Trash ${nm}: ${S.discard.length} kartu${S.discard.length?'\nKlik untuk melihat isinya':''}`,p:Z.dis(m)};
   const g=prizeBox(m);if(px>g.l&&px<g.r&&pz>g.t&&pz<g.b)return{t:`Kartu Point ${nm}: ${S.prizes.length} tersisa\nDiambil saat membuat KO`,p:Z.pri(Math.max(0,S.prizes.length-1),m)}}
@@ -684,7 +685,7 @@ cvs.addEventListener('pointerleave',()=>{UI.handUp=false;$('tip').style.display=
 cvs.addEventListener('touchend',e=>e.preventDefault(),{passive:false});   // tanpa click sintetis dari ketukan papan: menu/zoom yang terbuka saat jari dilepas tidak ikut terklik (Ability jalan sendiri)
 /* --- cincin sorot --- */
 function glows(){const L=[];if(!G||!G.p)return L;const dr=UI.drag,hi=dr&&dr.hi,nyala=m=>{const it=LI.get(m.id);if(it&&!(hi&&hi.x===it.x&&hi.z===it.z))L.push({x:it.x,z:it.z,s:it.s,ok:1})};   // sasaran di bawah kartu sudah diwakili dr.hi
- if(hi)L.push(hi);if(dr&&dr.tg)dr.tg.forEach(nyala);
+ if(hi)L.push(hi);if(dr&&dr.tg)dr.tg.forEach(nyala);if(dr&&dr.ks)for(const k of dr.ks)if(!(hi&&hi.x===k.x&&hi.z===k.z))L.push({...k,ok:1,redup:1});
  if(UI.want)for(const m of UI.want.mons){const it=LI.get(m.id);if(it)L.push({x:it.x,z:it.z,s:it.s,ok:1})}
  if(UI.stage&&!UI.stage.end&&(!dr||dr.coin))(UI.stage.tgt?[UI.stage.tgt]:UI.stage.tgts).forEach(nyala);
  if(UI.stage&&!UI.stage.end&&UI.stage.at){const it=LI.get(UI.stage.at.id);if(it)L.push({x:it.x,z:it.z,s:it.s,ok:3})}   // kartu asal koin: cahaya biru muda (sasaran tetap kuning)
@@ -727,7 +728,7 @@ function loop(t){
  ZH.visible=false;slbUpd();
  const dzv=!!(UI.drag&&UI.drag.dz);DZ.visible=dzv;if(dzv){const[dc,dw]=dropX();DZ.position.x=dc;DZ.scale.x=dw/2.3;DZ.material.color.setHex(UI.drag.dzc||0x4dff88);DZ.material.opacity=.75+Math.sin(s*7)*.25}
  coinsUpd(s,now);stageUI(now);
- const gl=glows();RG.forEach((m,i)=>{const g=gl[i];if(!g){m.visible=false;return}m.visible=true;m.position.set(g.x,.2,g.z);m.scale.setScalar(g.s*1.14);m.material.color.setHex(g.ok===4?0x38d9ff:g.ok===3?0x9bdcff:g.ok?0xfcd34d:0xfb7185);m.material.opacity=.7+Math.sin(s*9)*.3});
+ const gl=glows();RG.forEach((m,i)=>{const g=gl[i];if(!g){m.visible=false;return}m.visible=true;m.position.set(g.x,.2,g.z);m.scale.setScalar(g.s*1.14);m.material.color.setHex(g.ok===4?0x38d9ff:g.ok===3?0x9bdcff:g.ok?0xfcd34d:0xfb7185);m.material.opacity=(.7+Math.sin(s*9)*.3)*(g.redup?.5:1)});
  if(CS){const i=Math.min(CS.F.length-1,((now-CS.t0)*.12)|0);coinPose(CS.F[i]);if(i>=CS.F.length-1&&!CS.done){CS.done=1;CS.res()}}   // simulasi 120 langkah/dtk
  if(DS){const i=Math.min(DS.F.length-1,((now-DS.t0)*.12)|0);diePose(DS.F[i]);if(i>=DS.F.length-1&&!DS.done){DS.done=1;DS.res()}}
  for(let i=FXL.length-1;i>=0;i--){const f=FXL[i],p=(now-f.t0)/f.dur;if(p>=1){scene.remove(f.o);FXL.splice(i,1)}else f.upd(p)}

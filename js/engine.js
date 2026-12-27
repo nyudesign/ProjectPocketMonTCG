@@ -40,7 +40,7 @@ async function enforceBench(sd){const S=G[sd];while(S.bench.length>bmax(sd)){con
  const m=await ask(sd,'mon',{title:`Cadangan melebihi batas ${bmax(sd)}. Pilih Pokémon yang dibuang (${ex} lagi)`,mons:S.bench,ctx:'target',sd,pref:x=>-mval(x)});discardMon(sd,m);log(`${cname(m.card)} dibuang karena Cadangan melebihi batas`);fx('sync')}}
 /* pemilik Stadium membuang kelebihan Bench lebih dulu (teks Gua Besar Zero) */
 async function enforceBoth(first){const f=first||(G.stadium?G.stadium.owner:G.cur);await enforceBench(f);await enforceBench(opp(f))}
-function swapActive(sd,m){const S=G[sd],a=S.active;if(a){a.sp=null;a.poison=0;a.burn=0;a.opal=0;a.x={};S.bench.push(a)}S.bench=S.bench.filter(x=>x!==m);S.active=m;m.inTn=G.cur===sd?S.tn:-1;if(G.cur===sd&&G.phase==='play'){(G.moved=G.moved||[]).push({sd,out:a,in:m});if(a)swapFx(sd,a,m)}fx('sync')}   // G.moved: dibaca moveFx (Ability "saat masuk/kembali dari Arena Bertarung")
+function swapActive(sd,m){const S=G[sd],a=S.active;if(a){a.sp=null;a.poison=0;a.burn=0;a.opal=0;a.x={};a.bx=m.bx;S.bench.push(a)}S.bench=S.bench.filter(x=>x!==m);S.active=m;m.inTn=G.cur===sd?S.tn:-1;if(G.cur===sd&&G.phase==='play'){(G.moved=G.moved||[]).push({sd,out:a,in:m});if(a)swapFx(sd,a,m)}fx('sync')}   // G.moved: dibaca moveFx (Ability "saat masuk/kembali dari Arena Bertarung")
 function discardMon(sd,m,hand){const S=G[sd];(hand?S.hand:S.discard).push(...m.under,m.card);S.discard.push(...m.en,...toolsOf(m));if(S.active===m)S.active=null;S.bench=S.bench.filter(x=>x!==m)}
 const sideMons=sd=>inPlay(G[sd]);
 const bmax=sd=>{const st=G.stadium&&G.stadium.card;return st&&st.bench8&&inPlay(G[sd]).some(m=>m.card.tera)?8:5};

@@ -116,7 +116,7 @@ const VR={
  crystal:async c=>{const a=APOS(c),q=TPOS(c);[0xa5f3fc,0xf0abfc,0xfde68a,0xbbf7d0,0xc7d2fe].forEach((cl,i)=>shot(a,q,{tex:VX.hex,col:cl,s:.55,dur:400,h:.3+i*.18,trail:null}));await sleep(410);
   boom(q,0xe0f2fe,c.big);spray(q,VX.hex,0xe0f2fe,14,{sp:1.2,up:1.3});setTimeout(()=>dome(c.g),300)},
  call:async c=>{const a=APOS(c),S=G[c.sd],m=c.sd==='p'?1:-1;for(let i=0;i<3;i++)setTimeout(()=>ring(a.x,a.z,c.col),i*170);   // panggilan: bintang ke slot Bench kosong
-  for(let i=S.bench.length;i<Math.min(S.bench.length+2,bmax(c.sd));i++){const[x,z]=Z.ben(i,m);shot(a,V3(x,.4,z),{tex:stex('star'),col:0xfde68a,s:.55,dur:560,h:1.1,trail:0xfff7c2})}await sleep(600)},
+  for(const i of kotakKosong(c.sd).slice(0,2)){const[x,z]=Z.ben(i,m);shot(a,V3(x,.4,z),{tex:stex('star'),col:0xfde68a,s:.55,dur:560,h:1.1,trail:0xfff7c2})}await sleep(600)},
  ghost:async c=>{const a=APOS(c),q=TPOS(c);await shot(a,q,{col:0xd8b4fe,s:.75,dur:560,h:.5,trail:0x6d28d9,wob:.3});vsp(VX.swirl,0xa855f7,q,1.2,620,(m,k)=>{m.material.rotation=k*6;m.material.opacity=1-k});boom(q,0x7c3aed,c.big*.85)},
  phantom:async c=>{const a=APOS(c),q=TPOS(c);await shot(a,q,{col:0xe9d5ff,s:1.15,dur:520,h:2.2,trail:0x7c3aed});boom(q,0x9333ea,c.big*1.2);
   const B=G[opp(c.sd)].bench.map(m=>M.get(m.id)).filter(Boolean);for(let i=0;i<6&&B.length;i++){const b=above(B[i%B.length],.4);setTimeout(()=>shot(q,b,{col:0xc4b5fd,s:.42,dur:380,h:.8,trail:0x7c3aed}).then(()=>spray(b,VX.glow,0xa78bfa,5,{s:.25,sp:.6})),120+i*70)}},

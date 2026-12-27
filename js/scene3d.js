@@ -51,8 +51,8 @@ function drawLabels(){for(const c of[...SLB.children]){c.geometry.dispose();c.ma
   const g=prizeBox(m),w=g.r-g.l;L('KARTU POINT',[(g.l+g.r)/2,m>0?g.b+w*.13:g.t-w*.13,w],.8)}   // di luar bingkai: sisi luar meja, tak tertutup kartu
  L('STADIUM',LAY.stad,.96)}
 /* label slot kosong: tampil saat setup; saat main hanya slot sasaran drag (papan tidak sesak). Dipanggil tiap frame */
-function slbUpd(){const all=!G||!G.p||G.phase==='setup',hi=UI.drag&&UI.drag.hi;
- for(const c of SLB.children){const u=c.userData,t=all||hi&&Math.abs(u.x-hi.x)<.01&&Math.abs(u.z-hi.z)<.01?1:0;u.o+=(t-u.o)*.15;c.material.opacity=u.o;c.visible=u.o>.01}}
+function slbUpd(){const all=!G||!G.p||G.phase==='setup',H=UI.drag?[UI.drag.hi,...(UI.drag.ks||[])].filter(Boolean):[];
+ for(const c of SLB.children){const u=c.userData,t=all||H.some(h=>Math.abs(u.x-h.x)<.01&&Math.abs(u.z-h.z)<.01)?1:0;u.o+=(t-u.o)*.15;c.material.opacity=u.o;c.visible=u.o>.01}}
 if(document.fonts)document.fonts.load('700 50px "Chakra Petch"').then(()=>{for(const k in SLT){SLT[k].dispose();delete SLT[k]}if(LAYMODE!==null)drawLabels()});   // gambar ulang setelah font termuat
 /* ---- arena: tiap tema punya alas main yang tenang & cukup gelap (garis slot putih & kartu tetap kontras); ciri tema hanya di tepi.
    Kanvas 1500×1200 = meja 30×24 satuan (50 px/satuan), pusat (750,600); papan ±5,3×±5,5 satuan, jadi alas ±345×±450 px ---- */
@@ -356,11 +356,17 @@ function sync(){
 const spin=mon=>mon.sp==='asleep'?Math.PI/2:mon.sp==='paralyzed'?-Math.PI/2:mon.sp==='confused'?Math.PI:0;
 /* kartu Trainer yang sedang dimainkan: melayang di antara Active & garis tengah, sisi kanan (ala PTCGL di samping Active) */
 const playSpot=()=>LAYMODE?[-2.9,1,1/Math.tan(ELEV)-.3,1.1]:[-2.45,1,1/Math.tan(ELEV),.95];   // kartu Trainer kedua pihak: di garis tengah, kiri Stadium (kanan = tombol Akhiri di HP). z: kartu terangkat 1 tampak tepat di garis
+/* kotak Cadangan sisi sd: [mon|undefined, ...]. Tiap Pokémon punya nomor kotaknya sendiri (mon.bx) dan tetap di situ; S.bench tetap daftar rapat untuk aturan.
+   Yang belum bernomor (atau kotaknya sudah hilang): kotak pilihan pemain (UI.bx), kalau tidak ada kotak kosong pertama; Bot memilih acak */
+function kotak(sd){const n=BENCHN[sd==='p'?1:-1],isi=Array(n).fill(),baru=G[sd].bench.filter(b=>{if(b.bx<n&&!isi[b.bx]){isi[b.bx]=b;return false}return true});
+ for(const b of baru){const K=isi.flatMap((q,i)=>q?[]:[i]);b.bx=!K.length?isi.length:sd==='o'?K[Math.random()*K.length|0]:K.includes(UI.bx)?UI.bx:K[0];if(sd==='p')UI.bx=null;isi[b.bx]=b}
+ return isi}
+const kotakKosong=sd=>kotak(sd).flatMap((q,i)=>q||i>=BENCHN[sd==='p'?1:-1]?[]:[i]);
 function lay(){
  const L=[],add=(id,c,o)=>L.push({id,c,up:1,y:.06,s:1,x:0,z:0,...o});
  for(const sd of['p','o']){
   const S=G[sd],m=sd==='p'?1:-1,hid=G.phase==='setup';
-  const mons=[];if(S.active)mons.push([S.active,Z.act(m),'act']);S.bench.forEach((b,i)=>mons.push([b,Z.ben(i,m),'ben']));
+  const mons=[];if(S.active)mons.push([S.active,Z.act(m),'act']);kotak(sd).forEach((b,i)=>{if(b)mons.push([b,Z.ben(i,m),'ben'])});
   for(const[mon,[x0,z0,s0],zone]of mons){
    const x=x0,z=z0,s=s0,y=.12;   // kartu sumber damage counter tetap di slotnya (koinnya melayang di atasnya, lihat trayPos di ui.js)
    add(mon.id,mon.card,{sd,zone,mon,x,z,s,y,up:!hid,rz:spin(mon)});
