@@ -15,7 +15,8 @@ const GEO=new THREE.PlaneGeometry(1,1.4);
 /* ---------- tata letak: HP (portrait, ala Pocket) & desktop (landscape) dipisah ---------- */
 let BENCHN={1:5,'-1':5};   // slot Cadangan per sisi (m=1 kamu, m=-1 Bot)
 /* HP: kamera miring ±54° ala TCG Pocket, Pokémon Bertarung paling besar. k = 0..1 dari fit(): makin tinggi layarnya makin besar kartunya */
-const L_PORT={k:0,as:()=>1.5+.35*L_PORT.k,az:()=>.745+.7*L_PORT.as(),act:m=>[0,L_PORT.az()*m,L_PORT.as()],ben:(i,m)=>{const n=BENCHN[m],big=n>5;return[(i-(n-1)/2)*(big?.74:1.2),(.745+1.4*L_PORT.as()+1.19)*m,big?.7:.98]},pri:(i,m)=>[-m*(2.43-i*.165),(L_PORT.az()+.2)*m,.7],dk:m=>[m*1.5,(L_PORT.az()+.2)*m,.7],dis:m=>[m*2.4,(L_PORT.az()+.2)*m,.7],stad:[-1.32,0,.8],
+const L_PORT={k:0,q:1.2,   // q: Cadangan Bot digambar lebih besar karena lebih jauh dari kamera, sehingga di layar selebar Cadanganmu
+ as:()=>1.5+.6*L_PORT.k,az:()=>.745+.7*L_PORT.as(),act:m=>[0,L_PORT.az()*m,L_PORT.as()],ben:(i,m)=>{const n=BENCHN[m],big=n>5,q=m<0?L_PORT.q:1;return[(i-(n-1)/2)*(big?.74:1.2)*q,(.745+1.4*L_PORT.as()+.504+.686*q)*m,(big?.7:.98)*q]},pri:(i,m)=>[-m*(2.43-i*.165),(L_PORT.az()+.2)*m,.7],dk:m=>[m*1.5,(L_PORT.az()+.2)*m,.7],dis:m=>[m*2.4,(L_PORT.az()+.2)*m,.7],stad:[-1.32,0,.8],
  W:6.3,Hg:10.9,elev:.95,tilt:Math.PI/2-.95,zc:.15,hs:1.3,ohs:1.15,hvis:.9,hmin:.62,ovis:.27,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
  labels:T=>{for(const m of[1,-1]){T('ACTIVE',0,.36*m,'center',11);T('BENCH',-2.25,2.68*m,'center',11);T('PRIZE',-2.05,.7*m,'center',10);T('DECK',1.5,2.15*m,'center',10);T('DISCARD',2.4,2.1*m,'center',9);T('TRASH',2.4,2.28*m,'center',9)}T('STADIUM',2.35,0,'center',10)}};
 const L_LAND={act:m=>[0,1.6*m,1.3],ben:(i,m)=>{const n=BENCHN[m],big=n>5;return[(i-(n-1)/2)*(big?.9:1.32),3.72*m,big?.82:1.06]},pri:(i,m)=>[-m*(4.58-i*.15),1.95*m,.8],dk:m=>[m*4.25,1.95*m,.8],dis:m=>[m*4.25,3.4*m,.8],stad:[-1.45,0,1.06],   // Bench 8: lebih rapat
@@ -38,7 +39,13 @@ function drawSlots(){
  const F=m=>{const g=prizeBox(m);dashEdge(g.l,g.t,g.r,g.t);dashEdge(g.r,g.t,g.r,g.b);dashEdge(g.r,g.b,g.l,g.b);dashEdge(g.l,g.b,g.l,g.t)};   // Kartu Point = kipas ala PTCGL: satu bingkai selebar 6 kartu, kosong dari sisi tengah saat berkurang
  for(const m of[1,-1]){R(Z.act(m));for(let i=0;i<BENCHN[m];i++)R(Z.ben(i,m));R(Z.dk(m));R(Z.dis(m));F(m)}R(LAY.stad);
  const n0=P.length,hw=LAY.W/2+3,[sx,,ss]=LAY.stad,[,az,as]=LAY.act(1),br=az-.7*as-.22;seg(-hw,0,sx-ss/2,0,.045);seg(sx+ss/2,0,-br-.02,0,.045);seg(br+.02,0,hw,0,.045);ring(br,.045);ring(br*.3,.045);   // garis tengah terputus di kotak Stadium supaya tidak menimpa tulisannya; bola berjarak .2 dari kotak Bertarung
- for(const[M,A]of[[SLM,P.slice(0,n0)],[SLC,P.slice(n0)]]){M.geometry.dispose();M.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(A,3))}drawLabels()}
+ for(const[M,A]of[[SLM,P.slice(0,n0)],[SLC,P.slice(n0)]]){M.geometry.dispose();M.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(A,3))}drawLabels();drawZona()}
+let propsG=null,themeCur=0;
+/* HP: dua sisi arena seperti TCG Pocket. Alas Bot merah, alasmu biru, dan piringan tengah yang tenang, semuanya di bawah garis slot. Sisi yang sedang jalan lebih terang */
+const ZNC={1:[0x1b3247,0x265470],'-1':[0x552630,0x853642]},_zc=new THREE.Color(),ZN=[1,-1,0].map(m=>{const o=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:m?ZNC[m][0]:0xffffff,transparent:true,opacity:m?.86:.08,depthWrite:false}));o.rotation.x=-Math.PI/2;o.position.y=.003;o.renderOrder=m?-4:-3;o.userData.m=m;scene.add(o);return o});
+function drawZona(){for(const o of ZN){const m=o.userData.m;o.visible=!LAYMODE;if(LAYMODE)continue;o.geometry.dispose();if(!m){o.geometry=new THREE.CircleGeometry(1.7,64);continue}
+ const t=THEMES[themeCur].zt||8.6;o.geometry=new THREE.PlaneGeometry(13.2,t).translate(0,-m*t/2,0)}}   // sampai tepi matras temanya, lebarnya melewati layar
+function zonaUpd(){if(LAYMODE)return;const j=G&&G.phase==='play'&&!G.over?G.cur==='p'?1:-1:0;for(const o of ZN){const m=o.userData.m;if(m)o.material.color.lerp(_zc.setHex(ZNC[m][j===m?1:0]),RMO?1:.08)}}
 /* nama slot kosong (istilah kartu Indonesia), rata di meja tepat di bawah posisi kartu: tertutup kartu begitu slot terisi.
    Teks putih dengan garis gelap tipis agar terbaca di arena terang maupun gelap */
 const SLB=new THREE.Group();SLB.position.y=.005;scene.add(SLB);const SLT={};
@@ -51,7 +58,7 @@ function drawLabels(){for(const c of[...SLB.children]){c.geometry.dispose();c.ma
   const g=prizeBox(m),w=g.r-g.l;L('KARTU POINT',[(g.l+g.r)/2,m>0?g.b+w*.13:g.t-w*.13,w],.8)}   // di luar bingkai: sisi luar meja, tak tertutup kartu
  L('STADIUM',LAY.stad,.96)}
 /* label slot kosong: tampil saat setup; saat main hanya slot sasaran drag (papan tidak sesak). Dipanggil tiap frame */
-function slbUpd(){const all=!G||!G.p||G.phase==='setup',H=UI.drag?[UI.drag.hi,...(UI.drag.ks||[])].filter(Boolean):[];
+function slbUpd(){zonaUpd();const all=!G||!G.p||G.phase==='setup',H=UI.drag?[UI.drag.hi,...(UI.drag.ks||[])].filter(Boolean):[];
  for(const c of SLB.children){const u=c.userData,t=all||H.some(h=>Math.abs(u.x-h.x)<.01&&Math.abs(u.z-h.z)<.01)?1:0;u.o+=(t-u.o)*.15;c.material.opacity=u.o;c.visible=u.o>.01}}
 if(document.fonts)document.fonts.load('700 50px "Chakra Petch"').then(()=>{for(const k in SLT){SLT[k].dispose();delete SLT[k]}if(LAYMODE!==null)drawLabels()});   // gambar ulang setelah font termuat
 /* ---- arena: tiap tema punya alas main yang tenang & cukup gelap (garis slot putih & kartu tetap kontras); ciri tema hanya di tepi.
@@ -82,7 +89,7 @@ const THEMES=[
    x.strokeStyle='rgba(30,14,4,.4)';x.lineWidth=7;for(const[cx,cy,s]of[[1290,300,56],[1255,965,48],[235,985,52]]){x.beginPath();x.arc(cx,cy,s,.3,5.6);x.stroke()}   // bekas gelas kopi
    x.save();rr(x,750-345,600-450,690,900,30);x.fillStyle='#2c2f31';x.fill();x.clip();x.fillStyle='rgba(255,255,255,.025)';for(let i=400;i<1100;i+=4)x.fillRect(i,150,1,900);for(let j=150;j<1050;j+=4)x.fillRect(400,j,700,1);x.restore();   // tatakan linen arang
    stitch(x,14,'rgba(240,225,200,.45)');glowC(x,'255,214,160',.1);vign(x,w,h,.5)}},
- {n:'Meja Biliar',clear:0x150d08,draw:(x,w,h)=>{x.fillStyle='#150d08';x.fillRect(0,0,w,h);const wd=x.createLinearGradient(0,0,w,0);wd.addColorStop(0,'#5a3418');wd.addColorStop(.5,'#3d220f');wd.addColorStop(1,'#5a3418');x.fillStyle=wd;rr(x,750-470,600-420,940,840,44);x.fill();
+ {n:'Meja Biliar',clear:0x150d08,zt:7.08,draw:(x,w,h)=>{x.fillStyle='#150d08';x.fillRect(0,0,w,h);const wd=x.createLinearGradient(0,0,w,0);wd.addColorStop(0,'#5a3418');wd.addColorStop(.5,'#3d220f');wd.addColorStop(1,'#5a3418');x.fillStyle=wd;rr(x,750-470,600-420,940,840,44);x.fill();
    const g=x.createRadialGradient(750,600,140,750,600,560);g.addColorStop(0,'#17605f');g.addColorStop(1,'#0a3133');x.fillStyle=g;x.fillRect(750-412,600-362,824,724);const r=rng(31);
    for(let i=0;i<7000;i++){x.fillStyle=r()<.5?'rgba(0,0,0,.07)':'rgba(255,255,255,.035)';x.fillRect(750-412+r()*822,600-362+r()*722,2,2)}
    x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=12;x.strokeRect(750-406,600-356,812,712);x.fillStyle='#050505';for(const a of[-1,0,1])for(const b of[-1,1]){x.beginPath();x.arc(750+a*408,600+b*358,25,0,7);x.fill()}
@@ -97,10 +104,9 @@ const THEMES=[
    for(const sx of[180,w-240]){x.save();x.beginPath();x.rect(sx,0,60,h);x.clip();x.fillStyle='#15120a';x.fillRect(sx,0,60,h);x.fillStyle='rgba(255,210,31,.5)';for(let y=-60;y<h;y+=48){x.beginPath();x.moveTo(sx,y);x.lineTo(sx+60,y+60);x.lineTo(sx+60,y+84);x.lineTo(sx,y+24);x.fill()}x.restore()}   // pita hazard di tepi jauh (layar lebar)
    x.fillStyle='rgba(140,220,255,.12)';x.font='700 80px "Chakra Petch",ui-sans-serif,sans-serif';x.fillText('MODE LATIHAN',750,108);x.fillText('MODE LATIHAN',750,1150);vign(x,w,h,.5)}}];
 const mat=new THREE.Mesh(new THREE.PlaneGeometry(30,24),new THREE.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2,depthWrite:false}));mat.rotation.x=-Math.PI/2;scene.add(mat);   // meja tak menulis depth: efek di balik kartu terangkat (sinar evolusi) tak terpotong permukaan meja
-let propsG=null,themeCur=0;
 function buildProps(k,seed){
  const g=new THREE.Group(),r=rng(seed);
- const ok=(x,z)=>(Math.abs(x)>5.9||Math.abs(z)>7.4)&&!(x>5&&z<3.5);   // kanan atas-tengah = tempat tombol & pil HUD di desktop: tanpa properti
+ const ok=(x,z)=>(Math.abs(x)>5.9||Math.abs(z)>9.6)&&!(x>5&&z<3.5);   // kanan atas-tengah = tempat tombol & pil HUD di desktop: tanpa properti
  const spot=(n,fn,xr=14,zr=11)=>{let c=0,t=0;while(c<n&&t++<n*40){const x=(r()*2-1)*xr,z=(r()*2-1)*zr;if(ok(x,z)){fn(x,z);c++}}};
  const add=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;if(ry)o.rotation.y=ry;if(rz)o.rotation.z=rz;g.add(o);return o};
  const BM=c=>new THREE.MeshBasicMaterial({color:c});
@@ -127,29 +133,29 @@ function buildProps(k,seed){
 let themeNow='';
 function setTheme(i){themeCur=i%THEMES.length;const T=THEMES[themeCur];themeNow=T.n;
  const k=ren.capabilities.maxTextureSize>=3000?2:1,old=mat.material.map;mat.material.map=ctex(1500*k,1200*k,x=>{x.scale(k,k);T.draw(x,1500,1200)});mat.material.needsUpdate=true;if(old)old.dispose();ren.setClearColor(T.clear);   // 2x (100px/unit) agar latar tak buram di HP
- if(propsG)scene.remove(propsG);propsG=buildProps(T.n,i*977+Date.now()%1000);scene.add(propsG);return T.n}
+ if(propsG)scene.remove(propsG);propsG=buildProps(T.n,i*977+Date.now()%1000);scene.add(propsG);drawZona();return T.n}
 /* ---------- kamera tetap (satu sudut, tanpa zoom; HP miring seperti Pocket) ---------- */
 let pxDiam=null,ELEV=.95,cd=0,ct=0,cdT=0,ctT=0,camMode='all';
 const portrait=()=>innerWidth/innerHeight<1.15;
 function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  const k=Math.max(0,Math.min(1,(h/w-1.78)/.38));if(land!==LAYMODE||!land&&k!==LAY.k){L_PORT.k=k;LAYMODE=land;LAY=land?L_LAND:L_PORT;ELEV=LAY.elev;drawSlots();if(G&&G.p)sync()}
  const f=Math.tan(cam.fov*Math.PI/360),sE=Math.sin(ELEV),cE=Math.cos(ELEV);ren.setPixelRatio(Math.min(devicePixelRatio||1,Math.max(3,Math.sqrt(3.6e6/(w*h)))));ren.setSize(w,h,false);cam.aspect=a;cam.updateProjectionMatrix();   // batas = anggaran piksel (±1290×2796), bukan rasio 3: zoom halaman Chrome HP menaikkan devicePixelRatio, cap 3 membuat kanvas blur
- const hh=1.4*LAY.hs,oh=1.4*LAY.ohs,bb=Math.abs(LAY.ben(0,1)[1])+.7*LAY.ben(0,1)[2],cs=getComputedStyle(document.documentElement),sb=land?0:parseFloat(cs.paddingBottom)||0;   // HP: tanpa strip HUD bawah (info & tombol pindah ke kanan garis tengah), hanya safe-area
- cdT=Math.max(land?LAY.W/(2*f*a):3/(f*a)+(Z.ben(0,1)[1]+.69)*cE,LAY.Hg*sE/(2*f),land?0:(2*bb+LAY.hvis*hh)/(1-(sb+10)/h)*sE/(2*f));ctT=LAY.zc;   // HP: papan + tangan menyembul di tepi bawah harus muat (10px cadangan atas)
+ const hh=1.4*LAY.hs,oh=1.4*LAY.ohs,tepi=m=>Math.abs(LAY.ben(0,m)[1])+.7*LAY.ben(0,m)[2],bb=tepi(1),bo=tepi(-1),cs=getComputedStyle(document.documentElement),sb=land?0:parseFloat(cs.paddingBottom)||0;   // HP: tanpa strip HUD bawah (info & tombol pindah ke kanan garis tengah), hanya safe-area
+ cdT=Math.max(land?LAY.W/(2*f*a):3/(f*a)+(Z.ben(0,1)[1]+.69)*cE,LAY.Hg*sE/(2*f),land?0:(bb+bo+LAY.hvis*hh)/(1-(sb+10)/h)*sE/(2*f));ctT=LAY.zc;   // HP: papan + tangan menyembul di tepi bawah harus muat (10px cadangan atas)
  if(land){LAY.handZ=Math.max(ctT+f*cdT/sE-LAY.hvis*hh+hh/2,bb+.18+hh/2);LAY.handW=LAY.W-1.3}
  else{/* HP ala Pocket: tangan menyembul hvis di atas strip HUD bawah, baris muat selebar layar; bila sempit, papan naik sampai Bench Bot mepet pil Bot */
   const cy=sE*cdT,ndc=(y,z)=>{const ry=y-cy,rz=z-cE*cdT-ctT;return(ry*cE-rz*sE)/((-ry*sE-rz*cE)*f)},zAt=(n,y)=>cE*cdT+ctT+(y-cy)/(cE*f*n-sE)*(-cE-sE*f*n);   // NDC-y titik (0,y,z) & kebalikannya
   const pz=(n,v)=>zAt(n,1)+v*hh/(sE-cE*f*n),nc=()=>ndc(0,bb)-12/h;   // tangan tegak lurus pandangan (LAY.tilt), sisinya lurus: pz = letak tengah kartu bila titik v×tinggi di atas tengahnya ada di NDC n; nc = 6px di bawah Cadangan
-  const sh=Math.max(0,Math.min(pz(nc(),.5)-pz(2*sb/h-1,.5-LAY.hmin),((1-ndc(0,-bb))*h/2-10)*2*f*cdT/(sE*h)));
+  const sh=Math.max(0,Math.min(pz(nc(),.5)-pz(2*sb/h-1,.5-LAY.hmin),((1-ndc(0,-bo))*h/2-10)*2*f*cdT/(sE*h)));
   ctT+=sh;LAY.handZ=Math.max(pz(2*(sb+20)/h-1,.5-LAY.hvis),pz(nc(),.5));LAY.handW=2*((cy-1)*sE+(cE*cdT+ctT-LAY.handZ)*cE)*f*(a-12/h)-LAY.hs;   // lebar layar pada kedalaman tangan, margin 6px   // tangan naik 20px dari tepi bawah (zona usap Home sistem) bila ada ruang; papan tetap
   document.documentElement.style.setProperty('--hk',Math.min(1,(innerWidth*.35-22)/100).toFixed(2));   // layar sangat sempit atau halaman di-zoom: tombol, titik Kartu Point & petunjuk mengecil agar tidak menutupi Pokémon Bertarung (papan tidak ikut zoom). .35 = ruang di sisi kartu, 100 = lebar tombol/titik
  }
  /* posisi layar titik (x,0,z): garis tengah (--mid, untuk tombol & pita giliran) dan pil sisa Kartu Point, yang menempel di tepi dalam bingkai kipasnya */
  const pxAt=pxDiam=(x,z,y=0)=>{const ry=y-sE*cdT,rz=z-cE*cdT-ctT,d=-ry*sE-rz*cE;return[(1+x/(d*f*a))*w/2,(1-(ry*cE-rz*sE)/(d*f))*h/2]};
  document.documentElement.style.setProperty('--mid',Math.round(pxAt(0,0)[1])+'px');
- for(const[id,m]of[['hudb',1],['hudt',-1]]){const g=prizeBox(m),z=m>0?g.t:g.b,[x,y]=pxAt(m>0?g.l:g.r,z),e=$(id).style;e.setProperty('--x',Math.round(m>0?x:w-x)+'px');e.setProperty('--y',Math.round(m>0?h-y:y)+'px')}
- const hd=f*cdT/sE,upx=h/(2*hd);LAY.ohandZ=Math.min(ctT-hd+(land?0:8/upx)+LAY.ovis*oh-oh/2,-(bb+.18+oh/2));LAY.oe=Math.atan2(sE*cdT-.4,cE*cdT+ctT-LAY.ohandZ);   // oe: arah dari kartu pegangan Bot ke mata
- const bo=Z.ben(0,-1);document.documentElement.style.setProperty('--fan',Math.round(pxAt(0,LAY.ohandZ+.72*LAY.ohs,.4)[1])+'px');document.documentElement.style.setProperty('--cadb',Math.round(pxAt(0,bo[1]-.7*bo[2])[1]-10)+'px');   // HP: ruang kosong antara kipas Bot (--fan) dan Cadangan Bot (--cadb, termasuk angka HP): tempat petunjuk, pesan, Kembali ke kartu
+ for(const[id,m]of[['hudb',1],['hudt',-1]]){const g=prizeBox(m),z=m>0?g.t:g.b,[x,y]=pxAt(m>0?g.l:g.r,z),e=$(id).style,[,az,as]=Z.act(m),q=pxAt((m>0?-.6:.5)*as,az-m*.7*as)[0];e.setProperty('--x',Math.round(m>0?x:w-x)+'px');e.setProperty('--y',Math.round(m>0?h-y:y)+'px');e.setProperty('--hp',Math.min(1,(Math.abs(x-q)-6)/104).toFixed(2))}   // --hp: pil mengecil bila ruang sampai kartu Bertarung (kamu: sampai kotak Tool di tepi kirinya) kurang dari 104px
+ const hd=f*cdT/sE,upx=h/(2*hd);LAY.ohandZ=Math.min(ctT-hd+(land?0:8/upx)+LAY.ovis*oh-oh/2,-(bo+.18+oh/2));LAY.oe=Math.atan2(sE*cdT-.4,cE*cdT+ctT-LAY.ohandZ);   // oe: arah dari kartu pegangan Bot ke mata
+ document.documentElement.style.setProperty('--fan',Math.round(pxAt(0,LAY.ohandZ+.72*LAY.ohs,.4)[1])+'px');document.documentElement.style.setProperty('--cadb',Math.round(pxAt(0,-bo)[1]-10)+'px');   // HP: ruang kosong antara kipas Bot (--fan) dan Cadangan Bot (--cadb, termasuk angka HP): tempat petunjuk, pesan, Kembali ke kartu
  if(!cd){cd=cdT;ct=ctT}
  if(G&&G.p){if(UI.pan)camFx();sync()}}
 /* kartu pegangan ke-n: e = maju ke arah mata, up = naik di layar. Di HP kartunya tegak lurus pandangan, jadi tumpukannya digeser searah pandangan supaya tepi atasnya tetap rata */
