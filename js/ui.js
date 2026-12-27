@@ -757,7 +757,7 @@ function loop(t){
  if(DS){const i=Math.min(DS.F.length-1,((now-DS.t0)*.12)|0);if(DS.o){const q=Math.max(0,1-(DS.F.length-1-i)/54);DS.o.m=q*q*(3-2*q)}diePose(DS.F[i],DS.D,DS.o);if(i>=DS.F.length-1&&!DS.done){DS.done=1;DS.res()}}
  for(let i=FXL.length-1;i>=0;i--){const f=FXL[i],p=(now-f.t0)/f.dur;if(p>=1){scene.remove(f.o);FXL.splice(i,1)}else f.upd(p)}
 
- ren.render(scene,cam)}
+ KT.render(now)||ren.render(scene,cam)}
 requestAnimationFrame(loop);
 /* --- mulai / akhir pertandingan --- */
 function resetScene(){for(const o of[EFD.p,EFD.o])if(o){o.ek=o.el=undefined;o.ei=[]}EFSAMPAI=0;for(const g of M.values())scene.remove(g);for(const g of PX.values())scene.remove(g);for(const o of OV.values())scene.remove(o.g);for(const id of [...CF.keys()])cfDrop(id);M.clear();PX.clear();OV.clear();LI=new Map();DCS.forEach(m=>m.visible=false);DZ.visible=false;$('tl').className='';COIN.g.visible=COIN.sh.visible=DIE.m.visible=DIE.sh.visible=false;CS=DS=null}

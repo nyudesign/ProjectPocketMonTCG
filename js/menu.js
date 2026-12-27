@@ -18,7 +18,7 @@ function seg(el,opts,cur,f){el.innerHTML='';opts.forEach(([k,l])=>{const b=docum
 function renderMenu(){const sh=$('m-show');if(sh.childElementCount)return;
  BUILTINS.forEach(d=>{const c=CARDS[d.ace],b=document.createElement('button');b.className='qp';
   b.innerHTML=`<img src="${IMG[c.img]}" alt="" width="250" height="350"><span class="tag"><span><small>Deck Bawaan</small><b>${esc(d.name)}</b></span>${ic('play')}</span>`;
-  b.setAttribute('aria-label',`Main cepat dengan deck ${d.name}`);b.onclick=()=>startBattle(d.list,'std');sh.append(b)})}
+  b.setAttribute('aria-label',`Main cepat dengan deck ${d.name}`);b.onclick=()=>startBattle(d.list,'std',{nama:d.name});sh.append(b)})}
 $('m-battle').onclick=()=>{PRE.fmt=PRE.fmt||'std';renderPre();showScr('pre')};$('m-deck').onclick=()=>{renderDB();showScr('db')};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(e.key==='Escape'&&!document.querySelector('.ov.on')&&($('pre').classList.contains('on')||$('db').classList.contains('on')))showScr('menu')});
@@ -48,20 +48,30 @@ function showRules(){let i=0,x=0,y=0;const n=ATUR.length,B=$('dlg-b'),p=dlg(`<di
  B.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY};B.ontouchend=e=>{const t=e.changedTouches[0],dx=t.clientX-x;if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(t.clientY-y))ke(i-Math.sign(dx))};
  ke(0);$('at-n').focus({preventScroll:true});return p.then(r=>{henti();B.onkeydown=B.ontouchstart=B.ontouchend=null;return r})}
 $('m-rules').onclick=showRules;
-/* ----- pilih deck sebelum bertanding ----- */
-const PRE={fmt:'std'};
+/* ----- pilih deck: satu deck box besar di panggung gelap, deretan kotak kecil di bawahnya (KT, js/scene3d.js) ----- */
+const PRE={fmt:'std',L:[],id:null};   // L: pilihan yang tampil; id: pilihan terakhir
+/* Pokémon di muka kotak: ace deck bawaan, selain itu tahap akhir yang paling banyak, ex, dan paling keras serangannya */
+function utamaDeck(d){if(d.ace)return d.ace;const ms=Object.keys(d.list).filter(k=>CARDS[k]&&isMon(CARDS[k])),dasar=new Set(ms.map(k=>CARDS[k].from)),nl=k=>{const c=CARDS[k];return Math.min(d.list[k],3)*100+(c.prize>1?80:0)+c.stage*60+Math.max(0,...(c.atk||[]).map(a=>a.dmg||0))/4};
+ return ms.filter(k=>!dasar.has(CARDS[k].n)).sort((a,b)=>nl(b)-nl(a))[0]||ms[0]}
+function rupaDeck(d,u){const n={},v=u&&(d.art||{})[u]||{},lain=Object.values(v).reduce((a,b)=>a+b,0);for(const k in d.list)if(CARDS[k]&&CARDS[k].k==='energy')n[CARDS[k].t]=(n[CARDS[k].t]||0)+d.list[k];
+ return KT.rupa(Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||(u?CARDS[u].type:'C'),u&&(lain&&lain>=d.list[u]?+Object.keys(v)[0]:CARDS[u].img))}   // warna = Energi terbanyak; gambar = varian yang dipilih pemain
 function renderPre(){
- seg($('pre-fmt'),Object.entries(FORMATS).map(([k,v])=>[k,k==='std'?'Standard H-I-J':'Expanded']),PRE.fmt,k=>{PRE.fmt=k;renderPre()});$('pre-fmt').style.display=$('pre-fmt-l').style.display=FORMATS.exp?'':'none';
- const box=$('pre-decks');box.innerHTML='';const saved=store.get(),lbl=t=>{const h=document.createElement('div');h.className='lbl';h.textContent=t;box.append(h)};
- const item=(d,tag)=>{const lg=legal(d.list,PRE.fmt),b=document.createElement('button');b.className='dk';b.disabled=!lg.ok;
-  b.innerHTML=`<span style="flex:1;min-width:0">${esc(d.name)}<small>${tag?tag+' · ':''}${lg.n} kartu · ${lg.ok?`<span class="ok">${ic('check')} Sah ${FORMATS[PRE.fmt].n}</span>`:'Belum lengkap'}</small></span>${lg.ok?`<span class="go1">Main ${ic('play')}</span>`:''}`;
-  b.onclick=()=>startBattle(d.list,PRE.fmt,{art:d.art,nama:d.name});box.append(b)};
- lbl('Deck tersimpan');
- if(saved.length)saved.forEach(d=>item(d,''));
- else{const e=document.createElement('div');e.className='empty-st';e.innerHTML=`<p class="note">Belum ada deck tersimpan. Susun deck sendiri, atau main dulu dengan deck ${BUILTINS.length?'bawaan':'acak'} di bawah.</p>`;
-  const a=document.createElement('button');a.className='b go';a.innerHTML=ic('deck')+' Susun deck';a.onclick=()=>{DB.list={};DB.art={};DB.id=null;DB.name='';renderDB();showScr('db')};e.append(a);box.append(e)}
- if(BUILTINS.length){lbl('Deck bawaan');item(BUILTIN,'Mega Sharpedo ex');item(BUILTIN_TERA,'Archetype Tera');item(BUILTIN_DRAGA,'Archetype Dragapult')}
- lbl('Deck acak');const r=document.createElement('button');r.className='dk';r.innerHTML=`${ic('dice')}<span style="flex:1;min-width:0">Deck Acak<small>Pokémon acak, pola deck turnamen, selalu sah</small></span><span class="go1">Main ${ic('play')}</span>`;r.onclick=()=>startBattle(randomDeck(PRE.fmt),PRE.fmt,{nama:'Deck Acak'});box.append(r)}
+ seg($('pre-fmt'),Object.entries(FORMATS).map(([k,v])=>[k,k==='std'?'Standard H-I-J':'Expanded']),PRE.fmt,k=>{PRE.fmt=k;renderPre()});$('pre-fmt').style.display=FORMATS.exp?'':'none';
+ const saved=store.get(),deck=(d,tag)=>{const u=utamaDeck(d),lg=legal(d.list,PRE.fmt),j=f=>Object.keys(d.list).reduce((a,k)=>a+(CARDS[k]&&f(CARDS[k])?d.list[k]:0),0),un=u&&CARDS[u].ni;
+  return{id:d.id,n:d.name,r:rupaDeck(d,u),ok:lg.ok,sub:[tag,un!==d.name&&un].filter(Boolean).join(' · '),sp:[['Pokémon',j(isMon)],['Trainer',j(isTrainer)],['Energi',j(isEn)]],st:lg.ok?`${ic('check')} Sah ${FORMATS[PRE.fmt].n}`:`Belum lengkap (${lg.n}/60)`,main:()=>startBattle(d.list,PRE.fmt,{art:d.art,nama:d.name})}};
+ PRE.L=[...saved.map(d=>deck(d,'')),...BUILTINS.map(d=>deck(d,'Deck bawaan')),
+  {id:'acak',n:'Deck Acak',r:KT.khusus('?','#ffd21f'),ok:1,sub:'Pokémon acak, pola deck turnamen',main:()=>startBattle(randomDeck(PRE.fmt),PRE.fmt,{nama:'Deck Acak'})},
+  {id:'susun',n:'Susun Deck',r:KT.khusus('+','#8b93a1'),ok:1,tb:'Susun Deck',sub:saved.length?'Buat deck baru':'Belum ada deck tersimpan',main:()=>{DB.list={};DB.art={};DB.id=null;DB.name='';renderDB();showScr('db')}}];
+ const R=$('pre-row');R.innerHTML='';KT.kosongkan();
+ PRE.L.forEach((e,i)=>{const b=document.createElement('button'),k=document.createElement('canvas');b.className='kb'+(e.ok?'':' blm');b.setAttribute('aria-label',e.n+(e.ok?'':', belum lengkap'));k.setAttribute('aria-hidden','true');b.append(k);b.onclick=()=>pilihKotak(i);R.append(b);KT.kecil(k,e.r,84,100)});
+ pilihKotak(Math.max(0,PRE.L.findIndex(e=>e.id===PRE.id)))}
+function pilihKotak(i){const e=PRE.L[i],R=$('pre-row'),b=R.children[i],go=$('pre-go');if(!e)return;PRE.id=e.id;KT.tampil(e.r);[...R.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));
+ $('pre-nm').innerHTML=`<h3>${esc(e.n)}</h3>${e.sub?`<p>${esc(e.sub)}</p>`:''}`;$('pre-sp').innerHTML=e.sp?`<dl>${e.sp.map(([a,n])=>`<div><dt>${a}</dt><dd>${n}</dd></div>`).join('')}</dl><p class="${e.ok?'ok':'blm'}">${e.st}</p>`:'';
+ go.textContent=e.tb||'Main';go.disabled=!e.ok;go.onclick=e.main;R.scrollTo({left:b.offsetLeft-(R.clientWidth-b.offsetWidth)/2,behavior:RMO?'auto':'smooth'})}
+const preGeser=s=>{const i=PRE.L.findIndex(e=>e.id===PRE.id)+s;if(i<0||i>=PRE.L.length)return;const f=$('pre-row').contains(document.activeElement);pilihKotak(i);if(f)$('pre-row').children[i].focus({preventScroll:true})};
+{const st=$('pre-st');let x0=null;const lepas=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;KT.geser(0);if(e.type==='pointerup'&&Math.abs(d)>50)preGeser(d<0?1:-1)};   // usap panggung: kotak ikut berputar sedikit, lewat 50px = deck berikutnya/sebelumnya
+ st.onpointerdown=e=>{if(e.isPrimary&&!e.button)x0=e.clientX};addEventListener('pointermove',e=>{if(x0!==null&&e.isPrimary)KT.geser(Math.max(-.7,Math.min(.7,(e.clientX-x0)*.005)))});addEventListener('pointerup',lepas);addEventListener('pointercancel',lepas)}
+addEventListener('keydown',e=>{if(/^Arrow(Left|Right)$/.test(e.key)&&$('pre').classList.contains('on')&&!document.querySelector('.ov.on')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();preGeser(e.key==='ArrowLeft'?-1:1)}});
 $('pre-back').onclick=()=>showScr('menu');
 /* ----- susun deck ----- */
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});   // cache gambar kartu di perangkat (sw.js)
