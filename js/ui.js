@@ -90,7 +90,7 @@ function closeAll(){pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide
 /* --- Log --- */
 const TURNHDR=/^Giliran \d+ · /;   // baris judul giliran di catatan (dari mesin)
 FX.log=t=>{const d=document.createElement('div'),h=TURNHDR.test(t);if(h)d.className='t';d.innerHTML=iconize(t);const b=$('log-b');b.append(d);b.scrollTop=1e9;if(!h&&!t.startsWith('Kamu'))say(t,2400,'bot')};
-FX.sync=()=>sync();
+FX.sync=()=>{sync();const d=UI.disc;if($('disc').classList.contains('on')&&G[d.sd].discard.length!==d.n)discIsi(d.sd,d.f)};
 /* --- Zoom --- */
 const spChip=m=>[m.sp==='asleep'?ic('zzz')+' Tidur':'',m.sp==='confused'?ic('dizzy')+' Pusing':'',m.sp==='paralyzed'?ic('zap')+' Lumpuh':'',m.poison?ic('skull')+' Racun':'',m.burn?ic('flame')+' Luka Bakar':''].filter(Boolean);
 const KIND={item:'Item',supporter:'Supporter',tool:'Pokémon Tool',stadium:'Stadium',energy:'Energi Dasar',senergy:'Energi Spesial'};
@@ -152,17 +152,18 @@ let zOut=0;const zEnd=()=>{clearTimeout(zOut);zOut=0;const z=$('zoom');z.classLi
 const closeZoom=()=>{if(!$('zoom').matches('.on.db')||RMO)return zEnd();if(zOut)return;$('zoom').classList.add('out');zOut=setTimeout(zEnd,240);
  requestAnimationFrame(()=>{if(!zOut)return;const i=$('t-'+DB.z.k)?.querySelector('img');zFly(i&&i.getBoundingClientRect())})};   // zoom Susun Deck: kartu kembali mengecil ke tile-nya lalu ditutup. rAF: grid baru tampil lagi (observer zbuka, microtask) sebelum tile diukur
 $('zx').onclick=closeZoom;$('zoom').onclick=e=>{if(e.target.id==='zoom'&&!$('zoom').classList.contains('db'))closeZoom()};   // zoom Susun Deck hanya ditutup lewat ✕ atau Escape: latarnya dipakai untuk menyeret carousel
-/* --- Discard --- */
-function openDisc(sd){
- const tabs=$('disc-tabs');tabs.innerHTML='';
- [['p','Trash kamu'],['o','Trash Bot']].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=k===sd?'on':'';b.onclick=()=>openDisc(k);tabs.append(b)});
- const S=G[sd],mp=new Map();S.discard.forEach(c=>{const e=mp.get(c.key)||{c,n:0};e.n++;mp.set(c.key,e)});
- const cnt={Pokémon:0,Trainer:0,Energi:0};S.discard.forEach(c=>cnt[c.k==='pokemon'?'Pokémon':isEn(c)?'Energi':'Trainer']++);
- $('disc-b').innerHTML=`<div class="dsum">${S.discard.length} kartu · Pokémon ${cnt.Pokémon} · Trainer ${cnt.Trainer} · Energi ${cnt.Energi}</div>`;
- if(!S.discard.length)$('disc-b').innerHTML+='<div class="empty">Trash masih kosong. Kartu yang dibuang atau Pokémon yang KO masuk ke sini.</div>';
- [...mp.values()].sort((a,b)=>b.n-a.n).forEach(({c,n})=>{const d=document.createElement('button');d.className='dc';d.setAttribute('aria-label',`${cname(c)}, ${n} lembar`);d.innerHTML=`<img class="sk" src="${imgOf(c)}" alt=""><i>×${n}</i>`;d.onclick=()=>{$('disc').classList.remove('on');zoomCard(c)};$('disc-b').append(d)});
- $('disc').classList.add('on');$('disc-x').focus({preventScroll:true})}
-$('disc-x').onclick=()=>$('disc').classList.remove('on');
+/* --- Trash: laci kiri ala PTCG Live (arena tetap terlihat). Semua = urutan buang, terbaru dulu; tab jenis = kartu kembar ditumpuk --- */
+const DJ=[['Semua',()=>true],['Pokémon',isMon],['Trainer',c=>!isMon(c)&&!isEn(c)],['Energi',isEn]];
+function discIsi(sd,f){
+ const D=G[sd].discard,tb=(el,l,on,go,n)=>{const b=document.createElement('button');b.innerHTML=l+(n==null?'':`<b>${n}</b>`);b.className=on?'on':'';b.setAttribute('aria-pressed',on);b.onclick=go;el.append(b)};
+ UI.disc={sd,f,n:D.length};$('disc').className=`on ${sd}`;['disc-tabs','disc-f','disc-b'].forEach(i=>$(i).innerHTML='');
+ [['p','Kamu'],['o','Bot']].forEach(([k,l])=>tb($('disc-tabs'),l,k===sd,()=>discIsi(k,f)));
+ DJ.forEach(([l,t],i)=>tb($('disc-f'),l,i===f,()=>discIsi(sd,i),D.filter(t).length));
+ const L=D.filter(DJ[f][1]).reverse(),mp=new Map();L.forEach((c,i)=>{const k=f?c.key:i,e=mp.get(k)||{c,n:0};e.n++;mp.set(k,e)});
+ if(!L.length)$('disc-b').innerHTML=`<p class="empty">${f?`Belum ada ${DJ[f][0]} di Trash.`:'Trash masih kosong. Kartu yang dibuang atau Pokémon yang KO masuk ke sini.'}</p>`;
+ mp.forEach(({c,n})=>{const d=document.createElement('button');d.className='dc';d.setAttribute('aria-label',cname(c)+(n>1?`, ${n} lembar`:''));d.innerHTML=`<img class="sk" src="${imgOf(c)}" alt="">${n>1?`<i>${n}</i>`:''}`;d.onclick=()=>zoomCard(c);$('disc-b').append(d)})}
+function openDisc(sd){discIsi(sd,0);$('disc-b').scrollTop=0;$('disc-x').focus({preventScroll:true})}
+$('disc-x').onclick=()=>$('disc').classList.remove('on');$('disc').onclick=e=>{if(e.target.id==='disc')$('disc').classList.remove('on')};
 /* --- Dialog --- */
 const dlgRupa=c=>{$('dlg').classList.remove('low','pzf');if(c)$('dlg').classList.add(c)};   // low = lembar bawah, pzf = layar penuh (Kartu Point)
 function dlg(html,btns,rupa){return new Promise(res=>{dlgRupa(rupa);const b=$('dlg-b'),back=document.activeElement;b.innerHTML=html;btns.forEach(([l,v,cls,esc])=>{const e=document.createElement('button');e.className='b '+(cls||'go');e.innerHTML=l;if(esc)e.dataset.esc=1;e.onclick=()=>{$('dlg').classList.remove('on');if(back&&back.focus)back.focus({preventScroll:true});res(v)};b.append(e)});$('dlg').classList.add('on');
@@ -232,7 +233,7 @@ const LMH={k:'',t:0},lmhOff=()=>{clearTimeout(LMH.t);$('lmh').className=''};
 const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&!z)return'';const[l,t]=px2(it.x-.5*it.s,it.y,it.z+s*(s<0?.9:.7)*it.s);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':'ba'}" style="left:${l}px;top:${t}px">${w?`Kelemahan ${costIcons(w.t)}×${w.x}`:'Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot)
 /* menu serangan terbuka: label di Pokémon Bot tetap tampil sampai menu ditutup */
 const lmhMenu=()=>{const b=G.o.active,y=b&&lemah(G.p.active,b,'o');clearTimeout(LMH.t);$('lmh').innerHTML=y?lmhTg(b,y,null,1):'';$('lmh').className=y?'on':''};
-const lmhSibuk=()=>UI.tfx||UI.stage||UI.drag||document.querySelector('.ov.on,#turn.on,#go.on,#am.on,#atkb.on,#abt.on,#ann.on,#ban.on,.dmg')||[...M.values()].some(g=>g.userData.fly||g.userData.evoT>performance.now());
+const lmhSibuk=()=>UI.tfx||UI.stage||UI.drag||document.querySelector('.ov.on,#disc.on,#turn.on,#go.on,#am.on,#atkb.on,#abt.on,#ann.on,#ban.on,.dmg')||[...M.values()].some(g=>g.userData.fly||g.userData.evoT>performance.now());
 function lemahCek(){
  const a=G.phase==='play'&&!G.hidden&&!G.over&&G.p.active,b=a&&G.o.active,x=b&&lemah(b,a,'p'),y=b&&lemah(a,b,'o'),k=b?[a.id,a.card.id,b.id,b.card.id,x&&x.t,y&&y.t].join():'';   // x: Pokémon-mu yang lemah, y: Pokémon Bot
  if(k===LMH.k)return;lmhOff();LMH.k=k;if(!x&&!y)return;let sepi=0;

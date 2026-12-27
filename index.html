@@ -12,14 +12,12 @@
 <main id="app">
 <canvas id="cv" aria-label="Arena permainan"></canvas><div id="tl"></div>
 <section id="menu" class="scr on" aria-labelledby="m-title"><div class="mwrap">
- <header class="mhead"><h1 id="m-title">Pokémon TCG<span>Simulator</span></h1>
-  <p class="lead">Duel melawan Bot dengan aturan turnamen resmi. Kartu dimainkan dengan menyeretnya ke arena.</p></header>
+ <header class="mhead"><h1 id="m-title">PTCG SIM</h1></header>
  <nav class="mnav" aria-label="Menu utama">
   <button class="mb main" id="m-battle" aria-keyshortcuts="1"><i data-ic="swords"></i><span><b>Main</b><small>Pilih deck, lawan Bot</small></span><kbd>1</kbd></button>
   <button class="mb" id="m-deck" aria-keyshortcuts="2"><i data-ic="deck"></i><span><b>Susun deck</b><small>60 kartu, cek legal otomatis</small></span><kbd>2</kbd></button>
   <button class="mb" id="m-rules" aria-keyshortcuts="3"><i data-ic="rules"></i><span><b>Aturan</b><small>Alur giliran &amp; istilah kartu</small></span><kbd>3</kbd></button>
  </nav>
- <p class="mfoot" id="m-foot"></p>
  <div class="mshow" id="m-show" role="group" aria-label="Main cepat dengan deck bawaan"></div>
 </div></section>
 <section id="pre" class="scr" aria-labelledby="pre-h"><div class="mbox">
@@ -45,7 +43,7 @@
 <div id="panel" class="ov" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="pk"><div class="pk-top"><div id="pflt"></div><button class="b ghost" id="p-look"><i data-ic="eye"></i> Lihat arena</button></div><div class="pk-list"><button class="pk-nav" id="p-prev" aria-label="Kartu sebelumnya"><i data-ic="chevL"></i></button><div id="pcar"></div><button class="pk-nav" id="p-next" aria-label="Kartu berikutnya"><i data-ic="chevR"></i></button></div><div class="pk-bar"><div id="ptitle"></div><div class="pk-btn"><button class="b ghost" id="p-cancel">Batal</button><button class="b go" id="p-done">Selesai</button></div></div><div class="pk-bot"><img id="pimg" alt=""><div id="pslot"></div></div></div></div>
 <div id="lmh" role="status"></div>
 <button class="b go" id="pback"><i data-ic="undo"></i> Kembali ke kartu</button>
-<div id="disc" class="ov" role="dialog" aria-modal="true" aria-label="Isi Trash"><div class="dbox"><div class="dh"><b>Trash</b><div class="seg" id="disc-tabs"></div><button class="x" id="disc-x" aria-label="Tutup"><i data-ic="x"></i></button></div><div id="disc-b"></div></div></div>
+<div id="disc" role="dialog" aria-modal="true" aria-labelledby="disc-h"><div class="dbox"><div class="dh"><b id="disc-h">Trash</b><div class="seg" id="disc-tabs" role="group" aria-label="Milik siapa"></div><button class="x" id="disc-x" aria-label="Tutup"><i data-ic="x"></i></button></div><div id="disc-f" role="group" aria-label="Jenis kartu"></div><div id="disc-b"></div></div></div>
 <div id="dlg" class="ov" role="dialog" aria-modal="true"><div class="box" id="dlg-b"></div></div>
 <div id="end" class="ov" role="dialog" aria-modal="true" aria-label="Hasil pertandingan"><div class="box" id="end-b"></div></div>
 </main>
