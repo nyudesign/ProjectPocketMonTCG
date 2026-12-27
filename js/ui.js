@@ -9,10 +9,10 @@ const muatGambar=(u,n=3)=>new Promise(r=>{const i=new Image();i.onload=()=>i.dec
 async function cardFlyIn(c,sd){await imgReady([imgOf(c)]);
  const box=$('cfx'),cf=document.createElement('div');cf.className='cf';cf.innerHTML=`<div class="face fr"><img class="sk" src="${imgOf(c)}" alt="${cname(c)}"></div>`;box.append(cf);box.style.display='block';
  const P=playSpot(sd),[sx,sy]=px2(0,.4,LAY.ohandZ||-5),[tx,ty]=px2(P[0],P[1],P[2]),th=Math.abs(px2(P[0],P[1],P[2]+.7*P[3])[1]-px2(P[0],P[1],P[2]-.7*P[3])[1]),
-  ch=cf.offsetHeight||400,cx=innerWidth/2,cy=innerHeight/2,f=[1,.75,.45][UI.si];
+  ch=cf.offsetHeight||400,cx=innerWidth/2,cy=innerHeight/2;
  const A=(kf,o)=>cf.animate(kf,{fill:'forwards',...o}).finished;
  await A([{transform:`translate(${sx-cx}px,${sy-cy}px) scale(.16) rotate(-12deg)`,opacity:0},{transform:`translate(${(sx-cx)*.45}px,${(sy-cy)*.45}px) scale(.55) rotate(-6deg)`,opacity:.85,offset:.4},{transform:'translate(0,-8px) scale(1.02) rotate(1deg)',opacity:1,offset:.82},{transform:'translate(0,0) scale(1) rotate(0)',opacity:1}],{duration:1100,easing:'cubic-bezier(.45,.05,.3,1)'});
- await sleep(Math.round(1250*f));
+ await sleep(1250);
  await A([{transform:'translate(0,0) scale(1)'},{transform:`translate(${tx-cx}px,${ty-cy}px) scale(${th/ch})`}],{duration:650,easing:'cubic-bezier(.5,0,.3,1)'});
  cf.remove();box.style.display='none'}
 /* kartu diperlihatkan menghadap layar (DOM, selalu lurus ke layar): terbang dari 'from' sambil berbalik, berjajar besar di tengah
@@ -44,7 +44,7 @@ async function handShow(cards){if(!cards.length)return;const dk=Z.dk(1);UI.handH
  if(!RMO)await cardShow(cards,px2(dk[0],.1,dk[1]),i=>{const it=LI.get(cards[i].id);if(!it)return{x:innerWidth/2,y:innerHeight,h:60};const[x,y]=px2(it.x,it.y,it.z);return{x,y,h:Math.abs(px2(it.x,it.y,it.z+.7*it.s)[1]-px2(it.x,it.y,it.z-.7*it.s)[1])}},1100);
  UI.handHide=null;sync();snapHand(cards)}
 const snapHand=cards=>{for(const c of cards){const g=M.get(c.id),T=LI.get(c.id);if(g&&T){g.position.set(T.x,T.y,T.z);g.scale.setScalar(T.s);g.rotation.set(-Math.PI/2+(T.tilt||0),0,0);g.userData.die=0;g.userData.fly=null}}};
-const UI={limbo:null,want:null,panel:null,drag:null,dn:null,last:null,stage:null,si:0,themeI:Math.random()*3|0,hp:null};
+const UI={limbo:null,want:null,panel:null,drag:null,dn:null,last:null,stage:null,themeI:Math.random()*3|0,hp:null};
 const say=(t,ms=2600,kind)=>{const m=$('msg');kind=kind||'info';if(t.startsWith('⛔')){kind='warn';t=t.replace(/^⛔\s*/,'')}   // awalan ⛔ = peringatan
  m.className=kind;m.innerHTML=`<i>${ic({warn:'warn',bot:'bot',good:'spark'}[kind]||'info')}</i><span>${iconize(t)}</span>`;void m.offsetWidth;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),ms)};
 const canAct=()=>G&&G.phase==='play'&&G.cur==='p'&&!G.busy&&!G.over&&!UI.want&&!UI.panel&&!UI.stage&&!UI.attach&&!UI.am&&!UI.tfx;   // tfx: pita giliran masih tampil, kartu awal giliran belum diambil
@@ -57,11 +57,8 @@ function hud(){
  pips('op',o.prizes.length);pips('pp',p.prizes.length);for(const[id,S,w]of[['hudt',o,'Bot'],['hudb',p,'Kamu']])$(id).setAttribute('aria-label',`${w}: ${S.prizes.length} Kartu Point tersisa`);
  const setup=G.phase==='setup',be=$('b-end');if(setup&&UI.placing&&!UI.placeOnly&&$('pk-t').textContent!==setupTxt())pickShow(setupTxt(),null);
  if(be.dataset.s!==String(setup)){be.dataset.s=setup;be.innerHTML=setup?`Siap ${ic('play')}`:`Akhiri<span class="lg"> giliran</span>`}$('b-end').disabled=setup?(!p.active||!!UI.panel||!UI.placing):!canAct();
- {const s=$('b-spd');s.hidden=!(G.phase==='play'&&G.cur==='o'&&!G.over&&(UI.ff!=null||UI.si<2));s.setAttribute('aria-pressed',UI.ff!=null)}
  be.classList.toggle('ready',setup&&!be.disabled);   // Siap menyala kuning begitu Pokémon Bertarung sudah ditaruh
- UI.abl=canAct()?ownMons().filter(it=>it.mon.card.ab&&!it.mon.card.ab.passive&&!it.mon.card.ab.setup&&!abWhy('p',it.mon)).map(it=>it.id):[];UI.stl=canAct()&&stUseOf()&&!whyStadium('p')?G.stadium.card.id:null;UI.atk=canAct()&&p.active&&atkList(p.active).some((a,k)=>!whyAttack('p',k))?p.active.id:null}   // stl: Stadium yang efeknya bisa dipakai ikut menyala
-/* giliran Bot: tombol percepat, hanya sampai giliran itu selesai (kecepatan tetap ada di Menu) */
-$('b-spd').onclick=()=>{if(UI.ff==null){UI.ff=UI.si;UI.si=2}else ffOff();hud()};const ffOff=()=>{if(UI.ff!=null){UI.si=UI.ff;UI.ff=null}};
+ UI.abl=canAct()?ownMons().filter(it=>it.mon.card.ab&&!it.mon.card.ab.passive&&!it.mon.card.ab.setup&&!abWhy('p',it.mon)).map(it=>it.id):[];UI.stl=canAct()&&stUseOf()&&!whyStadium('p')?G.stadium.card.id:null;UI.atk=canAct()&&p.active&&atkList(p.active).some((a,k)=>!whyAttack('p',k))?p.active.id:null;lemahCek()}   // stl: Stadium yang efeknya bisa dipakai ikut menyala
 $('b-end').onclick=()=>{if(G.phase==='setup'){if(UI.placing&&G.p.active){const r=UI.placing;UI.placing=null;r()}}else if(canAct())confirmEnd()};
 $('b-log').onclick=()=>$('log').classList.toggle('on');$('log-x').onclick=()=>$('log').classList.remove('on');
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -74,11 +71,12 @@ const bisaPenuh=()=>!!document.fullscreenEnabled&&matchMedia('(pointer:coarse)')
  getar=p=>{if(!RMO&&navigator.vibrate)navigator.vibrate(p)};
 let KUNCI=null;const layarNyala=async on=>{try{if(!on){const k=KUNCI;KUNCI=null;if(k)await k.release()}else if(navigator.wakeLock&&!(KUNCI&&!KUNCI.released))KUNCI=await navigator.wakeLock.request('screen')}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!G.over&&document.body.classList.contains('bt'))layarNyala(true)});   // kunci layar dilepas browser saat pindah aplikasi
-const SPD=[['Pelan',1900],['Normal',1100],['Cepat',450]];FX.pause=()=>sleep(SPD[UI.si][1]);
+/* tempo pertandingan, satu untuk semua (diukur dari video TCG Pocket & PTCG Live): angka kerusakan 1 dtk, lalu HP turun, lalu jeda; langkah berikutnya mulai ±2,3 dtk sesudah pukulan */
+const TEMPO={angka:1000,langkah:650,bot:1400,giliran:700};let TENANG=-1e9;FX.pause=()=>sleep(TEMPO.bot);   // langkah: jeda antar langkah; bot: jeda antar tindakan Bot; TENANG: saat animasi terakhir selesai
 /* Menu: pengaturan berubah langsung di tempat (tanpa menutup dialog); aksi di bawahnya */
 $('b-menu').onclick=async()=>{if(!G)return;const on=lsGet('ptcg.confirmEnd','1')==='1';
- const p=dlg(`<h2>Menu</h2><div class="set"><span>Kecepatan Bot</span><div class="seg" id="mn-spd"></div></div><div class="set"><span>Efek animasi</span><div class="seg" id="mn-fx"></div></div>${bisaPenuh()?`<label class="tgl">Layar penuh<input type="checkbox" id="mn-fs"${document.fullscreenElement?' checked':''}></label>`:''}<label class="tgl">Tanya dulu sebelum akhiri giliran<input type="checkbox" id="mn-ce"${on?' checked':''}></label>`,[[`${ic('log')} Catatan pertandingan`,'log','ghost'],[`${ic('rules')} Aturan main`,'rules','ghost'],[`${ic('flag')} Menyerah`,'conc','atk'],['Tutup',0,'go',1]]);
- const sp=()=>seg($('mn-spd'),SPD.map(([l],i)=>[i,l]),UI.si,k=>{UI.si=k;UI.ff=null;sp();hud()});sp();const ef=()=>seg($('mn-fx'),[[0,'Penuh'],[1,'Ringkas']],+RMO,k=>{lsSet('ptcg.efek',String(k));efekRingkas(!!k);ef()});ef();if($('mn-fs'))$('mn-fs').onchange=e=>{lsSet('ptcg.fs',e.target.checked?'1':'0');layarPenuh(e.target.checked)};$('mn-ce').onchange=e=>lsSet('ptcg.confirmEnd',e.target.checked?'1':'0');
+ const p=dlg(`<h2>Menu</h2><div class="set"><span>Efek animasi</span><div class="seg" id="mn-fx"></div></div>${bisaPenuh()?`<label class="tgl">Layar penuh<input type="checkbox" id="mn-fs"${document.fullscreenElement?' checked':''}></label>`:''}<label class="tgl">Tanya dulu sebelum akhiri giliran<input type="checkbox" id="mn-ce"${on?' checked':''}></label>`,[[`${ic('log')} Catatan pertandingan`,'log','ghost'],[`${ic('rules')} Aturan main`,'rules','ghost'],[`${ic('flag')} Menyerah`,'conc','atk'],['Tutup',0,'go',1]]);
+ const ef=()=>seg($('mn-fx'),[[0,'Penuh'],[1,'Ringkas']],+RMO,k=>{lsSet('ptcg.efek',String(k));efekRingkas(!!k);ef()});ef();if($('mn-fs'))$('mn-fs').onchange=e=>{lsSet('ptcg.fs',e.target.checked?'1':'0');layarPenuh(e.target.checked)};$('mn-ce').onchange=e=>lsSet('ptcg.confirmEnd',e.target.checked?'1':'0');
  const v=await p;if(v==='log')$('log').classList.add('on');else if(v==='rules')showRules();else if(v==='conc')askConcede()};
 async function askConcede(){const v=await dlg(`<h2>Menyerah?</h2><p>Pertandingan ini akan dihitung <b>kalah</b>.</p>`,[['Menyerah','y','atk'],['Lanjut main','n','ghost',1]]);if(v==='y'&&G&&!G.over){closeAll();concede('p')}}
 /* Escape: tutup lapisan teratas; dialog hanya bila punya tombol batal (data-esc) */
@@ -88,7 +86,7 @@ addEventListener('keydown',e=>{if(e.key!=='Escape'||!G)return;
  if(UI.am===1)return closeAm();if(UI.amLook)return amLook(0);if($('log').classList.contains('on'))return $('log').classList.remove('on');
  if($('panel').classList.contains('on')&&$('p-cancel').style.display!=='none')return $('p-cancel').click();
  if(UI.pkcb&&$('pk-x').style.display!=='none')$('pk-x').click()});
-function closeAll(){UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
+function closeAll(){pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
 /* --- Log --- */
 const TURNHDR=/^Giliran \d+ · /;   // baris judul giliran di catatan (dari mesin)
 FX.log=t=>{const d=document.createElement('div'),h=TURNHDR.test(t);if(h)d.className='t';d.innerHTML=iconize(t);const b=$('log-b');b.append(d);b.scrollTop=1e9;if(!h&&!t.startsWith('Kamu'))say(t,2400,'bot')};
@@ -169,33 +167,78 @@ $('disc-x').onclick=()=>$('disc').classList.remove('on');
 const dlgRupa=c=>{$('dlg').classList.remove('low','pzf');if(c)$('dlg').classList.add(c)};   // low = lembar bawah, pzf = layar penuh (Kartu Point)
 function dlg(html,btns,rupa){return new Promise(res=>{dlgRupa(rupa);const b=$('dlg-b'),back=document.activeElement;b.innerHTML=html;btns.forEach(([l,v,cls,esc])=>{const e=document.createElement('button');e.className='b '+(cls||'go');e.innerHTML=l;if(esc)e.dataset.esc=1;e.onclick=()=>{$('dlg').classList.remove('on');if(back&&back.focus)back.focus({preventScroll:true});res(v)};b.append(e)});$('dlg').classList.add('on');
  const h=b.querySelector('h2');$('dlg').setAttribute('aria-label',h?h.textContent.trim():'Dialog');(b.querySelector('.b')||b).focus({preventScroll:true})})}   // label tombol dari kode (boleh berisi ikon); esc = tombol untuk tombol Escape
-/* --- Panel efek Trainer & pilihan kartu --- */
-function panelOpen(card,title){UI.panel=1;$('pflt').innerHTML='';$('pimg').src=card?imgOf(card):'';$('pimg').style.display=card?'':'none';$('ptitle').textContent=title;$('pcar').innerHTML='';
- ['p-done','p-cancel'].forEach(i=>$(i).style.display='none');$('panel').classList.remove('look','grid');$('pback').style.display='none';$('panel').classList.add('on');hud()}
-function panelClose(){UI.panel=null;$('panel').classList.remove('on','look');$('pback').style.display='none';hud()}
+/* --- Panel pilih kartu ala PTCG Live: deretan kartu di atas, pita perintah, slot tujuan di bawah.
+   Seret kartu ke slot atau ketuk; dari slot diseret/diketuk untuk dikembalikan. Kaca pembesar = baca kartunya. --- */
+function panelOpen(card,title){UI.panel=1;$('pflt').innerHTML=$('pcar').innerHTML=$('pslot').innerHTML='';$('pimg').src=card?imgOf(card):'';$('pimg').style.display=card?'':'none';$('ptitle').textContent=title;
+ $('p-cancel').style.display='none';$('panel').classList.remove('look');$('pback').style.display='none';$('panel').classList.add('on');hud()}
+function panelClose(){pdOff();UI.panel=null;$('panel').classList.remove('on','look');$('pback').style.display='none';hud()}
 $('p-look').onclick=()=>{$('panel').classList.add('look');$('pback').style.display='block'};$('pback').onclick=()=>{if(UI.amLook)return amLook(0);$('panel').classList.remove('look');$('pback').style.display='none'};
+/* geser deretan: ‹ ›, roda mouse; di layar sentuh cukup diusap */
+const pNav=()=>{const c=$('pcar'),m=c.scrollWidth-c.clientWidth;$('p-prev').disabled=c.scrollLeft<4;$('p-next').disabled=c.scrollLeft>m-4;c.parentNode.classList.toggle('muat',m<4)};
+$('pcar').onscroll=pNav;addEventListener('resize',pNav);
+[['p-prev',-1],['p-next',1]].forEach(([i,k])=>$(i).onclick=()=>$('pcar').scrollBy({left:k*$('pcar').clientWidth*.75,behavior:RMO?'auto':'smooth'}));
+$('pcar').addEventListener('wheel',e=>{if(!pkDatar.matches&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('pcar').scrollLeft+=e.deltaMode?e.deltaY*40:e.deltaY}},{passive:false});
+/* seret kartu di panel. Sentuh: usap searah deretan = gulir (touch-action), tarik ke arah slot = angkat kartu. HP mendatar: deretan ke bawah, slot di kanan */
+const pkDatar=matchMedia('(max-height:520px) and (min-aspect-ratio:1/1)');
+let PD=null,pdT=-1e9;const pdKlik=()=>performance.now()-pdT<120;   // klik susulan sesudah seret diabaikan
+const pkHantu=(src,r)=>{const g=new Image();g.src=src;g.alt='';g.className='pk-g';g.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px`;document.body.append(g);return g};
+const pkTerbang=(src,a,z)=>{if(RMO||!z||!z.width)return;const g=pkHantu(src,a);g.animate([{transform:'none'},{transform:`translate(${z.x-a.x}px,${z.y-a.y}px) scale(${z.width/a.width})`}],{duration:200,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>g.remove()};
+function pdDown(e,el,done){if(PD||e.button)return;PD={id:e.pointerId,x:e.clientX,y:e.clientY,el,done}}
+function pdOff(){const d=PD;PD=null;if(d&&d.g){d.g.remove();d.el.classList.remove('ang');$('panel').classList.remove('srt','kena')}}
+const pdDi=(d,e)=>{const r=d.g.getBoundingClientRect(),di=(x,y)=>{const q=document.elementFromPoint(x,y);return q&&q.closest('.pk-bot')?q:null};return di(e.clientX,e.clientY)||di(r.x+r.width/2,r.y+r.height/2)};   // sasaran: seluruh baris slot, dari jari atau dari tengah kartu
+addEventListener('pointermove',e=>{const d=PD;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+ if(!d.g){if(Math.hypot(dx,dy)<8||e.pointerType==='touch'&&(pkDatar.matches?Math.abs(dx)<=Math.abs(dy):Math.abs(dy)<=Math.abs(dx)))return;d.g=pkHantu(d.el.querySelector('img').src,d.el.getBoundingClientRect());d.el.classList.add('ang');$('panel').classList.add('srt')}
+ d.g.style.transform=`translate(${dx}px,${dy}px)`;$('panel').classList.toggle('kena',!!pdDi(d,e))});
+addEventListener('pointerup',e=>{const d=PD;if(!d||e.pointerId!==d.id)return;if(!d.g){PD=null;return}pdT=performance.now();const q=pdDi(d,e),r=d.g.getBoundingClientRect(),el=d.el;pdOff();if(!d.done(q,r))pkTerbang(el.querySelector('img').src,r,el.getBoundingClientRect())});   // done: true = kartu berpindah; selain itu terbang kembali
+addEventListener('pointercancel',e=>{if(PD&&e.pointerId===PD.id)pdOff()});
 function panelPick(o){return new Promise(res=>{
- const{cards,min=0,max,card,title,cost}=o,can=o.pick||(()=>true),nPick=cards.filter(can).length,sel=new Set(),valid=new Set(cards.filter(can)),all=o.all&&o.all.length>cards.length?[...o.all].sort(byKind):null;panelOpen(card,title+(max>1&&min!==max&&!/s\/d /.test(title)?` (maks ${max})`:''));   // "s/d N" di judul sudah menyebut batasnya
- const car=$('pcar'),fl=$('pflt');
- const done=$('p-done'),cancel=$('p-cancel');done.style.display='';const upd=()=>{const ok=sel.size>=min&&sel.size<=max;done.disabled=!ok;if(o.order){const ar=[...sel];car.querySelectorAll('.cc').forEach(x=>{const i=ar.indexOf(x._c);if(i>=0)x.dataset.n=i+1;else delete x.dataset.n})}   // order: nomor urut pilihan
- done.textContent=o.okTx?(min?`${o.okTx} ${sel.size}/${min}`:`${o.okTx} (${sel.size})`):cost?`Buang ${sel.size}/${min}`:(sel.size?(max>1?`Ambil ${sel.size}/${max}`:'Ambil 1 kartu'):(min?'Pilih kartu':'Selesai tanpa memilih'))};
+ const{cards,min=0,max,card,title,cost,order}=o,valid=new Set(cards.filter(o.pick||(()=>true))),nPick=valid.size,sel=new Set(),all=o.all&&o.all.length>cards.length?[...o.all].sort(byKind):null,
+  sama=!order&&['p','o'].flatMap(s=>[G[s].hand,G[s].deck,G[s].discard,...inPlay(G[s]).map(m=>m.en)]).some(P=>cards.every(c=>P.includes(c))),   // kartu kembar ditumpuk hanya bila semuanya dari satu tempat: asal Energi/Tool yang menempel tetap bisa dibedakan
+  slotMax=Math.min(max,nPick),laci=slotMax>6,jns=new Set([...valid].map(c=>KIND[c.k]||'Pokémon')),label=jns.size===1?[...jns][0]:[...valid].every(isEn)?'Energi':'Kartu';   // laci: pilihan sangat banyak, slot bertambah satu per satu
+ panelOpen(card,title+(max>1&&min!==max&&!/s\/d /.test(title)?` (maks ${max})`:''));   // "s/d N" di judul sudah menyebut batasnya
+ const car=$('pcar'),fl=$('pflt'),sl=$('pslot'),done=$('p-done'),cancel=$('p-cancel'),tile=c=>[...car.querySelectorAll('.cc')].find(d=>d._g.includes(c)),slot=c=>[...sl.children].find(e=>e._c===c),kotak=e=>e&&e.getBoundingClientRect();
+ const upd=()=>{
+  car.querySelectorAll('.cc').forEach(d=>{const n=d._g.filter(c=>!sel.has(c)).length;d.hidden=!n;d.querySelector('.cn').textContent=n>1?'×'+n:'';d.firstChild.setAttribute('aria-label',cname(d._g[0])+(n>1?`, ${n} lembar`:''))});
+  const ar=[...sel],n=laci?Math.min(slotMax,ar.length+1):slotMax;sl.innerHTML='';sl.style.setProperty('--n',n);sl.classList.toggle('laci',laci);sl.classList.toggle('penuh',ar.length>=max);
+  for(let i=0;i<n;i++){const c=ar[i],e=document.createElement(c?'button':'div');e._c=c;e.className='sl'+(c?' isi':'');
+   if(c){e.setAttribute('aria-label','Kembalikan '+cname(c));e.innerHTML=`<img src="${imgOf(c)}" alt="" draggable="false"><b>${order?i+1:ic('x')}</b>`;e.onclick=()=>{if(!pdKlik())balik(c)};e.onpointerdown=ev=>pdDown(ev,e,(q,r)=>!q&&(balik(c,r),true))}else e.innerHTML=`<span>${order?i+1:label}</span>`;
+   sl.append(e)}
+  if(laci)sl.scrollLeft=1e6;const ok=sel.size>=min&&sel.size<=max;done.disabled=!ok;
+  done.textContent=o.okTx?(min?`${o.okTx} ${sel.size}/${min}`:`${o.okTx} (${sel.size})`):cost?`Buang ${sel.size}/${min}`:(sel.size?(max>1?`Ambil ${sel.size}/${max}`:'Ambil 1 kartu'):(min?'Pilih kartu':'Selesai tanpa memilih'));pNav()};
+ /* d: petak di deretan; r: posisi asal kartu di layar; q: elemen tempat dilepas. Slot penuh: kartu di slot itu ditukar, bila hanya diketuk tidak terjadi apa-apa (kecuali pilihan tunggal: diganti) */
+ const ambil=(d,r,q)=>{const c=d._g.find(x=>!sel.has(x)),fok=d.contains(document.activeElement);if(!c)return false;let ar=[...sel];
+  if(ar.length>=max){const e=q&&q.closest('.sl'),g=max===1?ar[0]:e&&e._c;if(!g)return false;ar=ar.map(x=>x===g?c:x)}else ar.push(c);
+  sel.clear();ar.forEach(x=>sel.add(x));getar(8);upd();const e=slot(c);pkTerbang(imgOf(c),r,kotak(e));if(e&&!RMO)e.classList.add('baru');
+  if(fok&&d.hidden){const t=[...car.querySelectorAll('.cc:not(.no)')].filter(x=>!x.hidden),i=t.findIndex(x=>d.compareDocumentPosition(x)&4);(t.length?t[i<0?t.length-1:i].firstChild:done).focus({preventScroll:true})}return true},
+  balik=(c,r)=>{r=r||kotak(slot(c));sel.delete(c);upd();const d=tile(c);if(d){pkTerbang(imgOf(c),r,kotak(d));d.firstChild.focus({preventScroll:true})}};
  /* filter ala PTCGL: "Sesuai" = kartu yang boleh dipilih, "Semua" = seluruh isi Deck/discard (yang tak sesuai diredupkan, tak bisa dipilih) */
- const render=all_=>{car.innerHTML='';const list=all_?all:cards;if(!list.length){car.innerHTML='<div class="empty">Tidak ada kartu yang cocok.</div>';return}
-  list.forEach(c=>{const d=document.createElement('div');d._c=c;d.className='cc'+(sel.has(c)?' sel':'');d.innerHTML=`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`;if(!valid.has(c)){d.classList.add('no');d.title='Tidak bisa dipilih';d.setAttribute('aria-disabled','true');car.append(d);return}d.onclick=()=>{if(sel.has(c)){sel.delete(c);d.classList.remove('sel')}else if(sel.size<max){sel.add(c);d.classList.add('sel')}else if(max===1){car.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));sel.clear();sel.add(c);d.classList.add('sel')}upd()};car.append(d)})};
- if(all){fl.innerHTML=`<span>Filter</span><button class="on" data-m="">Sesuai <b>${valid.size}</b></button><button data-m="1">Semua <b>${all.length}</b></button>`;fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{fl.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q===b));render(!!b.dataset.m);upd()})}
- $('panel').classList.toggle('grid',(all||cards).length>4);   // banyak kartu: petak bergulir, tombol tetap terlihat
- render(false);upd();
+ const render=list=>{car.innerHTML=list.length?'':'<div class="empty">Tidak ada kartu yang cocok.</div>';car.scrollLeft=0;const T=new Map();
+  list.forEach(c=>{const k=sama?c.key+'|'+c.img+'|'+valid.has(c):c.id;T.has(k)?T.get(k).push(c):T.set(k,[c])});
+  for(const g of T.values()){const c=g[0],ok=valid.has(c),d=document.createElement('div');d.className='cc'+(ok?'':' no');d._g=g;
+   d.innerHTML=`<button class="ck"${ok?'':' aria-disabled="true" title="Tidak bisa dipilih"'}><img class="sk" src="${imgOf(c)}" alt="" draggable="false"></button><i class="cn"></i><button class="cz" aria-label="Perbesar ${cname(c)}">${ic('zoom')}</button>`;
+   d.lastChild.onclick=()=>zoomCard(c);const b=d.firstChild;if(ok){b.onclick=()=>{if(!pdKlik())ambil(d,kotak(b))};b.onpointerdown=e=>pdDown(e,b,(q,r)=>!!q&&ambil(d,r,q))}
+   car.append(d)}
+  car.classList.toggle('many',T.size>3);upd()};
+ if(all){fl.innerHTML=`<span>Filter</span><button class="on" data-m="">Sesuai <b>${valid.size}</b></button><button data-m="1">Semua <b>${all.length}</b></button>`;fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{fl.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q===b));render(b.dataset.m?all:urut)})}
+ const urut=order?cards:[...cards].sort(byKind);render(urut);
  if(cost){cancel.style.display='';cancel.onclick=()=>{panelClose();res(null)}}
  done.onclick=async()=>{
   if(!cost&&!o.okTx&&sel.size<max&&nPick>sel.size){const v=await dlg(`<h2>Ambil lebih sedikit?</h2><p>Kamu memilih <b>${sel.size}</b> dari maksimal <b>${max}</b>, dan masih ada kartu yang cocok.</p>`,[[`Lanjut dengan ${sel.size} kartu`,'y','go'],['Pilih lagi','n','ghost',1]]);if(v!=='y')return}
-  panelClose();res([...sel])};upd()})}
+  panelClose();res([...sel])}})}
 const KORD={pokemon:0,supporter:1,item:2,tool:3,stadium:4,senergy:5,energy:6},byKind=(a,b)=>(KORD[a.k]-KORD[b.k])||(a.stage||0)-(b.stage||0)||cname(a).localeCompare(cname(b));
-function panelPay(o){return new Promise(res=>{
- const m=o.mon,sel=new Set();panelOpen(m.card,`Mundur ke ${cname(o.to.card)}. Pilih ${o.cost} Energi untuk dibuang ke Trash.`);
- const car=$('pcar'),done=$('p-done'),cancel=$('p-cancel');done.style.display='';cancel.style.display='';
- const upd=()=>{done.disabled=sel.size!==o.cost;done.textContent=`Buang ${sel.size}/${o.cost}`};
- m.en.forEach(c=>{const d=document.createElement('div');d.className='cc';d.innerHTML=`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`;d.onclick=()=>{if(sel.has(c)){sel.delete(c);d.classList.remove('sel')}else if(sel.size<o.cost){sel.add(c);d.classList.add('sel')}upd()};car.append(d)});
- cancel.onclick=()=>{panelClose();res(null)};done.onclick=()=>{panelClose();res([...sel])};upd()})}
+const panelPay=o=>panelPick({cards:o.mon.en,min:o.cost,max:o.cost,cost:true,card:o.mon.card,title:`Mundur ke ${cname(o.to.card)}. Pilih ${o.cost} Energi untuk dibuang ke Trash.`});
+/* --- Label Kelemahan ala TCG Pocket: tampil sebentar di sisi yang berhadapan tiap kali pasangan Pokémon Bertarung berubah (awal main, evolusi, ganti Pokémon) --- */
+const LMH={k:'',t:0},lmhOff=()=>{clearTimeout(LMH.t);$('lmh').className=''};
+const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&!z)return'';const[l,t]=px2(it.x-.5*it.s,it.y,it.z+s*(s<0?.9:.7)*it.s);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':'ba'}" style="left:${l}px;top:${t}px">${w?`Kelemahan ${costIcons(w.t)}×${w.x}`:'Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot)
+/* menu serangan terbuka: label di Pokémon Bot tetap tampil sampai menu ditutup */
+const lmhMenu=()=>{const b=G.o.active,y=b&&lemah(G.p.active,b,'o');clearTimeout(LMH.t);$('lmh').innerHTML=y?lmhTg(b,y,null,1):'';$('lmh').className=y?'on':''};
+const lmhSibuk=()=>UI.tfx||UI.stage||UI.drag||document.querySelector('.ov.on,#turn.on,#go.on,#am.on,#atkb.on,#abt.on,#ann.on,#ban.on,.dmg')||[...M.values()].some(g=>g.userData.fly||g.userData.evoT>performance.now());
+function lemahCek(){
+ const a=G.phase==='play'&&!G.hidden&&!G.over&&G.p.active,b=a&&G.o.active,x=b&&lemah(b,a,'p'),y=b&&lemah(a,b,'o'),k=b?[a.id,a.card.id,b.id,b.card.id,x&&x.t,y&&y.t].join():'';   // x: Pokémon-mu yang lemah, y: Pokémon Bot
+ if(k===LMH.k)return;lmhOff();LMH.k=k;if(!x&&!y)return;let sepi=0;
+ const coba=()=>{sepi=lmhSibuk()?0:sepi+1;if(sepi<3){LMH.t=setTimeout(coba,120);return}   // tunggu pita giliran, evolusi, dan kartu terbang selesai
+  $('lmh').innerHTML=lmhTg(b,y,x,1)+lmhTg(a,x,y,-1);$('lmh').className='on';LMH.t=setTimeout(()=>$('lmh').className='',2200)};
+ LMH.t=setTimeout(coba,120)}
 /* --- Pickbar (petunjuk + tombol Batal di dalam pop-up, bukan di arena) --- */
 const attachTxt=()=>{const a=UI.attach;if(a)pickShow(`${cname(a.card)}: seret Energi ke Pokémon yang menyala (${a.total-a.list.length}/${a.total})`,null)};   // penghitung pasang Energi dari efek
 function pickShow(t,cb,st){const mg=$('msg');if(!mg.classList.contains('warn'))mg.classList.remove('on');   // prompt jadi satu-satunya petunjuk; peringatan tetap tampil
@@ -263,19 +306,19 @@ Object.assign(FX,{
   if(!RMO)for(let i=0;i<10;i++){const c=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:BACKT,alphaTest:.5,side:THREE.DoubleSide})),a0=Math.random()*6.28,r=(.3+Math.random()*.6)*s0,sw=(Math.random()<.5?-1:1)*(1+Math.random()),rz=rs(1.1),h=.12+i*.035;c.rotation.x=-Math.PI/2;scene.add(c);
    FXL.push({o:c,t0,dur:D,upd(p){const u=p<.3?p/.3:p>.7?(1-p)/.3:1,e=u*u*(3-2*u),a=a0+sw*p*2.4;c.position.set(x+Math.cos(a)*r*e,.1+h*e,z+Math.sin(a)*r*e*.8);c.rotation.z=rz*e+sw*p*1.5;c.scale.setScalar(s0*(1+.06*e))}})}
   await sleep(D+40)},
- /* kena serangan ala Pocket: kilatan & semburan warna tipe, angka damage besar diam di tengah kartu ±0,7 dtk, baru sesudahnya HP menghitung turun (o.hold) */
- hit:(id,d,type,ctr)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:720);sync();const g=M.get(id);if(!g)return;   // ctr: damage counter dari koin (efek mendaratnya di coinsUpd): getaran ringan, tanpa kilat layar
+ /* kena serangan ala Pocket: kilatan & semburan warna tipe, angka damage besar diam di tengah kartu 1 dtk, baru sesudahnya HP menghitung turun (o.hold) */
+ hit:(id,d,type,ctr,tag)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:TEMPO.angka);sync();const g=M.get(id);if(!g)return;   // ctr: damage counter dari koin (efek mendaratnya di coinsUpd): getaran ringan, tanpa kilat layar
   g.userData.sh=ctr?.6:1.2;g.userData.fl=ctr?.45:1;shake(ctr?.04:Math.min(.28,.05+d/500));const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position.clone(),col=!ctr&&(ATK.hc||type&&VC(type));   // posisi slot, bukan kartu yang masih menerjang: damage ke diri sendiri tampil di penyerang
   if(col){ring(p.x,p.z,col);burst(p.x,p.z,col,60,2.6);impact(p.clone().setY(p.y+.4),col,Math.min(1.5,.85+d/260)*g.scale.x);const f=$('flash');f.style.setProperty('--fc','#'+col.toString(16).padStart(6,'0'));f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
-  const[cx,cy]=px2(p.x,p.y,p.z),w=Math.abs(px2(p.x+.5*g.scale.x,p.y,p.z)[0]-px2(p.x-.5*g.scale.x,p.y,p.z)[0]),e=document.createElement('div');e.className='dmg';e.textContent=d;
-  e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e);setTimeout(()=>e.remove(),1150)},
+  const[cx,cy]=px2(p.x,p.y,p.z),w=Math.abs(px2(p.x+.5*g.scale.x,p.y,p.z)[0]-px2(p.x-.5*g.scale.x,p.y,p.z)[0]),e=document.createElement('div');e.className='dmg';e.innerHTML=(tag?`<small class="${tag}">${tag==='weak'?'Kelemahan':CONDN[tag]}</small>`:'')+d;
+  e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e);setTimeout(()=>e.remove(),1450)},
  /* Bot menaruh/memindahkan damage counter: koin melompat dari kartu sumber lalu dilempar ke slot token sasaran (coinThrow); selesai saat mendarat */
  dmgThrow:(from,to)=>new Promise(res=>{const m=DCS.find(c=>!c.visible),g=from&&M.get(from.id);if(!m||!g||!OV.get(to.id))return res();
   const P=g.position.clone();P.y+=.35;if(!RMO)burst(P.x,P.z,0xffd54a,10,.9,.08);coinThrow(m,to,res,P)}),
- /* heal ala Pocket: angka hijau besar di tengah kartu ±0,65 dtk + healFx, baru HP menghitung naik (o.hold) */
- heal:(id,n)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:650);sync();const g=M.get(id);if(!g)return;if(!RMO)healFx(g);
+ /* heal ala Pocket: angka hijau besar di tengah kartu 1 dtk + healFx, baru HP menghitung naik (o.hold) */
+ heal:(id,n)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:TEMPO.angka);sync();const g=M.get(id);if(!g)return;if(!RMO)healFx(g);
   const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position,[cx,cy]=px2(p.x,p.y,p.z),w=Math.abs(px2(p.x+.5*g.scale.x,p.y,p.z)[0]-px2(p.x-.5*g.scale.x,p.y,p.z)[0]),e=document.createElement('div');
-  e.className='dmg heal';e.textContent=n;e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e);setTimeout(()=>e.remove(),1150)},
+  e.className='dmg heal';setTimeout(()=>e.remove(),1450);e.textContent=n;e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e)},
  energy:async(m,e)=>{sync();const g=M.get(m.id),o=OV.get(m.id);if(!g||!o||!o.g.visible)return;o.g.updateMatrixWorld(true);
   const k=orbKey(e),i=m.en.length<=4?m.en.indexOf(e):orbList(m).findIndex(x=>x[0]===k),sl=o.sub.children.find(c=>c.userData.slot===i);
   const to=sl?sl.getWorldPosition(new THREE.Vector3()):g.position.clone(),fr=g.position.clone().setY(g.position.y+1),s1=g.scale.x,b=orbMesh(k,1);if(sl)sl.visible=false;b.rotation.x=-Math.PI/2;scene.add(b);
@@ -314,20 +357,21 @@ Object.assign(FX,{
   $('ann').innerHTML=`<div class="prz">${ch.map(c=>`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`).join('')}</div><b>Kartu Point yang kamu ambil</b>`;$('ann').classList.add('on');await sleep(2400);$('ann').classList.remove('on');await sleep(250)},
  /* kartu yang diambil Bot & wajib diperlihatkan (mis. hasil PokéPad): keluar dari deck Bot sambil berbalik, berjajar besar di tengah, lalu terbang ke tangan Bot (ala PTCGL) */
  reveal:async(sd,cards,src)=>{if(sd==='p')return;const dk=Z.dk(-1);say(`Bot memperlihatkan ${cards.map(cname).join(', ')} (${cname(src)})`,3400,'bot');
-  await cardShow(cards,px2(dk[0],.1,dk[1]),px2(0,.4,LAY.ohandZ||-5),Math.round((900+SPD[UI.si][1])*[1,.75,.45][UI.si]))},
- flips:(sd,rs,why,tx,slow)=>pocketFlips(sd,rs,why,tx,slow),
+  await cardShow(cards,px2(dk[0],.1,dk[1]),px2(0,.4,LAY.ohandZ||-5),2400)},
+ flips:(sd,rs,why,tx)=>pocketFlips(sd,rs,why,tx),
  /* efek "Lihat Kartu Pegangan lawan": kartu Bot ditunjukkan menghadap layar lalu kembali */
  lookHand:async cards=>{if(!cards.length){say('Kartu Pegangan Bot kosong',1800,'bot');return}say(`Kartu Pegangan Bot: ${cards.length} kartu`,2600,'bot');const P=px2(0,.4,LAY.ohandZ||-5);await cardShow(cards,P,P,2600)},
  /* kartu Trainer dimainkan: kartumu langsung ke tempat main di arena (tanpa pop-up; Bos/Prime Catcher langsung seret di arena), kartu Bot meluncur ala PTCGL */
  playcard:async(c,sd)=>{UI.limbo={c,sd,pos:sd==='p'?'side':'hidden'};sync();
   if(sd==='p'){playSplash(c,sd);await sleep(420)}
   else{say(`Bot memakai ${cname(c)}`,4200,'bot');await cardFlyIn(c,sd);UI.limbo.pos='side';sync();playSplash(c,sd);await sleep(500)}},
- endcard:async(c,sd,cancelled)=>{if(!cancelled)await sleep(sd==='p'?350:Math.round(900*[1,.75,.45][UI.si]));UI.limbo=null;sync()},   // lalu terbang ke discard (flyTo)
+ endcard:async(c,sd,cancelled)=>{if(!cancelled)await sleep(sd==='p'?350:900);UI.limbo=null;sync()},   // lalu terbang ke discard (flyTo)
  /* bagi 7 kartu awal ala PTCGL: punyamu tampil tegak menghadap layar (grid 4+3) lalu turun ke tangan (dealShow); punya Bot keluar dari deck satu per satu ke tangannya */
  deal:async sides=>{const t0=performance.now()+150,me=sides.includes('p');UI.deal=UI.deal||{};sides.forEach(sd=>{if(sd!=='p')UI.deal[sd]={t0};else delete UI.deal.p});sync();
   const w=sleep(RMO?300:150+7*85+600);if(me)await handShow([...G.p.hand]);await w;sides.forEach(sd=>delete UI.deal[sd]);sync()},
  /* kartu dari efek (Lillie, Iris, Taring Rakus, kartu ekstra mulligan, Kartu Merah dari Bot): punyamu ditunjukkan menghadap layar dulu */
  drawn:async(sd,cards)=>{if(sd==='p')await handShow(cards);else sync()},
+ mullExtra:async(sd,n)=>{say(sd==='o'?`Bot mengambil ${n} kartu ekstra karena kamu mulligan`:`Kamu mengambil ${n} kartu ekstra karena Bot mulligan`,3600,sd==='o'?'bot':'info');if(sd==='o')await sleep(1100)},
  mullWait:async sd=>{say(sd==='o'?'Bot tidak punya Pokémon Basic. Kamu bersiap dulu, sesudah itu Bot mulligan.':'Kamu tidak punya Pokémon Basic. Bot bersiap dulu, sesudah itu kamu mulligan.',3600,sd==='o'?'bot':'info');await sleep(900)},
  /* mulligan: tangan dibuka berjajar di tengah, lalu terbang kembali ke deck (mesin) dan dikocok; kartu baru ditahan di deck sampai dibagi */
  /* mulligan (kamu & Bot sama): pita MULLIGAN! (biru = kamu, merah = Bot) + tangan ditunjukkan lurus menghadap layar, lalu masuk ke deck */
@@ -341,10 +385,10 @@ Object.assign(FX,{
  revealSetup:async()=>{const l=$('tl'),go=$('go');l.className='';void l.offsetWidth;l.className='start';
   goPita('MULAI!',GOVS,`${G.prizeN} Kartu Point`,`${G.first==='o'?'Bot':'Kamu'} jalan duluan`,`Arena ${themeNow}`);
   for(const sd of['p','o']){const a=G[sd].active;if(a){const g=M.get(a.id);if(g)ring(g.position.x,g.position.z,0x7dd3fc)}}await sleep(RMO?700:2100);go.className=''},
- /* tunggu angka damage, HP turun, & kartu terbang selesai (efek serangan/Checkup) sebelum lanjut; ms = jeda tambahan */
- settle:async(ms=0)=>{for(let i=0;i<120;i++){const now=performance.now();let busy=!!document.querySelector('.dmg');for(const o of OV.values())if(o.a&&now<o.a.t0+o.a.D+120)busy=true;for(const g of M.values())if(g.userData.fly)busy=true;if(!busy)break;await sleep(50)}if(ms&&!RMO)await sleep(ms)},
+ /* tunggu angka damage, HP turun, label kondisi, & kartu terbang selesai (efek serangan/Checkup), lalu jeda ms; tanpa animasi yang baru selesai = langsung lanjut */
+ settle:async(ms=TEMPO.langkah)=>{for(let i=0;i<120;i++){const now=performance.now();let busy=!!document.querySelector('.dmg,.stp');for(const o of OV.values())if(o.a&&now<o.a.t0+o.a.D+120)busy=true;for(const g of M.values())if(g.userData.fly)busy=true;if(!busy)break;TENANG=now;await sleep(50)}const w=TENANG+ms-performance.now();if(w>0&&!RMO)await sleep(w)},
  /* pita giliran di garis tengah ~1,9 dtk; selama itu kartu belum boleh dimainkan (UI.tfx) karena kartu awal giliran belum diambil */
- turnstart:async sd=>{UI.tfx=1;if(sd==='p')ffOff();hud();await FX.settle([700,550,350][UI.si]);closeAm();const l=$('tl');l.className='';void l.offsetWidth;l.className='on '+sd;const t=$('turn'),S=G[sd],first=sd==='p'&&S.tn===1;
+ turnstart:async sd=>{UI.tfx=1;hud();await FX.settle(TEMPO.giliran);closeAm();const l=$('tl');l.className='';void l.offsetWidth;l.className='on '+sd;const t=$('turn'),S=G[sd],first=sd==='p'&&S.tn===1;
   const note=first?(G.first==='p'?'Giliran pertama: belum boleh menyerang, memakai Supporter, atau evolusi':'Giliran pertama: belum boleh evolusi'):'';
   t.innerHTML=`<div class="tb"><small>Giliran ke-${S.tn}</small><b>${sd==='p'?'Kamu':'Bot'}</b>${note?`<span>${note}</span>`:''}</div>`;t.className='on '+sd;
   if(first)say('Seret kartu dari tangan ke arena. Pokémon bertepi kuning punya Ability yang bisa dipakai.',5200,'good');
@@ -378,19 +422,20 @@ function showEnd(r){layarNyala(false);const b=$('end-b'),t=r==='p'?'Kamu menang'
 /* --- Lempar koin dalam permainan ala TCG Pocket: layar meredup, teks aturan di atas, pil jumlah Kepala/Ekor + jumlah lemparan.
    Koin pertama dilempar dari bawah ke tengah lalu pindah ke slotnya; koin berikutnya dilempar langsung di slotnya (3 per baris); hasil ditahan sebentar lalu tutup (tanpa layar biru muda: permintaan user) --- */
 const coinUrl=(()=>{const U={};return h=>U[h]||(U[h]=coinArt(h,256).toDataURL())})();
-async function pocketFlips(sd,rs,why,tx,slow){closeAm();if(slow)await sleep(350);const o=$('flp'),n=rs.length,f=slow?1.6:UI.si===2?.7:1,W=innerWidth,H=innerHeight,D=Math.round(Math.min(W*.27,H*.2,190)),gp=Math.round(D*.18),A=(e,kf,ms,ez)=>e.animate(kf,{duration:Math.round(ms*f),easing:ez||'ease-out',fill:'forwards'}).finished;
+/* tempo sama dengan lemparan jalan duluan (tossCoin): mendarat ±2,4 dtk, hasil terakhir ditahan 1,5 dtk */
+async function pocketFlips(sd,rs,why,tx){closeAm();await sleep(350);const o=$('flp'),n=rs.length,W=innerWidth,H=innerHeight,D=Math.round(Math.min(W*.27,H*.2,190)),gp=Math.round(D*.18),A=(e,kf,ms,ez)=>e.animate(kf,{duration:ms,easing:ez||'ease-out',fill:'forwards'}).finished;
  o.innerHTML=`<div class="ftx"><small>${sd==='p'?'Koin kamu':'Koin Bot'} · ${why}</small>${cardTx(tx)}</div><div class="fpill"><span><img src="${coinUrl(1)}" alt="Sisi depan"><b class="fh">0</b></span><span><img src="${coinUrl(0)}" alt="Sisi belakang"><b class="ft">0</b></span><em>Lempar <b>${n}</b> kali</em></div>`;
  o.className='on '+sd;let hN=0,tN=0;
  const slot=i=>n===1?[W/2,H*.5]:[W/2+(i%3-1)*(D+gp),H*.42+((i/3)|0)*(D+gp)],pos=(x,y,k=1)=>`translate(${x-D/2}px,${y-D/2}px) scale(${k})`,
   bump=(c,v)=>{const b=o.querySelector('.'+c);b.textContent=v;b.classList.remove('pu');void b.offsetWidth;b.classList.add('pu')};
  for(let i=0;i<n;i++){const h=rs[i],el=document.createElement('div'),[x1,y1]=i?slot(i):[W/2,H*.5],[x0,y0]=i?[x1,y1+D*.7]:[W/2,H*.86],end=(4+i%2)*360+(h?0:180);
   el.className='fc';el.style.cssText=`width:${D}px;height:${D}px;--t:${Math.max(5,Math.round(D*.07))}px;transform:${pos(x0,y0,.75)}`;
-  el.innerHTML=`<div class="fcn"><i class="fa" style="background-image:url(${coinUrl(1)})"></i>${'<i class="ed"></i>'.repeat(5)}<i class="fb" style="background-image:url(${coinUrl(0)})"></i></div><s class="fsh"></s>`;o.append(el);if(slow&&!i)await sleep(800);   // pelan: koin diam dulu di bawah, baru dilempar
-  A(el,[{transform:pos(x0,y0,.75)},{transform:pos((x0+x1)/2,Math.min(y0,y1)-D*1.1,1.3),offset:.48},{transform:pos(x1,y1,1)}],900,'cubic-bezier(.3,.6,.4,1)');   // naik lalu jatuh (makin dekat = makin besar)
-  await A(el.firstChild,[{transform:'rotateX(0deg)'},{transform:`rotateX(${end+14}deg)`,offset:.86},{transform:`rotateX(${end-7}deg)`,offset:.94},{transform:`rotateX(${end}deg)`}],1000,'cubic-bezier(.2,.7,.3,1)');   // berputar, mendarat sedikit memantul
-  if(!i&&n>1){await sleep(380*f);const[x2,y2]=slot(0);await A(el,[{transform:pos(x1,y1)},{transform:pos(x2,y2)}],320,'ease-in-out')}
-  h?bump('fh',++hN):bump('ft',++tN);await sleep(120*f)}
- await sleep(slow?1300:380*f);await sleep(slow?950:950*f);o.className='';o.innerHTML=''}
+  el.innerHTML=`<div class="fcn"><i class="fa" style="background-image:url(${coinUrl(1)})"></i>${'<i class="ed"></i>'.repeat(5)}<i class="fb" style="background-image:url(${coinUrl(0)})"></i></div><s class="fsh"></s>`;o.append(el);if(!i)await sleep(600);   // koin diam dulu di bawah, baru dilempar
+  A(el,[{transform:pos(x0,y0,.75)},{transform:pos((x0+x1)/2,Math.min(y0,y1)-D*1.1,1.3),offset:.48},{transform:pos(x1,y1,1)}],2160,'cubic-bezier(.3,.6,.4,1)');   // naik lalu jatuh (makin dekat = makin besar)
+  await A(el.firstChild,[{transform:'rotateX(0deg)'},{transform:`rotateX(${end+14}deg)`,offset:.86},{transform:`rotateX(${end-7}deg)`,offset:.94},{transform:`rotateX(${end}deg)`}],2400,'cubic-bezier(.2,.7,.3,1)');   // berputar, mendarat sedikit memantul
+  if(!i&&n>1){await sleep(600);const[x2,y2]=slot(0);await A(el,[{transform:pos(x1,y1)},{transform:pos(x2,y2)}],450,'ease-in-out')}
+  h?bump('fh',++hN):bump('ft',++tN);await sleep(200)}
+ await sleep(1300);o.className='';o.innerHTML=''}
 /* --- Menu Pokémon ala PTCGL (pengganti zoom lama): kartu besar + tumpukan (Stage 2/1 → Basic, Energi, Tool; ketuk untuk melihat) + panel Ability,
    serangan (biaya, nama, damage), kelemahan/resistansi, mundur. Tombol aksi hanya untuk Pokémon-mu di giliranmu; selain itu panel info.
    Desktop: di tengah layar; HP: di atas posisi Pokémon (dijepit di layar) --- */
@@ -417,7 +462,7 @@ function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct
  ${setup?`<button class="b ghost" data-a="back">${ic('undo')} Kembalikan ke tangan</button>`:''}${my&&c.fossil?`<button class="b ghost" data-a="fout"${whyFossilOut('p',mon)?' disabled':''}>${ic('x')} Buang fosil ke Trash</button>`:''}
  <div class="amcue" aria-hidden="true">${ic('chevR')}</div>${q?`<div class="amf amq"><button class="b go" data-q="1">Pakai</button><button class="b ghost" data-q="">Lewati</button></div>`:`<div class="amf"><span>Kelemahan ${c.weak?costIcons(c.weak)+' ×2':'–'}</span><span>Resistansi ${c.res?costIcons(c.res)+' −30':'–'}</span>${rw===null||rw?`<span class="amri">Mundur ${rc?costIcons('C'.repeat(rc)):'0'}${rw?` · ${rw}`:''}</span>`:`<button class="amret" data-a="ret">Mundur ${rc?costIcons('C'.repeat(rc)):'0'}</button>`}</div>`}</div>${q?'</div>':''}
  ${mon.en.length?`<div class="amen">${mon.en.map(orb).join('')}</div>`:''}</div>${q?'':`<button class="amx" aria-label="Tutup">${ic('x')}</button>`}</div>`;   // kartu selalu Pokémon itu sendiri; Energi = bola 3D, Tool & Energi Spesial = pelat info (tidak bisa diklik)
- el.classList.remove('ins');el.classList.add('on');UI.am=q?2:1;UI.abq=q||null;document.body.classList.toggle('amq',!!q);hideHv();if(q)hud();   // amq: LOG/MENU tetap bisa dipakai di atas menu
+ el.classList.remove('ins');el.classList.add('on');UI.am=q?2:1;if(my&&isAct&&!q)lmhMenu();UI.abq=q||null;document.body.classList.toggle('amq',!!q);hideHv();if(q)hud();   // amq: LOG/MENU tetap bisa dipakai di atas menu
  w=el.firstChild;p=w.querySelector('.amp');const cs=getComputedStyle(document.documentElement),mid=parseFloat(cs.getPropertyValue('--mid'))||innerHeight/2,bot=innerHeight-8-(parseFloat(cs.paddingBottom)||0),eb=mon.en.length?12:0,
   mr=innerWidth-16-58,tp=Math.max(70+(parseFloat(cs.paddingTop)||0),LAYMODE?(o=>px2(o[0],.05,o[1]+.7*o[2])[1]+10)(Z.ben(0,-1)):0),ch=Math.max(150,LAYMODE?Math.min(innerHeight*.66,600,bot-tp-eb):Math.min(bot-mid-4-eb,(mr-8)*1.4)),cw=ch*5/7,pw=LAYMODE?Math.max(cw+14,Math.min(480,cw*1.6)):Math.min(Math.max(cw+14,cw*1.12),mr+6);   // separuh bawah (sisi kita): papan lawan tetap terlihat; mr = batas kanan sebelum tombol tutup
  w.style.setProperty('--amch',ch+'px');p.style.width=pw+'px';w.style.gap=Math.max(10,pw-6-cw+10)+'px';w.classList.toggle('tilt',!!q||!!w.querySelector('button.amr:not(:disabled)'));   // miring 3D hanya bila ada Ability/serangan yang menyala
@@ -450,7 +495,7 @@ function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct
   if(e.target.closest('.amx'))return closeAm();{const mi=e.target.closest('.ains.min');if(mi){mi.classList.remove('min');lay&&lay();return}}const tl=e.target.closest('.amtl');if(tl&&p&&p.classList.contains('cmp')){tl.classList.toggle('x');return}
   const b=e.target.closest('[data-a]');if(!b){if(!e.target.closest('.amp,.amc,.amhp,.amchips,.amen,.ains'))closeAm();return}if(b.disabled)return;const a=b.dataset.a;closeAm();
   if(a==='back')setupRemove('p',mon);else if(a==='fout')run(()=>actFossilOut('p',mon));else if(a==='ab')run(()=>actAbility('p',mon));else if(a==='ret')run(()=>actRetreat('p'));else run(()=>actAttack('p',+a))}}
-const closeAm=(v=false)=>{$('am').classList.remove('on','ins','look');UI.am=0;if(UI.amLook)amLook(0);document.body.classList.remove('amq');const q=UI.abq;UI.abq=null;if(q)q(v)};   // jalur tutup lain (closeAll) = Lewati, agar mesin tidak menunggu selamanya
+const closeAm=(v=false)=>{if(UI.am===1)$('lmh').className='';$('am').classList.remove('on','ins','look');UI.am=0;if(UI.amLook)amLook(0);document.body.classList.remove('amq');const q=UI.abq;UI.abq=null;if(q)q(v)};   // jalur tutup lain (closeAll) = Lewati, agar mesin tidak menunggu selamanya
 /* Lihat arena saat konfirmasi Ability (pola panel Trainer): menu disembunyikan, papan & tangan terlihat, ketuk Pokémon = zoom; Kembali ke kartu / Escape = menu lagi */
 const amLook=on=>{const pb=$('pback');UI.amLook=on?1:0;$('am').classList.toggle('look',!!on);pb.style.display=on?'block':'none';
  if(on){const r=$('am').querySelector('[data-look]').getBoundingClientRect();pb.style.right='auto';pb.style.left=Math.max(8,Math.min(innerWidth-8-pb.offsetWidth,r.right-pb.offsetWidth))+'px';pb.style.top=Math.max(8,Math.min(innerHeight-8-pb.offsetHeight,r.top+r.height/2-pb.offsetHeight/2))+'px';pb.focus({preventScroll:true})}   // Kembali ke kartu di tempat Lihat arena (tidak menimpa HUD/tombol kanan)
@@ -683,8 +728,8 @@ requestAnimationFrame(loop);
 function resetScene(){for(const g of M.values())scene.remove(g);for(const g of PX.values())scene.remove(g);for(const o of OV.values())scene.remove(o.g);for(const id of [...CF.keys()])cfDrop(id);M.clear();PX.clear();OV.clear();LI=new Map();DCS.forEach(m=>m.visible=false);DZ.visible=false;$('tl').className='';COIN.g.visible=COIN.sh.visible=DIE.m.visible=DIE.sh.visible=false;CS=DS=null}
 const botRecent=add=>{let a=[];try{a=JSON.parse(localStorage.getItem('ptcg.botRecent')||'[]')}catch(e){}if(!Array.isArray(a))a=[];   // nama deck Bot terakhir, terbaru di depan
  if(add){a=[add,...a.filter(x=>x!==add)].slice(0,3);try{localStorage.setItem('ptcg.botRecent',JSON.stringify(a))}catch(e){}}return a};
-async function startBattle(list,fmt,opt){if(lsGet('ptcg.fs','1')==='1')layarPenuh(true);layarNyala(true);ffOff();   // sebelum await: layar penuh hanya boleh dari ketukan
- UI.last={list,fmt,art:opt&&opt.art};closeAll();resetScene();UI.placing=null;UI.si=UI.si||0;
+async function startBattle(list,fmt,opt){if(lsGet('ptcg.fs','1')==='1')layarPenuh(true);layarNyala(true);   // sebelum await: layar penuh hanya boleh dari ketukan
+ UI.last={list,fmt,art:opt&&opt.art};closeAll();resetScene();UI.placing=null;
  ['menu','pre','db'].forEach(i=>$(i).classList.remove('on'));$('end').classList.remove('on');
  document.body.classList.add('bt');$('log-b').innerHTML='';
  UI.themeI=(UI.themeI+1+rnd(2))%THEMES.length;const tn=setTheme(UI.themeI);

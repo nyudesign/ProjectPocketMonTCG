@@ -136,12 +136,14 @@ async function atkIntro(o){const a=o.mon,c=a.card,g=M.get(a.id),b=$('atkb');b.in
  if(g){stageAtk(a,o.sd);gather(g,VC(c.type))}camFx(1.14,0);   // tanpa pelat aura di belakang kartu (user: tidak perlu)
  b.classList.remove('on');void b.offsetWidth;b.classList.add('on');/* pukulan mulai saat pita sedang keluar (85% animasinya), bukan sesudahnya */await sleep(1270);camFx();if(RMO)b.classList.remove('on');else b.onanimationend=()=>b.classList.remove('on');await sleep(60)}
 Object.assign(FX,{
- /* Pokémon Tool aktif (Helm Punk): setelah HP bek turun, kartu Tool keluar dari bawah Pokémon (terangkat, membesar, bercahaya) dengan label
-    "Pokémon Tool | nama", lalu duri melesat ke penyerang. Mesin menerapkan damage balik sesudah ini (FX.hit) */
- toolspot:async(tool,sd,att)=>{const g=M.get(tool.id),d=G[sd].active,ag=att&&M.get(att.id),t=showTag(`<b><em>Pokémon Tool</em>${cname(tool)}</b>`,d&&M.get(d.id),1);
-  try{if(g){const u=g.userData;Object.assign(u,{lift:1.2,pop:.9,glow:1});u.off.x=.95*g.scale.x;u.off.z=(sd==='p'?1:-1)*.12*g.scale.x;/* ke samping: HP & damage counter bek tetap terlihat */ring(g.position.x,g.position.z,0xfcd34d);burst(g.position.x,g.position.z,0xfff1a8,30,1.6)}
-   await sleep(700);if(g&&ag){await shot(above(g,.3),above(ag,.5),{tex:VX.star,col:0xfde68a,s:.75,dur:380,h:.9,trail:0xfcd34d});boom(above(ag,.5),0xfcd34d,.9)}await sleep(120)}
-  finally{if(g){const u=g.userData;u.lift=0;u.off.x=u.off.z=0}t.classList.remove('on','tool')}},
+ /* Pokémon Tool bereaksi, ala TCG Pocket: papan menggelap kecuali di sekitar Tool, garis cahaya memusat ke kartunya lalu berkilat putih, label nama
+    tampil; gelap hilang (±1,6 dtk), baru efeknya dijalankan mesin. att: Tool yang membalas dengan Token Kerusakan, duri melesat ke penyerang */
+ toolspot:async(tool,mon,att)=>{const g=M.get(tool.id),ag=att&&M.get(att.id),bw=ownerOf(mon)==='p',l=$('tfx'),t=showTag(`<b><em>Pokémon Tool</em>${cname(tool)}</b>`,M.get(mon.id),1);
+  try{if(g){const u=g.userData;Object.assign(u,{lift:1.2,pop:.9,glow:1});u.off.x=.95*g.scale.x;u.off.z=(bw?1:-1)*.12*g.scale.x;/* ke samping: HP & damage counter bek tetap terlihat */
+    const T=u.t||g.position,k=g.scale.x,[x,y]=px2(T.x+u.off.x,T.y+.6,T.z+u.off.z),r=Math.abs(px2(T.x+k*.5,T.y,T.z)[0]-px2(T.x-k*.5,T.y,T.z)[0]);
+    l.style.cssText=`--x:${x}px;--y:${y}px;--r:${r}px`;const hw=t.offsetWidth/2,at=y-r*.95;t.style.left=Math.min(innerWidth-6-hw,Math.max(6+hw,x))+'px';t.style.top=(at-t.offsetHeight<6?y+r*.95+t.offsetHeight:at)+'px';l.innerHTML='<i></i>'+Array.from({length:14},(_,i)=>`<s style="--a:${i*360/14+(i%3)*7}deg;--d:${(i%4)*60}ms"></s>`).join('');l.className='on'}
+   await sleep(RMO?700:1500);l.className='';await sleep(220);if(g&&ag){await shot(above(g,.3),above(ag,.5),{tex:VX.star,col:0xfde68a,s:.75,dur:380,h:.9,trail:0xfcd34d});boom(above(ag,.5),0xfcd34d,.9)}await sleep(120)}
+  finally{l.className='';if(g){const u=g.userData;u.lift=0;u.off.x=u.off.z=0}t.classList.remove('on','tool')}},
  strike:async o=>{const a=o.a,g=M.get(a.id);if(!g)return;const t=o.tgt&&M.get(o.tgt.id),
   c={a,g,t,gs:monMeshes(a),sd:o.sd,at:o.at,n:o.n,col:VC(a.card.type),big:Math.min(1.7,.85+Math.max(0,(o.n||0)*10)/160)};   // n = damage akhir/10 (Kepala untuk flip3)
  const k=o.fail?'fail':t?vfxOf(a.card,o.at):'buff';ATK.hc=VHC[k]||null;

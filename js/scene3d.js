@@ -278,8 +278,8 @@ const badgeT=k=>BDT[k]||(BDT[k]=ctex(320,100,x=>{const[n,c,t]=BADGE[k];x.shadowC
 function statusCure(k,P,g){if(RMO)return;const[n,c]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp cure';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
  e.innerHTML=`<i>${ic(n)}</i><b>PULIH</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700);if(g)cleanseFx(g,parseInt(c.slice(1),16))}
 const ROTC=['asleep','confused','paralyzed'];
-function statusPop(k,P){if(RMO)return;const[n,c,t]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
- e.innerHTML=`<i>${ic(n)}</i><b>${t}</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700)}
+function statusPop(k,P,i){if(RMO)return;const[n,c,t]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight+i*70}px;--c:${c}`;   // i: dua kondisi sekaligus bersusun, tidak bertumpuk
+ e.innerHTML=`<i>${ic(n)}</i><b>${t}</b>`;document.body.append(e);setTimeout(()=>e.remove(),2100)}
 function orbList(mon){if(mon.en.length<=4)return mon.en.map(e=>[orbKey(e),0]);const c=new Map();for(const e of mon.en){const k=orbKey(e);c.set(k,(c.get(k)||0)+1)}return[...c]}
 function ovBuild(o,mon){
  if(!o.pill){const c=document.createElement('canvas');c.width=HPW;c.height=HPH;o.cx=c.getContext('2d');o.tex=new THREE.CanvasTexture(c);o.tex.anisotropy=4;o.pill=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:o.tex,transparent:true,depthWrite:false}));o.pill.scale.set(HPW*HPK/1024,HPH*HPK/1024,1);o.pill.position.set(.5+(HPW/2-416)*HPK/1024,.7+(102+HPT-HPH/2)*HPK/1024,-.03);o.g.add(o.pill);o.sub=new THREE.Group();o.g.add(o.sub)}   // panel .015 di atas kartu: di kamera miring (desktop) tak bergeser dari HP cetak kartu
@@ -291,11 +291,12 @@ function ovBuild(o,mon){
  const now=performance.now(),cd=o.hold>now&&o.cdmg!=null&&o.cdmg<mon.dmg?o.cdmg:mon.dmg;if(cd!==mon.dmg)setTimeout(()=>{o.key='';sync()},o.hold-now+30);o.cdmg=cd;   // token damage baru muncul saat HP mulai turun
  const bd=[];if(mon.sp)bd.push(mon.sp);if(mon.poison)bd.push('poison');if(mon.burn)bd.push('burn');
  const bp=o.bpop||(o.bpop={}),cg=M.get(mon.id);
- for(const k of bd)if(o.bset&&!o.bset.includes(k)&&!RMO){bp[k]=now;const c=parseInt(BADGE[k][1].slice(1),16),q=cg?cg.position:o.g.position;ring(q.x,q.z,c);burst(q.x,q.z,c,40,1.8,.18);statusPop(k,q);if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, gelombang, kartu bergetar
+ const baru=o.bset?bd.filter(k=>!o.bset.includes(k)):[];if(baru.length)say(`${cname(mon.card)} ${baru.some(k=>ROTC.includes(k))?'sekarang':'terkena'} ${baru.map(k=>CONDN[k]).join(' dan ')}`,2600);
+ for(const k of baru)if(!RMO){bp[k]=now;const c=parseInt(BADGE[k][1].slice(1),16),q=cg?cg.position:o.g.position;ring(q.x,q.z,c);burst(q.x,q.z,c,40,1.8,.18);for(const d of[450,900])setTimeout(()=>burst(q.x,q.z,c,26,1.1,.2),d);statusPop(k,q,baru.indexOf(k));if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, gelombang, kartu bergetar
  if(o.bset)for(const k of o.bset)if(!bd.includes(k)&&!(ROTC.includes(k)&&bd.some(x=>ROTC.includes(x))))statusCure(k,cg?cg.position:o.g.position,cg);   // pulih (bukan diganti kondisi rotasi lain)
  o.bset=bd;
  bd.forEach((k,i)=>{const b=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:badgeT(k),transparent:true,depthWrite:false})),W=.6,H=.1875;b.scale.set(W,H,1);b.position.set(-.18,.42-i*.22,.035);o.sub.add(b);
-  if(bp[k]&&now-bp[k]<900){b.scale.set(.001,.001,1);FXL.push({o:new THREE.Object3D(),t0:bp[k]+500,dur:700,upd(p){if(p<0)return;const f=p<.55?1.35*Math.sin(p/.55*Math.PI/2):1.35-.35*(p-.55)/.45;b.scale.set(W*f,H*f,1)}})}});   // badge timbul sesudah label besar
+  if(bp[k]&&now-bp[k]<1500){b.scale.set(.001,.001,1);FXL.push({o:new THREE.Object3D(),t0:bp[k]+1250,dur:700,upd(p){if(p<0)return;const f=p<.55?1.35*Math.sin(p/.55*Math.PI/2):1.35-.35*(p-.55)/.45;b.scale.set(W*f,H*f,1)}})}});   // badge timbul sesudah label besar
  coinsFor(cd).forEach((v,i)=>{const c=new THREE.Mesh(CG,new THREE.MeshBasicMaterial({map:coinT(v),transparent:true,depthWrite:false})),[tx,ty]=tokXY(i,bd.length);c.scale.setScalar(COINR[v]);c.position.set(tx,ty,.03+i*.001);o.sub.add(c)});   // baris berisi 5, di bawah badge kondisi
  const OL=orbList(mon),st=Math.min(.25,.75/Math.max(1,OL.length-1));OL.forEach(([k,n],i)=>{const px=-.375+i*st,sg=orbMesh(k);   // >4 kelompok: rapatkan supaya tetap di lebar kartu
 sg.userData.slot=i;sg.position.set(px,-.55,0);o.sub.add(sg);
