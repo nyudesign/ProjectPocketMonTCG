@@ -456,13 +456,13 @@ async function setup(deckP,deckO,opt={}){
  return g.over}
 /* ---------- deck: validasi, rekomendasi, acak ---------- */
 function countDeck(l){return Object.values(l).reduce((a,b)=>a+b,0)}
+/* cek = syarat deck berurutan: [terpenuhi, teks]. Dua yang pertama selalu ada, sisanya hanya bila dilanggar */
 function legal(list,fmt){const issues=[],warn=[],n=countDeck(list),byName={};let basics=0,ace=0;
  for(const[k,q]of Object.entries(list)){const c=CARDS[k];if(!q)continue;byName[c.n]=(byName[c.n]||0)+q;if(c.k==='pokemon'&&c.stage===0)basics+=q;if(c.ace)ace+=q;if(!FORMATS[fmt].ok(c))issues.push(`${c.n} tidak sah di format ${FORMATS[fmt].n}`)}
- if(n!==60)issues.push(`Belum 60 kartu (${n}/60)`);
  for(const[nm,q]of Object.entries(byName)){const c=Object.values(CARDS).find(x=>x.n===nm);if(q>4&&c.k!=='energy')issues.push(`${nm}: maksimal 4 lembar (ada ${q})`)}
- if(ace>1)issues.push('ACE SPEC maksimal 1 per deck');if(!basics)issues.push('Butuh minimal 1 Pokémon Basic');
+ if(ace>1)issues.push('ACE SPEC maksimal 1 per deck');
  for(const[k,q]of Object.entries(list)){const c=CARDS[k];if(q&&c.k==='pokemon'&&c.stage>0&&!Object.keys(list).some(x=>list[x]&&CARDS[x].n===c.from))warn.push(`${c.n} butuh ${c.from} (tidak ada di deck)${c.ab&&c.ab.setup?', kecuali lewat Ability':''}`)}
- return{ok:!issues.length,issues,warn,n}}
+ const cek=[[n===60,`60 kartu (${n}/60)`],[basics>0,'Minimal 1 Pokémon Basic'],...issues.map(t=>[false,t])];return{ok:cek.every(([ok])=>ok),cek,warn,n}}
 function recommend(cur){
  const L={...cur};Object.keys(L).forEach(k=>{if(!L[k])delete L[k]});
  const add=(k,q)=>{const c=CARDS[k],have=Object.entries(L).filter(([x])=>CARDS[x].n===c.n).reduce((a,[,v])=>a+v,0),cap=c.k==='energy'?99:c.ace?(Object.keys(L).some(x=>CARDS[x].ace&&x!==k)?0:1):4;const m=Math.max(0,Math.min(q,cap-have,60-countDeck(L)));if(m)L[k]=(L[k]||0)+m};

@@ -465,11 +465,15 @@ const DIE=(()=>{const S=.95,r=.15,geo=new THREE.BoxGeometry(S,S,S,8,8,8),P=geo.a
  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);c.set(Math.max(-h,Math.min(h,v.x)),Math.max(-h,Math.min(h,v.y)),Math.max(-h,Math.min(h,v.z)));v.sub(c).normalize().multiplyScalar(r).add(c);P.setXYZ(i,v.x,v.y,v.z)}   // sudut membulat
  geo.computeVertexNormals();
  const PIP={1:[[.5,.5]],2:[[.27,.27],[.73,.73]],3:[[.25,.25],[.5,.5],[.75,.75]],4:[[.27,.27],[.73,.27],[.27,.73],[.73,.73]],5:[[.26,.26],[.74,.26],[.5,.5],[.26,.74],[.74,.74]],6:[[.28,.22],[.72,.22],[.28,.5],[.72,.5],[.28,.78],[.72,.78]]},
-  F=[0,1,2,3,4,5,6].map(n=>n&&new THREE.MeshPhongMaterial({color:0xc8c8c8,specular:0x555555,shininess:40,map:ctex(256,256,x=>{const g=x.createRadialGradient(110,100,20,128,128,190);g.addColorStop(0,'#fffdf6');g.addColorStop(1,'#ece5d3');x.fillStyle=g;x.fillRect(0,0,256,256);
+  F=[0,1,2,3,4,5,6].map(n=>n&&new THREE.MeshPhongMaterial({color:0xc8c8c8,specular:0x222222,shininess:40,map:ctex(256,256,x=>{const g=x.createRadialGradient(110,100,20,128,128,190);g.addColorStop(0,'#fffdf6');g.addColorStop(1,'#ece5d3');x.fillStyle=g;x.fillRect(0,0,256,256);
    PIP[n].forEach(([a,b])=>{const q=x.createRadialGradient(a*256+5,b*256+6,2,a*256,b*256,n===1?30:22);q.addColorStop(0,'#000');q.addColorStop(.75,n===1?'#7f1d1d':'#141821');q.addColorStop(1,'#6b7280');x.fillStyle=q;x.beginPath();x.arc(a*256,b*256,n===1?28:21,0,7);x.fill()})})})),   // titik cekung; angka 1 merah tua
   m=new THREE.Mesh(geo,[1,6,2,5,3,4].map(n=>F[n])),sh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:SHAD_M.map,transparent:true,depthWrite:false}));
  sh.rotation.x=-Math.PI/2;m.visible=sh.visible=false;scene.add(m,sh);return{m,sh,S,F}})();
-function simDie(v){const D=DIE,F=[],dt=1/120,h=D.S/2*.94,q=new THREE.Quaternion().setFromEuler(new THREE.Euler(rs(3),rs(3),rs(3))),w=new THREE.Vector3(rs(9),rs(5),rs(9)),p=new THREE.Vector3(rs(.5),1.1,3.2),vl=new THREE.Vector3(rs(.9),4.2,-4.2),
+/* dadu dalam pertandingan: dadu & fisika yang sama dengan penentuan jalan duluan, satu per lemparan; LAP = lapisan gelap di atas kartu tempat dadunya bergulir */
+const DADU=[DIE],dadu=i=>{if(!DADU[i]){const m=DIE.m.clone(),sh=DIE.sh.clone();sh.material=sh.material.clone();scene.add(m,sh);DADU[i]={...DIE,m,sh}}return DADU[i]},LAPY=.5,
+ LAP=(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshBasicMaterial({color:0x0a0b0f,transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=LAPY;m.renderOrder=90;m.visible=false;scene.add(m);return m})(),
+ daduTutup=()=>{for(const D of DADU)D.m.visible=D.sh.visible=false;LAP.visible=false;LAP.material.opacity=0};
+function simDie(v,D=DIE){const F=[],dt=1/120,h=D.S/2*.94,q=new THREE.Quaternion().setFromEuler(new THREE.Euler(rs(3),rs(3),rs(3))),w=new THREE.Vector3(rs(9),rs(5),rs(9)),p=new THREE.Vector3(rs(.5),1.1,3.2),vl=new THREE.Vector3(rs(.9),4.2,-4.2),
   C=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[-1,1].map(c=>new THREE.Vector3(a*h,b*h,c*h)))),tmp=new THREE.Vector3(),dq=new THREE.Quaternion();let b=0;
  for(let t=0;t<4;t+=dt){vl.y-=22*dt;p.addScaledVector(vl,dt);const wl=w.length();if(wl>1e-4){dq.setFromAxisAngle(tmp.copy(w).divideScalar(wl),wl*dt);q.premultiply(dq)}
   let lo=1e9;for(const c of C){const y=tmp.copy(c).applyQuaternion(q).y+p.y;if(y<lo)lo=y}
@@ -480,12 +484,13 @@ function simDie(v){const D=DIE,F=[],dt=1/120,h=D.S/2*.94,q=new THREE.Quaternion(
  for(let t=0;t<.45;t+=dt){const e=1-Math.pow(1-t/.45,3);q.copy(q0).slerp(qt,e);p.x+=vl.x*dt*(1-e);p.z+=vl.z*dt*(1-e);F.push([p.x,y0+(D.S/2-y0)*e,p.z,q.x,q.y,q.z,q.w])}
  const N=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],top=N.findIndex(n=>new THREE.Vector3(...n).applyQuaternion(qt).y>.9),rest=[1,2,3].filter(a=>a!==Math.min(v,7-v)).sort(()=>Math.random()-.5),vals=[];
  vals[top]=v;vals[top^1]=7-v;[0,1,2].filter(k=>k!==top>>1).forEach((k,j)=>{const a=rest[j],f=Math.random()<.5;vals[2*k]=f?a:7-a;vals[2*k+1]=f?7-a:a});   // sisi atas = hasil, sisi berlawanan berjumlah 7
- D.m.material=vals.map(n=>D.F[n]);return F}
+ D.m.material=vals.map(n=>DIE.F[n]);return F}
 let CS=null,DS=null;
 const XA=new THREE.Vector3(1,0,0),TA=new THREE.Vector3(),QB=new THREE.Quaternion();
 function poseShadow(sh,x,y,z,r){sh.position.set(x,.013,z);sh.scale.setScalar(r*(1+y*.35));sh.material.opacity=.62/(1+y*.9)}
 function coinPose(f){const C=COIN;C.g.position.set(f[0],f[1],f[2]);C.g.quaternion.setFromAxisAngle(XA,f[3]);if(f[4])C.g.quaternion.premultiply(QB.setFromAxisAngle(TA.set(Math.cos(f[5]),0,-Math.sin(f[5])),f[4]));poseShadow(C.sh,f[0],f[1],f[2],C.R*2.7)}
-function diePose(f){const D=DIE;D.m.position.set(f[0],f[1],f[2]);D.m.quaternion.set(f[3],f[4],f[5],f[6]);poseShadow(D.sh,f[0],f[1],f[2],D.S*2.3)}
+function diePose(f,D=DIE,o){const k=o?o.k:1,x=f[0]+(o?o.x:0),y=f[1]*k,z=f[2]+(o?o.z:0),l=o?LAPY:0;D.m.position.set(x,y+l,z);D.m.scale.setScalar(k);D.m.quaternion.set(f[3],f[4],f[5],f[6]);if(o&&o.m){const d=cam.getWorldDirection(TA);D.m.quaternion.premultiply(QB.setFromAxisAngle(XA,o.m*.8*Math.atan2(-d.z,-d.y)))}   // sudah rebah: sisi atas (hasilnya) ditengadahkan ke kamera
+ poseShadow(D.sh,x,y,z,D.S*2.3*k);D.sh.position.y+=l;D.sh.renderOrder=o?91:0}   // o: geser & skala untuk lemparan dalam pertandingan (di atas LAP)
 /* ---------- VFX kondisi khusus ---------- */
 const STX={};const stex=k=>STX[k]||(STX[k]=ctex(64,64,(x)=>{
  if(k==='bub'){const g=x.createRadialGradient(32,32,2,32,32,28);g.addColorStop(0,'#ffffffcc');g.addColorStop(.6,'#ffffff55');g.addColorStop(1,'#fff0');x.fillStyle=g;x.beginPath();x.arc(32,32,28,0,7);x.fill();x.lineWidth=3;x.strokeStyle='#fffa';x.beginPath();x.arc(32,32,22,0,7);x.stroke()}
