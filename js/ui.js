@@ -47,7 +47,7 @@ const snapHand=cards=>{for(const c of cards){const g=M.get(c.id),T=LI.get(c.id);
 const UI={limbo:null,want:null,panel:null,drag:null,dn:null,last:null,stage:null,themeI:Math.random()*3|0,hp:null};
 const say=(t,ms=2600,kind)=>{const m=$('msg');kind=kind||'info';if(t.startsWith('⛔')){kind='warn';t=t.replace(/^⛔\s*/,'')}   // awalan ⛔ = peringatan
  m.className=kind;m.innerHTML=`<i>${ic({warn:'warn',bot:'bot',good:'spark'}[kind]||'info')}</i><span>${iconize(t)}</span>`;void m.offsetWidth;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),ms)};
-const tanganTurun=()=>UI.stage||UI.attach&&!LAYMODE||UI.am&&!UI.amLook;   // langkah koin, pasang Energi dari efek (HP), menu Pokémon: kartu pegangan dan area sentuhnya turun keluar layar
+const tanganTurun=()=>UI.stage||UI.pan||UI.attach&&!LAYMODE||UI.am&&!UI.amLook;   // langkah koin, pasang Energi dari efek (HP), menu Pokémon: kartu pegangan dan area sentuhnya turun keluar layar
 const canAct=()=>G&&G.phase==='play'&&G.cur==='p'&&!G.busy&&!G.over&&!UI.want&&!UI.panel&&!UI.stage&&!UI.attach&&!UI.am&&!UI.tfx;   // tfx: pita giliran masih tampil, kartu awal giliran belum diambil
 const run=async fn=>{const r=await act(fn);if(typeof r==='string')say('⛔ '+r)};
 const imgOf=c=>IMG[c.img];
@@ -89,7 +89,7 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;
  if($('panel').classList.contains('look'))return $('pback').click();
  if($('panel').classList.contains('on')&&$('p-cancel').style.display!=='none')return $('p-cancel').click();
  if(UI.pkcb&&$('pk-x').style.display!=='none')$('pk-x').click()});
-function closeAll(){pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
+function closeAll(){pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;if(UI.pan)pan(false);UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
 FX.log=t=>{if(!/^(Kamu|Giliran \d)/.test(t))say(t,2400,/^Bot/.test(t)||G.cur==='o'?'bot':'info')};   // aksi Bot & hasil efek tampil sebagai pesan singkat
 FX.sync=()=>{sync();const d=UI.disc;if($('disc').classList.contains('on')&&G[d.sd].discard.length!==d.n)discIsi(d.sd,d.f)};
 /* --- Zoom --- */
@@ -247,9 +247,11 @@ function pickShow(t,cb,st){const mg=$('msg');if(!mg.classList.contains('warn'))m
 function pickHide(){const pb=$('pickbar');pb.classList.remove('on','near');pb.style.left=pb.style.top='';$('pk-ok').style.display='none';UI.pkcb=null}
 $('pk-x').onclick=()=>{const cb=UI.pkcb;pickHide();if(cb)cb()};
 /* --- Keputusan pemain (dipanggil mesin) --- */
-function wantStart(o,drag){return new Promise(res=>{UI.want={mons:o.mons,drag,sd:o.sd,ctx:o.ctx,cancel:o.cancel,res};
+/* kamera ke sisi Bot selama yang dipilih hanya Pokémon Bot (tarik Cadangan, sasaran kerusakan, buang Energi, dst), ala Cyrus & Water Shuriken di TCG Pocket. Kelas .pan (CSS): pil & tombol yang menempel ke posisi papan disembunyikan sampai kamera kembali */
+let panT=0;const pan=on=>{clearTimeout(panT);UI.pan=on;if(on)document.body.classList.add('pan');else panT=setTimeout(()=>document.body.classList.remove('pan'),450);if(!czk)camFx()},panTahan=ms=>{clearTimeout(panT);panT=setTimeout(pan,ms,false)};
+function wantStart(o,drag){return new Promise(res=>{const gs=!RMO&&o.mons.length>0&&o.mons.every(m=>ownerOf(m)==='o');if(gs||UI.pan)pan(gs);UI.want={mons:o.mons,drag,sd:o.sd,ctx:o.ctx,cancel:o.cancel,res};
  pickShow(`${o.title}. ${drag?'Seret ke Arena Bertarung yang menyala.':'Ketuk Pokémon yang menyala.'}`,o.cancel?()=>wantEnd(null):null);hud()})}
-function wantEnd(v){const w=UI.want;if(!w)return;UI.want=null;UI.drag=null;pickHide();hud();w.res(v)}
+function wantEnd(v){const w=UI.want;if(!w)return;UI.want=null;UI.drag=null;pickHide();if(UI.pan)v?panTahan(650):pan(false);hud();w.res(v)}   // terpilih: kamera menunggu Pokémonnya maju dulu
 const setupTxt=()=>G.p.active?'Cadangan boleh diisi. Tekan Siap bila selesai.':'Seret Pokémon Basic ke Arena Bertarung.';   // satu langkah, satu baris
 const UIDEC={
  mon:o=>wantStart(o,['promote','retreat','gust'].includes(o.ctx)),
@@ -307,7 +309,7 @@ Object.assign(FX,{
    FXL.push({o:c,t0,dur:D,upd(p){const u=p<.3?p/.3:p>.7?(1-p)/.3:1,e=u*u*(3-2*u),a=a0+sw*p*2.4;c.position.set(x+Math.cos(a)*r*e,.1+h*e,z+Math.sin(a)*r*e*.8);c.rotation.z=rz*e+sw*p*1.5;c.scale.setScalar(s0*(1+.06*e))}})}
   await sleep(D+40)},
  /* kena serangan ala Pocket: kilatan & semburan warna tipe, angka damage besar diam di tengah kartu 1 dtk, baru sesudahnya HP menghitung turun (o.hold) */
- hit:(id,d,type,ctr,tag)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:TEMPO.angka);sync();const g=M.get(id);if(!g)return;   // ctr: damage counter dari koin (efek mendaratnya di coinsUpd): getaran ringan, tanpa kilat layar
+ hit:(id,d,type,ctr,tag)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:TEMPO.angka);sync();const g=M.get(id);if(!g)return;if(UI.pan&&!UI.want)panTahan(1450);/* angka terkunci di posisi layar: kamera kembali sesudah angkanya hilang */   // ctr: damage counter dari koin (efek mendaratnya di coinsUpd): getaran ringan, tanpa kilat layar
   g.userData.sh=ctr?.6:1.2;g.userData.fl=ctr?.45:1;shake(ctr?.04:Math.min(.28,.05+d/500));const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position.clone(),col=!ctr&&(ATK.hc||type&&VC(type));   // posisi slot, bukan kartu yang masih menerjang: damage ke diri sendiri tampil di penyerang
   if(col){ring(p.x,p.z,col);burst(p.x,p.z,col,60,2.6);impact(p.clone().setY(p.y+.4),col,Math.min(1.5,.85+d/260)*g.scale.x);const f=$('flash');f.style.setProperty('--fc','#'+col.toString(16).padStart(6,'0'));f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
   const[cx,cy]=px2(p.x,p.y,p.z),w=Math.abs(px2(p.x+.5*g.scale.x,p.y,p.z)[0]-px2(p.x-.5*g.scale.x,p.y,p.z)[0]),e=document.createElement('div');e.className='dmg';e.innerHTML=(tag?`<small class="${tag}">${tag==='weak'?'Kelemahan':CONDN[tag]}</small>`:'')+d;

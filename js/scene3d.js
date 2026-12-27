@@ -153,7 +153,7 @@ function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  const hd=f*cdT/sE,upx=h/(2*hd);LAY.ohandZ=Math.min(ctT-hd+(land?0:8/upx)+LAY.ovis*oh-oh/2,-(bb+.18+oh/2));LAY.oe=Math.atan2(sE*cdT-.4,cE*cdT+ctT-LAY.ohandZ);   // oe: arah dari kartu pegangan Bot ke mata
  const bo=Z.ben(0,-1);document.documentElement.style.setProperty('--fan',Math.round(pxAt(0,LAY.ohandZ+.72*LAY.ohs,.4)[1])+'px');document.documentElement.style.setProperty('--cadb',Math.round(pxAt(0,bo[1]-.7*bo[2])[1]-10)+'px');   // HP: ruang kosong antara kipas Bot (--fan) dan Cadangan Bot (--cadb, termasuk angka HP): tempat petunjuk, pesan, Kembali ke kartu
  if(!cd){cd=cdT;ct=ctT}
- if(G&&G.p)sync()}
+ if(G&&G.p){if(UI.pan)camFx();sync()}}
 /* kartu pegangan ke-n: e = maju ke arah mata, up = naik di layar. Di HP kartunya tegak lurus pandangan, jadi tumpukannya digeser searah pandangan supaya tepi atasnya tetap rata */
 const tumpuk=(e,up)=>LAYMODE?{y:.95+e,z:LAY.handZ-up}:{y:.95+e*Math.sin(ELEV)+up*Math.cos(ELEV),z:LAY.handZ+e*Math.cos(ELEV)-up*Math.sin(ELEV)},
  handTop=(dz=0)=>px2(0,.95+.7*LAY.hs*Math.sin(LAY.tilt),LAY.handZ-dz-.7*LAY.hs*Math.cos(LAY.tilt))[1];   // y layar tepi atas kartu pegangan
@@ -163,8 +163,9 @@ const setCam=()=>{};
 let RMO=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function efekRingkas(on){RMO=on;for(const s of document.styleSheets){let R=[];try{R=s.cssRules}catch(e){}for(const r of R)if(r.media&&(r.rm||/prefers-reduced-motion/.test(r.media.mediaText))){r.rm=1;r.media.mediaText=on?'all':'not all'}}}
 try{const v=localStorage.getItem('ptcg.efek');if(v)efekRingkas(v==='1')}catch(e){}
-let czm=1,czmT=1,czo=0,czoT=0,CSH=0;
-const camFx=(k=1,z=ctT)=>{if(RMO)return;czmT=1/k;czoT=z-ctT},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
+let czm=1,czmT=1,czo=0,czoT=0,czk=0,CSH=0;
+/* camFx(k,z) = zoom sesaat; camFx() = kembali ke posisi diam: papan utuh, atau sisi Bot selama UI.pan (js/ui.js) */
+const camFx=(k,z=ctT)=>{if(RMO&&k)return;czk=k;czmT=1/(k||1);czoT=(k||!UI.pan?z:(Z.act(-1)[1]+Z.ben(0,-1)[1])/2)-ctT},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
 function camUpd(){cd+=(cdT-cd)*.1;ct+=(ctT-ct)*.1;czm+=(czmT-czm)*.08;czo+=(czoT-czo)*.08;const d=cd*czm,z=ct+czo;cam.position.set(0,Math.sin(ELEV)*d,Math.cos(ELEV)*d+z);cam.lookAt(0,0,z);
  if(CSH>.003){cam.position.x+=(Math.random()-.5)*CSH;cam.position.z+=(Math.random()-.5)*CSH;CSH*=.86}}
 addEventListener('resize',fit);

@@ -233,7 +233,8 @@ body.bt .hud{display:flex}
 #zoom.db.hold .znav,#zoom.db.hold #zdb,#zoom.db.hold .zbox .x,#zoom.db.hold .zs:not(.act) .zc{opacity:0;pointer-events:none;transition:opacity .5s}
 /* panel pilih kartu ala PTCG Live: deretan kartu, pita perintah, slot tujuan. z 39: di bawah zoom & dialog */
 #panel{z-index:39;padding:0;background:rgb(6 7 10/.86)}
-body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh){visibility:hidden}
+body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh),body.pan :is(.hud,#bbar,#lmh){visibility:hidden}
+body.pan{--ub:calc(env(safe-area-inset-top,0px) + 6px);--cadb:999px}   /* kamera di sisi Bot: petunjuk & pesan naik ke tepi atas, kipas Bot ada di bawahnya */
 .pk{width:100%;height:100%;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(12px + env(safe-area-inset-bottom,0px))}
 .pk-top{display:flex;align-items:center;gap:8px;padding:0 16px}#p-look{margin-left:auto}
 .pk-list{flex:1 1 0;min-height:0;position:relative;display:flex;align-items:center}
