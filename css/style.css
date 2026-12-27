@@ -382,7 +382,7 @@ body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh){visibility:hidden}
 #flp .fpill span{display:flex;align-items:center;gap:10px}#flp .fpill img{width:30px;height:30px;border-radius:50%;box-shadow:0 1px 3px rgb(0 0 0/.4)}
 #flp .fpill span b{font:700 26px/1 var(--fd);color:var(--tx);min-width:24px;text-align:center}
 #flp .fpill b.pu{animation:fpu .55s ease-out}@keyframes fpu{0%{transform:scale(1.6);color:var(--blued)}100%{transform:scale(1)}}
-#flp .fpill em{grid-column:1/-1;font:600 12px var(--fb);color:var(--tx2);font-style:normal}#flp .fpill em b{color:var(--tx);font:700 13px var(--fd)}
+#flp .fpill em{grid-column:1/-1;white-space:nowrap;font:600 12px var(--fb);color:var(--tx2);font-style:normal}#flp .fpill em b{color:var(--tx);font:700 13px var(--fd)}
 #flp .fc{position:absolute;left:0;top:0;transform-style:preserve-3d;will-change:transform}
 #flp .fcn{position:absolute;inset:0;transform-style:preserve-3d}
 #flp .fa,#flp .fb,#flp .ed{position:absolute;inset:0;border-radius:50%}
@@ -390,6 +390,7 @@ body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh){visibility:hidden}
 #flp .fa{transform:translateZ(calc(var(--t)/2))}#flp .fb{transform:rotateX(180deg) translateZ(calc(var(--t)/2))}
 #flp .ed{background:radial-gradient(circle,#6b4a10 60%,#b8860b 61%,#7a5510)}
 #flp .ed:nth-child(2){transform:translateZ(calc(var(--t)*-.4))}#flp .ed:nth-child(3){transform:translateZ(calc(var(--t)*-.2))}#flp .ed:nth-child(4){transform:translateZ(0)}#flp .ed:nth-child(5){transform:translateZ(calc(var(--t)*.2))}#flp .ed:nth-child(6){transform:translateZ(calc(var(--t)*.4))}
+#flp .dd{inset:14%}#flp .dd i{position:absolute;inset:0;border-radius:9%;background-size:cover;box-shadow:inset 0 0 14px rgb(96 72 34/.5)}
 #flp .fsh{position:absolute;left:12%;right:12%;bottom:-14%;height:16%;border-radius:50%;background:radial-gradient(rgb(0 0 0/.45),transparent 70%);transform:translateZ(-40px)}
 #res{position:fixed;left:50%;top:26%;z-index:33;display:none;transform:translate(-50%,-50%);padding:10px 28px 12px;background:var(--paper);color:var(--tx);font:italic 700 clamp(26px,6vw,46px)/1 var(--fd);letter-spacing:.04em;text-transform:uppercase;border-radius:var(--r);box-shadow:0 10px 30px rgb(0 0 0/.5);pointer-events:none}
 #res.on{display:block;animation:res 1.7s ease-out forwards}@keyframes res{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}14%{transform:translate(-50%,-50%) scale(1.12);opacity:1}24%,80%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{opacity:0}}

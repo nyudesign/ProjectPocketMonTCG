@@ -394,7 +394,7 @@ Object.assign(FX,{
   goPita(r==='p'?'MENANG!':r==='o'?'KALAH':'SERI',GOVS,`Giliran ke-${Math.max(G.p.tn,G.o.tn)}`,'Kartu Point tersisa',`Kamu ${G.p.prizes.length} · Bot ${G.o.prizes.length}`,r==='o'?'kalah':'');await sleep(RMO?900:2100);if(!masih())return;$('go').className='';showEnd(r)},700)},
  /* siapa jalan duluan: satu dialog (tebak sisi koin / ganjil-genap), lempar 3D, lalu pemenang memilih urutan */
  decideFirst:async()=>{
-  const coin=Math.random()<.5;let win;
+  const coin=Math.random()<.5;let win;G.dadu=!coin;   // semua lemparan sepanjang pertandingan memakai alat yang sama (permintaan user)
   const call=await dlg(coin?`<h2>${ic('coin')} Siapa jalan duluan?</h2><p>Lempar koin. Tebak sisinya; pemenangnya memilih jalan duluan atau kedua.</p>`:`<h2>${ic('dice')} Siapa jalan duluan?</h2><p>Lempar dadu. Tebak hasilnya ganjil atau genap; pemenangnya memilih jalan duluan atau kedua.</p>`,
    coin?[[`<img class="ic" src="${coinUrl(1)}" alt=""> Sisi depan`,1],[`<img class="ic" src="${coinUrl(0)}" alt=""> Sisi belakang`,0]]:[['Ganjil',1],['Genap',0]],'low');
   if(coin){const heads=Math.random()<.5;await tossCoin(heads);win=heads===!!call?'p':'o';say(`${heads?'Sisi depan':'Sisi belakang'}. ${win==='p'?'Kamu menang lemparan.':'Bot menang lemparan.'}`,2500)}
@@ -419,17 +419,21 @@ function showEnd(r){layarNyala(false);const b=$('end-b'),t=r==='p'?'Kamu menang'
 /* --- Lempar koin dalam permainan ala TCG Pocket: layar meredup, teks aturan di atas, pil jumlah Kepala/Ekor + jumlah lemparan.
    Koin pertama dilempar dari bawah ke tengah lalu pindah ke slotnya; koin berikutnya dilempar langsung di slotnya (3 per baris); hasil ditahan sebentar lalu tutup (tanpa layar biru muda: permintaan user) --- */
 const coinUrl=(()=>{const U={};return h=>U[h]||(U[h]=coinArt(h,256).toDataURL())})();
+/* dadu: genap = sisi depan, ganjil = sisi belakang (kebiasaan resmi turnamen). PUTAR = putaran kubus agar mata n menghadap layar */
+const PUTAR=[,[0,0],[0,-90],[90,0],[-90,0],[0,90],[0,180]],muka=(()=>{const U=[];return n=>U[n]||(U[n]=DIE.F[n].map.image.toDataURL())})();
 /* tempo sama dengan lemparan jalan duluan (tossCoin): mendarat ±2,4 dtk, hasil terakhir ditahan 1,5 dtk */
-async function pocketFlips(sd,rs,why,tx){closeAm();await sleep(350);const o=$('flp'),n=rs.length,W=innerWidth,H=innerHeight,D=Math.round(Math.min(W*.27,H*.2,190)),gp=Math.round(D*.18),A=(e,kf,ms,ez)=>e.animate(kf,{duration:ms,easing:ez||'ease-out',fill:'forwards'}).finished;
- o.innerHTML=`<div class="ftx"><small>${sd==='p'?'Koin kamu':'Koin Bot'} · ${why}</small>${cardTx(tx)}</div><div class="fpill"><span><img src="${coinUrl(1)}" alt="Sisi depan"><b class="fh">0</b></span><span><img src="${coinUrl(0)}" alt="Sisi belakang"><b class="ft">0</b></span><em>Lempar <b>${n}</b> kali</em></div>`;
+async function pocketFlips(sd,rs,why,tx){closeAm();await sleep(350);const dd=G.dadu,o=$('flp'),n=rs.length,W=innerWidth,H=innerHeight,D=Math.round(Math.min(W*.27,H*.2,190)),gp=Math.round(D*.18),A=(e,kf,ms,ez)=>e.animate(kf,{duration:ms,easing:ez||'ease-out',fill:'forwards'}).finished;
+ o.innerHTML=`<div class="ftx"><small>${dd?'Dadu':'Koin'} ${sd==='p'?'kamu':'Bot'} · ${why}</small>${cardTx(tx)}</div><div class="fpill"><span>${dd?'Genap':`<img src="${coinUrl(1)}" alt="Sisi depan">`}<b class="fh">0</b></span><span>${dd?'Ganjil':`<img src="${coinUrl(0)}" alt="Sisi belakang">`}<b class="ft">0</b></span><em>Lempar <b>${n}</b> kali${dd?'. Genap = sisi depan':''}</em></div>`;
  o.className='on '+sd;let hN=0,tN=0;
  const slot=i=>n===1?[W/2,H*.5]:[W/2+(i%3-1)*(D+gp),H*.42+((i/3)|0)*(D+gp)],pos=(x,y,k=1)=>`translate(${x-D/2}px,${y-D/2}px) scale(${k})`,
   bump=(c,v)=>{const b=o.querySelector('.'+c);b.textContent=v;b.classList.remove('pu');void b.offsetWidth;b.classList.add('pu')};
  for(let i=0;i<n;i++){const h=rs[i],el=document.createElement('div'),[x1,y1]=i?slot(i):[W/2,H*.5],[x0,y0]=i?[x1,y1+D*.7]:[W/2,H*.86],end=(4+i%2)*360+(h?0:180);
   el.className='fc';el.style.cssText=`width:${D}px;height:${D}px;--t:${Math.max(5,Math.round(D*.07))}px;transform:${pos(x0,y0,.75)}`;
-  el.innerHTML=`<div class="fcn"><i class="fa" style="background-image:url(${coinUrl(1)})"></i>${'<i class="ed"></i>'.repeat(5)}<i class="fb" style="background-image:url(${coinUrl(0)})"></i></div><s class="fsh"></s>`;o.append(el);if(!i)await sleep(600);   // koin diam dulu di bawah, baru dilempar
+  const mata=2*rnd(3)+(h?2:1),[px,py]=PUTAR[mata],pt=(p,q)=>`rotateX(-14deg) rotateY(16deg) rotateX(${p}deg) rotateY(${q}deg)`;   // sedikit miring supaya terlihat sebagai kubus
+  el.innerHTML=dd?`<div class="fcn dd">${PUTAR.map(([p,q],i)=>`<i style="background-image:url(${muka(i)});transform:rotateY(${-q}deg) rotateX(${-p}deg) translateZ(${D*.36}px)"></i>`).join('')}</div><s class="fsh"></s>`:`<div class="fcn"><i class="fa" style="background-image:url(${coinUrl(1)})"></i>${'<i class="ed"></i>'.repeat(5)}<i class="fb" style="background-image:url(${coinUrl(0)})"></i></div><s class="fsh"></s>`;o.append(el);if(!i)await sleep(600);   // koin diam dulu di bawah, baru dilempar
   A(el,[{transform:pos(x0,y0,.75)},{transform:pos((x0+x1)/2,Math.min(y0,y1)-D*1.1,1.3),offset:.48},{transform:pos(x1,y1,1)}],2160,'cubic-bezier(.3,.6,.4,1)');   // naik lalu jatuh (makin dekat = makin besar)
-  await A(el.firstChild,[{transform:'rotateX(0deg)'},{transform:`rotateX(${end+14}deg)`,offset:.86},{transform:`rotateX(${end-7}deg)`,offset:.94},{transform:`rotateX(${end}deg)`}],2400,'cubic-bezier(.2,.7,.3,1)');   // berputar, mendarat sedikit memantul
+  if(dd)el.firstChild.dataset.mata=mata;
+  await A(el.firstChild,dd?[{transform:pt(px-1080,py-720)},{transform:pt(px+12,py+8),offset:.86},{transform:pt(px-5,py-3),offset:.94},{transform:pt(px,py)}]:[{transform:'rotateX(0deg)'},{transform:`rotateX(${end+14}deg)`,offset:.86},{transform:`rotateX(${end-7}deg)`,offset:.94},{transform:`rotateX(${end}deg)`}],2400,'cubic-bezier(.2,.7,.3,1)');   // berputar, mendarat sedikit memantul
   if(!i&&n>1){await sleep(600);const[x2,y2]=slot(0);await A(el,[{transform:pos(x1,y1)},{transform:pos(x2,y2)}],450,'ease-in-out')}
   h?bump('fh',++hN):bump('ft',++tN);await sleep(200)}
  await sleep(1300);o.className='';o.innerHTML=''}

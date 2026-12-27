@@ -46,10 +46,10 @@ function gCond(c,sd,a,s={},at){const S=G[sd],E=G[opp(sd)],d=E.active;if(GQ[c])re
   c==='sameType'?inPlay(S).some(m=>inPlay(E).some(q=>q.card.type===m.card.type)):c==='healedNow'?a.healTn===S.tn:c==='handEq'?S.hand.length===s.k:
   c==='oppPrizeIn'?s.v.includes(E.prizes.length):c==='koLastO'?(S.koLastAtkC||[]).some(x=>ownerIs(x,s.o)):c==='selfEnNamed'?a.en.some(e=>cname(e)===s.name):
   c==='discAbGE'?S.discard.filter(x=>isMon(x)&&x.ab&&x.ab.n===s.ab).length>=s.k:c==='always'}
-async function flipsUntil(sd,why,tx){const rs=[];while(rs.length<40&&Math.random()<.5)rs.push(true);rs.push(false);await fx('flips',sd,rs,why,tx);log(`🪙 ${why}: ${rs.filter(Boolean).length} sisi depan sebelum sisi belakang`);return await reflip(sd,rs)?flipsUntil(sd,why,tx):rs.filter(Boolean).length}
+async function flipsUntil(sd,why,tx){const rs=[];while(rs.length<40&&Math.random()<.5)rs.push(true);rs.push(false);await fx('flips',sd,rs,why,tx);log(`${G.dadu?'🎲':'🪙'} ${why}: ${rs.filter(Boolean).length} sisi depan sebelum sisi belakang`);return await reflip(sd,rs)?flipsUntil(sd,why,tx):rs.filter(Boolean).length}
 /* Lencana Ulang: koin karena serangan Pokémon {Bening} pemakainya boleh dilempar ulang, sekali per giliran */
 async function reflip(sd,rs){const S=G&&G[sd],a=G&&G.gx&&G.atk&&G.atk.sd===sd&&G.atk.a,s=a&&rs.length&&!S.used.reflip&&isT(a,'C')&&tOps(a,'reflip')[0];
- if(!s||!(DEC[sd].bot?rs.filter(Boolean).length*2<rs.length:await ask(sd,'confirm',{title:`Lempar ulang koin? Hasil: ${rs.filter(Boolean).length} sisi depan`,tx:s.tl.tx,card:s.tl})))return false;S.used.reflip=1;log(`${cname(s.tl)}: koin dilempar ulang`);return true}
+ if(!s||!(DEC[sd].bot?rs.filter(Boolean).length*2<rs.length:await ask(sd,'confirm',{title:`Lempar ulang ${G.dadu?'dadu':'koin'}? Hasil: ${rs.filter(Boolean).length} sisi depan`,tx:s.tl.tx,card:s.tl})))return false;S.used.reflip=1;log(`${cname(s.tl)}: dilempar ulang`);return true}
 /* langkah sebelum kerusakan yang hasilnya pasti (tanpa koin, pilihan, atau perubahan papan): dipakai genPre dan kiraDmg. true = sudah dikerjakan */
 function praPasti(s,sd,a,at,X){const E=G[opp(sd)],d=E.active;switch(s.op){
   case'addPer':X.base+=s.per*gCount(s.of,sd,a,s);return true;

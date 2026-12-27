@@ -92,7 +92,7 @@ function icDraw(x,n,cx,cy,s,col){x.save();x.translate(cx-s/2,cy-s/2);x.scale(s/2
  for(const[,tag,at]of UIC[n].matchAll(/<(path|circle|rect)([^>]*)>/g)){const a=k=>+((at.match(new RegExp(' '+k+'="([^"]*)"'))||[])[1]||0);
   if(tag==='path')x.stroke(new Path2D(at.match(/ d="([^"]*)"/)[1]));else if(tag==='circle'){x.beginPath();x.arc(a('cx'),a('cy'),a('r'),0,7);x.stroke()}else{x.beginPath();x.roundRect(a('x'),a('y'),a('width'),a('height'),a('rx'));x.stroke()}}
  x.restore()}
-const EMO={'🪙':'coin','💥':'ko','🏆':'win','☠':'skull','🔥':'flame','✨':'spark','⚔':'swords','⚠':'alert','🏳':'flag','⛔':'warn','🤖':'bot','💤':'zzz','😵':'dizzy','⚡':'zap','🔧':'tool'},
+const EMO={'🪙':'coin','🎲':'dice','💥':'ko','🏆':'win','☠':'skull','🔥':'flame','✨':'spark','⚔':'swords','⚠':'alert','🏳':'flag','⛔':'warn','🤖':'bot','💤':'zzz','😵':'dizzy','⚡':'zap','🔧':'tool'},
  EMORE=new RegExp(`(${Object.keys(EMO).join('|')})\uFE0F?`,'gu');
 const iconize=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';').replace(EMORE,(_,e)=>ic(EMO[e]));
 document.querySelectorAll('[data-ic]').forEach(e=>{e.outerHTML=ic(e.dataset.ic)});

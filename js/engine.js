@@ -34,7 +34,7 @@ async function shuffleDeck(sd){shuf(G[sd].deck);await fx('shuffle',sd)}
 /* ambil kartu karena efek: kartu baru ditunjukkan dulu (fx 'drawn', untukmu menghadap layar) */
 async function drawShow(sd,n){const k=draw(sd,n);if(k){fx('sync');await fx('drawn',sd,G[sd].hand.slice(-k))}return k}
 /* semua lempar koin lewat fx('flips'): satu layar untuk 1 atau banyak koin (ala TCG Pocket); tx = teks aturan yang ditampilkan */
-async function flips(sd,n,why,tx){const rs=Array.from({length:n},()=>Math.random()<.5);await fx('flips',sd,rs,why,tx);log(`🪙 ${why}: ${rs.map(r=>r?'sisi depan':'sisi belakang').join(', ')}`);return await reflip(sd,rs)?flips(sd,n,why,tx):rs}
+async function flips(sd,n,why,tx){const rs=Array.from({length:n},()=>Math.random()<.5);await fx('flips',sd,rs,why,tx);log(`${G.dadu?'🎲':'🪙'} ${why}: ${rs.map(r=>r?'sisi depan':'sisi belakang').join(', ')}`);return await reflip(sd,rs)?flips(sd,n,why,tx):rs}
 const flip=async(sd,why,tx)=>(await flips(sd,1,why,tx))[0];
 async function enforceBench(sd){const S=G[sd];while(S.bench.length>bmax(sd)){const ex=S.bench.length-bmax(sd);
  const m=await ask(sd,'mon',{title:`Cadangan melebihi batas ${bmax(sd)}. Pilih Pokémon yang dibuang (${ex} lagi)`,mons:S.bench,ctx:'target',sd,pref:x=>-mval(x)});discardMon(sd,m);log(`${cname(m.card)} dibuang karena Cadangan melebihi batas`);fx('sync')}}
