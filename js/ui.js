@@ -211,9 +211,9 @@ const UIDEC={
   p.then(()=>res(v))}),
  prizes:o=>o.n>=o.prizes.length?Promise.resolve([...o.prizes]):   // sisa Kartu Point sama dgn jumlah yang diambil: langsung ambil semua, tanpa memilih
   new Promise(res=>{const n=o.prizes.length,k=o.n,back=BACKT.image.toDataURL?BACKT.image.toDataURL():'',b=$('dlg-b'),sel=[];
-  b.innerHTML=`<h2>${ic('gift')} Ambil Kartu Point</h2><p>Pilih <b>${k}</b> dari ${n} Kartu Point yang tertutup.</p><div class="pzg" style="grid-template-columns:repeat(${n>3?3:n},1fr)"></div>`;
+  b.innerHTML=`<h2>${ic('gift')} Ambil Kartu Point</h2><p>Pilih <b>${k}</b> dari ${n} Kartu Point.</p><div class="pzg" style="grid-template-columns:repeat(${n>3?3:n},1fr)"></div>`;
   const grid=b.querySelector('.pzg'),ok=document.createElement('button'),upd=()=>{ok.disabled=sel.length!==k;ok.textContent=sel.length===k?`Ambil ${k} kartu`:`Pilih ${k-sel.length} lagi`};ok.className='b go';
-  o.prizes.forEach((c,i)=>{const e=document.createElement('button');e.className='pz';e.setAttribute('aria-pressed','false');e.innerHTML=`<img src="${back}" alt=""><span>Kartu ${i+1}</span>`;e.onclick=()=>{const j=sel.indexOf(c);if(j>=0){sel.splice(j,1);e.classList.remove('sel')}else if(sel.length<k){sel.push(c);e.classList.add('sel')}else if(k===1){grid.querySelectorAll('.pz').forEach(q=>{q.classList.remove('sel');q.setAttribute('aria-pressed','false')});sel.length=0;sel.push(c);e.classList.add('sel')}e.setAttribute('aria-pressed',e.classList.contains('sel'));upd()};grid.append(e)});
+  o.prizes.forEach((c,i)=>{const e=document.createElement('button');e.className='pz';e.setAttribute('aria-pressed','false');e.innerHTML=`<img src="${c.up?imgOf(c):back}" alt=""><span>${c.up?cname(c):'Kartu '+(i+1)}</span>`;e.onclick=()=>{const j=sel.indexOf(c);if(j>=0){sel.splice(j,1);e.classList.remove('sel')}else if(sel.length<k){sel.push(c);e.classList.add('sel')}else if(k===1){grid.querySelectorAll('.pz').forEach(q=>{q.classList.remove('sel');q.setAttribute('aria-pressed','false')});sel.length=0;sel.push(c);e.classList.add('sel')}e.setAttribute('aria-pressed',e.classList.contains('sel'));upd()};grid.append(e)});
   ok.onclick=()=>{$('dlg').classList.remove('on');res([...sel])};b.append(ok);upd();$('dlg').setAttribute('aria-label','Ambil Kartu Point');$('dlg').classList.add('on');grid.querySelector('.pz').focus({preventScroll:true})}),
  /* persiapan: petunjuk menetap (bukan toast yang hilang) sampai Siap ditekan */
  place:async()=>{UI.placing=null;pickShow('Seret Pokémon Basic ke Arena Bertarung (wajib) dan Cadangan (boleh kosong), lalu tekan Siap.',null);await new Promise(r=>{UI.placing=r;hud()});pickHide();say('Menunggu Bot bersiap…',1400)},
@@ -377,7 +377,7 @@ function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct
   dm=a=>a.dmg?a.dmg+(a.plus?'+':a.times?'×':''):'',T=TYB[c.type]||TYB.C,sc=spChip(mon),
   ab=c.ab&&!c.ab.passive&&!c.ab.setup,abw=my&&ab?abWhy('p',mon):null,rw=my&&isAct?whyRetreat('p'):null,rc=rcost(mon),
   act=q||(my&&isAct&&atkList(mon).some((a,k)=>!whyAttack('p',k)))||(abw!==null&&!abw),   // ada Ability/serangan yang menyala: menu miring; selain itu tampilan lihat kartu (ala PTCG Live)
-  row=(a,k)=>{const w=my&&isAct?whyAttack('p',k):null,h=`<span class="amt"><span class="cost">${costIcons(a.cost)}</span><b>${a.n}</b><i>${dm(a)}</i></span>${a.src?`<p>Dari ${esc(a.src)} di Cadangan</p>`:''}${a.tx?`<p>${cardTx(a.tx)}</p>`:''}`;   // a.src: serangan Pokémon Cadangan (Mew ex)
+  row=(a,k)=>{const w=my&&isAct?whyAttack('p',k):null,h=`<span class="amt"><span class="cost">${costIcons(a.cost)}</span><b>${a.n}</b><i>${dm(a)}</i></span>${a.src?`<p>Dari ${esc(a.src)}</p>`:''}${a.tx?`<p>${cardTx(a.tx)}</p>`:''}`;   // a.src: serangan Pokémon Cadangan (Mew ex)
    return w===null?`<div class="amr info">${h}</div>`:`<button class="amr${w?' off':''}" data-a="${k}"${w?' disabled':''}>${h}${w?`<small>${w}</small>`:''}</button>`},
   info=(tag,cls,n,tx)=>`<div class="amr info amtl"><span class="amt"><em class="${cls}">${tag}</em><b>${n}</b>${tx?`<span class="amtg">${ic('plus')}${ic('minus')}</span>`:''}</span>${tx?`<p>${cardTx(tx)}</p>`:''}</div>`,   // amtl: pelat Tool/Energi Spesial, teks efek bisa diringkas (.cmp) bila ruang kurang
   sp=[...mon.en.filter(e=>e.k==='senergy').reduce((g,e)=>{const k=cname(e),o=g.get(k);o?o.n++:g.set(k,{e,n:1});return g},new Map()).values()],
@@ -388,7 +388,7 @@ function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct
  <canvas class="amhpc" width="${HPW}" height="${HPH}" role="img" aria-label="HP ${Math.max(0,hp(mon))} dari ${maxHp(mon)}"></canvas>${sc.length?`<div class="amchips">${sc.map(q=>`<span class="chip">${q}</span>`).join('')}</div>`:''}
  ${q?`<div class="ampw"><button class="b ghost amlook" data-look>${ic('eye')} Lihat arena</button>`:''}<div class="amp" style="--b1:${T[0]};--b2:${T[1]};--tt:${T[2]};--hk:${T[2]==='#fff'?18:0}%">
  ${c.ab?(abw===null?`<div class="amr ab info${q?' q':''}"><span class="amt"><em>Ability</em><b>${c.ab.n}</b></span><p>${cardTx(c.ab.tx)}</p></div>`:`<button class="amr ab${abw?' off':''}" data-a="ab"${abw?' disabled':''}><span class="amt"><em>Ability</em><b>${c.ab.n}</b></span><p>${cardTx(c.ab.tx)}</p>${abw?`<small>${abw}</small>`:''}</button>`):''}
- ${q?'':mon.tool?info('Tool','tg-tool',cname(mon.tool),mon.tool.tx):''}${q?'':sp.map(({e,n})=>info('Energi','tg-en',cname(e)+(n>1?' ×'+n:''),e.tx)).join('')}
+ ${q?'':toolsOf(mon).map(t=>info('Tool','tg-tool',cname(t),t.tx)).join('')}${q?'':sp.map(({e,n})=>info('Energi','tg-en',cname(e)+(n>1?' ×'+n:''),e.tx)).join('')}
  ${q?'':(isAct?atkList(mon):c.atk).map(row).join('')}
  ${setup?`<button class="b ghost" data-a="back">${ic('undo')} Kembalikan ke tangan</button>`:''}${my&&c.fossil?`<button class="b ghost" data-a="fout"${whyFossilOut('p',mon)?' disabled':''}>${ic('x')} Buang fosil ke Trash</button>`:''}
  <div class="amcue" aria-hidden="true">${ic('chevR')}</div>${q?`<div class="amf amq"><button class="b go" data-q="1">Pakai</button><button class="b ghost" data-q="">Lewati</button></div>`:`<div class="amf"><span>Kelemahan ${c.weak?costIcons(c.weak)+' ×2':'–'}</span><span>Resistansi ${c.res?costIcons(c.res)+' −30':'–'}</span>${rw===null||rw?`<span class="amri">Mundur ${rc?costIcons('C'.repeat(rc)):'0'}${rw?` · ${rw}`:''}</span>`:`<button class="amret" data-a="ret">Mundur ${rc?costIcons('C'.repeat(rc)):'0'}</button>`}</div>`}</div>${q?'</div>':''}
@@ -408,7 +408,7 @@ function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct
   ar=my&&isAct&&atkList(mon).length?whyAttack('p',0):'',cost=rc?costIcons('C'.repeat(rc)):'Gratis';   // ar: alasan Pokémon Arena sendiri belum bisa menyerang
  el.innerHTML=`<div class="amw ins"><div class="amc"><img class="sk" src="${imgOf(c)}" alt="${cname(c)}"></div>
  <div class="ains"><i class="insg" aria-hidden="true"></i><div class="insh"><b>${cname(c)}</b><span>${H}/${M}${costIcons(c.type||'C')}</span></div><div class="hpb"><i style="width:${pc}%;background:${pc>50?'#22c55e':pc>25?'#facc15':'#ef4444'}"></i></div>${sc.length?`<div class="amchips">${sc.map(q=>`<span class="chip">${q}</span>`).join('')}</div>`:''}
- <div class="insr"><span>Tool</span><b>${mon.tool?cname(mon.tool):'–'}</b></div>${mon.tool&&mon.tool.tx?`<p class="insx">${cardTx(mon.tool.tx)}</p>`:''}
+ <div class="insr"><span>Tool</span><b>${toolsOf(mon).map(cname).join(', ')||'–'}</b></div>${toolsOf(mon).filter(t=>t.tx).map(t=>`<p class="insx">${cardTx(t.tx)}</p>`).join('')}
  <div class="insr"><span>Energi</span><b class="insen">${mon.en.length?mon.en.map(orb).join(''):'–'}</b></div>${sp.map(({e,n})=>`<p class="insx"><b>${cname(e)}${n>1?' ×'+n:''}:</b> ${cardTx(e.tx||'')}</p>`).join('')}
  <div class="insr"><span>Mundur</span><b>${cost}</b>${rw!==null?`<button class="amret" data-a="ret"${rw?` disabled title="${rw}"`:''}>Mundur</button>`:''}</div>${rw?`<small class="amri">Mundur: ${rw}</small>`:''}
  <div class="insr"><span>Kelemahan</span><b>${c.weak?costIcons(c.weak)+' ×2':'–'}</b><span>Resistansi</span><b>${c.res?costIcons(c.res)+' −30':'–'}</b></div>
@@ -440,7 +440,7 @@ const hitCoin=e=>{if(!UI.stage||UI.stage.end)return -1;aim(e);const h=ray.inters
 const ownMons=()=>[...LI.values()].filter(it=>it.sd==='p'&&(it.zone==='act'||it.zone==='ben'));
 const overMon=(x,z,list)=>list.find(it=>Math.abs(x-it.x)<.5*it.s+.12&&Math.abs(z-it.z)<.7*it.s+.12);
 function showHv(c){$('hv-i').src=imgOf(c);$('hv').classList.add('on')}const hideHv=()=>$('hv').classList.remove('on');
-const canPrev=it=>it&&it.c&&!it.hide&&(it.up||it.sd==='p')&&!(G.hidden&&it.sd==='o')&&!['dk','pz','ohand'].includes(it.zone);
+const canPrev=it=>it&&it.c&&!it.hide&&(it.up||it.sd==='p')&&!(G.hidden&&it.sd==='o')&&!['dk','ohand'].includes(it.zone)&&!(it.zone==='pz'&&!it.up);
 function startDrag(it){
  if(it.zone==='hand'){const c=G.p.hand[it.idx];if(!c)return;if(!(UI.candy?UI.candy.cards.includes(c):G.phase==='setup'?UI.placing&&!UI.panel:canAct()))return;UI.drag={id:it.id,card:c,x:it.x,z:it.z,hi:null,txt:'',candy:!!UI.candy};hov=null}
  else if(it.zone==='pend'&&UI.attach){UI.drag={id:it.id,card:UI.attach.list[it.idx],pend:1,x:it.x,z:it.z,hi:null,txt:''}}
@@ -459,10 +459,10 @@ function moveDrag(e){
   if(G.phase==='setup'){const wantAct=!S.active,elig=(isBasic(c)||(c.ab&&c.ab.setup&&wantAct))&&(!UI.placeOnly||UI.placeOnly.has(c.id)),sl=wantAct?Z.act(1):slotBen;   // placeOnly: hanya Basic dari kartu ekstra
    d.hi={x:sl[0],z:sl[1],s:sl[2],ok:elig};d.act=elig&&(wantAct?actZone:benZone)?1:0;
    txt=!elig?(UI.placeOnly?'Hanya Pokémon Basic dari kartu ekstra yang boleh ditaruh':'Hanya Pokémon Basic yang bisa ditaruh'):d.act?(wantAct?'Lepas di Arena Bertarung (tertutup)':'Lepas di Cadangan (tertutup)'):(wantAct?'Seret ke Arena Bertarung yang menyala':'Seret ke Cadangan yang menyala')}
-  else if(c.k==='pokemon'&&c.stage>0||isEn(c)||c.k==='tool'){
+  else if(c.k==='pokemon'&&c.stage>0&&(ov||!canBench('p',c))||isEn(c)||c.k==='tool'){
    if(ov){const w=c.k==='pokemon'?whyEvolve('p',c,ov.mon):isEn(c)?whyEnergy('p'):whyTool('p',c,ov.mon);d.act=w?0:1;d.hi={x:ov.x,z:ov.z,s:ov.s,ok:!w};txt=w?'⛔ '+w:'Lepas: '+(c.k==='pokemon'?'evolusikan':isEn(c)?'pasang Energi ke':'pasang Tool ke')+' '+cname(ov.mon.card)}
    else txt=c.k==='pokemon'?`Seret ke ${c.from} untuk berevolusi`:'Seret ke Pokémon tujuan'}
-  else if(c.k==='pokemon'||c.fossil){const w=c.fossil?whyFossil('p',c):whyBasic('p');d.act=!w&&benZone?1:0;d.hi={x:slotBen[0],z:slotBen[1],s:slotBen[2],ok:!w};txt=w?'⛔ '+w:benZone?'Lepas di Cadangan':'Seret ke Cadangan yang menyala'}
+  else if(c.k==='pokemon'||c.fossil){const w=c.fossil?whyFossil('p',c):whyBasic('p',c);d.act=!w&&benZone?1:0;d.hi={x:slotBen[0],z:slotBen[1],s:slotBen[2],ok:!w};txt=w?'⛔ '+w:benZone?'Lepas di Cadangan':'Seret ke Cadangan yang menyala'}
   else{const w=whyTrainer('p',c),inZ=Math.abs(d.x)<2.3&&Math.abs(d.z)<.65;d.dz=1;d.act=!w&&inZ?1:0;d.dzc=w?0xff5a5a:inZ?0x4dff88:0xb6ffcc;txt=w?'⛔ '+w:inZ?'Lepas untuk memainkan kartu':'Seret ke kotak di tengah arena'}}
  if(txt!==d.txt){d.txt=txt;say(txt,6000)}}
 function drop(){
@@ -479,7 +479,7 @@ function drop(){
  if(d.candy){const k=UI.candy;if(d.ov&&k){UI.candy=null;pickHide();k.res({card:d.card,mon:d.ov.mon})}else say('Kartu kembali. Seret ke Pokémon Basic yang menyala.',2600);sync();return}
  const c=d.card;if(!d.act){say(d.txt&&d.txt.startsWith('⛔')?d.txt:'Kartu kembali ke tangan. Lepas di tempat yang menyala.',2600);sync();return}
  if(G.phase==='setup'){const r=setupPlace('p',c,!G.p.active?'active':'bench');if(r)say('⛔ '+r);return}
- if(c.k==='pokemon'&&c.stage>0)run(()=>actEvolve('p',c,d.ov.mon));
+ if(c.k==='pokemon'&&c.stage>0&&d.ov)run(()=>actEvolve('p',c,d.ov.mon));
  else if(c.k==='pokemon'||c.fossil)run(()=>c.fossil?actFossil('p',c):actBasic('p',c));
  else if(isEn(c))run(()=>actEnergy('p',c,d.ov.mon));
  else if(c.k==='tool')run(()=>actTool('p',c,d.ov.mon));

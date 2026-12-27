@@ -2,7 +2,7 @@
    Tiap serangan/Trainer hasil tools/gen-cards.py membawa daftar langkah `g` (dibaca dari teks resmi Indonesia).
    Serangan: langkah "pra" mengubah damage/sasaran sebelum kena (koin, kelipatan, pilih sasaran), langkah lain dijalankan sesudah damage.
    Efek "giliran berikutnya" disimpan di m.x dan hilang saat Pokémon pindah ke Cadangan atau berevolusi (aturan resmi). */
-const GPRE=new Set(['flipN','flipUntilN','mulHeads','setBase','failUnless','addLastHit','millCount','atkFirstOk','onlyFirst2','notFirst2','flipMul','flipAddPer','flipUntilMul','flipUntilAdd','flipAdd','flip2Add','flipFail','addPer','mul','addIf','snipe','gustFirst','discToolOpp','ignoreEff','ignoreRes','failIfNot','flipMulEn','optBoost','prizePlus','optDiscBoost','discEnAnyMul','discBenchEnAdd','discHandMul','ignoreWeak','discMul','selfCtrMul','costHand','costToolSelf','costStadium','optStadBoost','optHandBoost','optEnBoost','setIf','flipOppBenchTails','stripOppPre']);
+const GPRE=new Set(['flipN','flipUntilN','mulHeads','setBase','failUnless','addLastHit','millCount','atkFirstOk','onlyFirst2','notFirst2','flipMul','flipAddPer','flipUntilMul','flipUntilAdd','flipAdd','flip2Add','flipFail','addPer','mul','addIf','snipe','gustFirst','discToolOpp','ignoreEff','ignoreRes','failIfNot','flipMulEn','optBoost','prizePlus','optDiscBoost','discEnAnyMul','discBenchEnAdd','discHandMul','ignoreWeak','discMul','selfCtrMul','costHand','costToolSelf','costStadium','optStadBoost','optHandBoost','optEnBoost','setIf','flipOppBenchTails','stripOppPre','revealMul','attachPre','optPrizeUp','snipeFlip','altCost','needUsed']);
 const mx=m=>m.x||(m.x={});
 /* lempar koin umum: X.fl = hasil lemparan; cabang ifFlip & jumlah "tiap lemparan sisi depan" membacanya */
 const heads=X=>(X.fl||[]).filter(Boolean).length,flipOk=(X,s)=>{const n=(X.fl||[]).length,h=heads(X);return s.c==='h'||s.c==='all'?n>0&&h===n:s.c==='t'||s.c==='allT'?h===0:s.c==='any'?h>0:s.c==='ge'?h>=s.k:s.c==='eq'?h===s.k:false};
@@ -11,24 +11,29 @@ const ctrs=m=>m?m.dmg/10:0;
 const typeN=(m,t)=>provides(m).filter(x=>x===t||x==='*'||x.split('|').includes(t)).length,nmHas=(c,w)=>[].concat(w).some(x=>cname(c).includes(x));
 /* hitungan & syarat tambahan (batch G): satu baris per frasa kartu; cnt_of/cond_of di tools/gen-cards.py memetakan teksnya ke sini */
 const GC={selfBen:x=>x.a.en.filter(e=>e.k==='energy').length,allEn:x=>[...inPlay(x.S),...inPlay(x.E)].reduce((n,m)=>n+m.en.length,0),myNameIn:x=>inPlay(x.S).filter(m=>x.s.names.includes(m.card.n)).length,
- allTools:x=>[...inPlay(x.S),...inPlay(x.E)].filter(m=>m.tool).length,allNameHas:x=>[...inPlay(x.S),...inPlay(x.E)].filter(m=>nmHas(m.card,x.s.w)).length,myNameHasDmg:x=>inPlay(x.S).filter(m=>m.dmg>0&&nmHas(m.card,x.s.w)).length,
+ allTools:x=>[...inPlay(x.S),...inPlay(x.E)].flatMap(toolsOf).length,allNameHas:x=>[...inPlay(x.S),...inPlay(x.E)].filter(m=>nmHas(m.card,x.s.w)).length,myNameHasDmg:x=>inPlay(x.S).filter(m=>m.dmg>0&&nmHas(m.card,x.s.w)).length,
  benchCtr:x=>x.S.bench.filter(gm(x.sd,x.s.p)).reduce((n,m)=>n+ctrs(m),0),oppDisc:x=>x.E.discard.filter(gp(x.sd,x.s.p)).length,oppSenAll:x=>inPlay(x.E).reduce((n,m)=>n+m.en.filter(e=>e.k==='senergy').length,0),
  myDiscAtk:x=>x.S.discard.filter(c=>isMon(c)&&c.atk.some(t=>t.n===x.s.name)).length,myEnTypes:x=>new Set(inPlay(x.S).flatMap(m=>m.en.filter(e=>e.k==='energy').map(e=>e.t))).size,
  myEnAllTO:x=>inPlay(x.S).filter(m=>ownerIs(m.card,x.s.o)).reduce((n,m)=>n+m.en.filter(e=>e.t===x.s.t).length,0),benchDmgMons:x=>x.S.bench.filter(m=>m.dmg>0).length,benchEnT:x=>x.S.bench.filter(m=>hasType(m,x.s.t)).length,
- benchHasN:x=>x.S.bench.filter(gm(x.sd,x.s.p)).length,myHandP:x=>x.S.hand.filter(gp(x.sd,x.s.p)).length,oppHandP:x=>x.E.hand.filter(gp(x.sd,x.s.p)).length,myEvo:x=>inPlay(x.S).filter(m=>m.card.stage>0).length,oppTookLast:x=>x.E.tookNow||0,myDiscNamed:x=>x.S.discard.filter(c=>cname(c)===x.s.name).length};
+ benchHasN:x=>x.S.bench.filter(gm(x.sd,x.s.p)).length,myHandP:x=>x.S.hand.filter(gp(x.sd,x.s.p)).length,oppHandP:x=>x.E.hand.filter(gp(x.sd,x.s.p)).length,myEvo:x=>inPlay(x.S).filter(m=>m.card.stage>0).length,oppTookLast:x=>x.E.tookNow||0,myDiscNamed:x=>x.S.discard.filter(c=>cname(c)===x.s.name).length,
+ myMons:x=>inPlay(x.S).filter(gm(x.sd,x.s.p)).length,selfTyp:x=>typeN(x.a,x.s.t),benchMaxHp:x=>x.S.bench.filter(m=>maxHp(m)===x.s.hp).length};
 const GQ={benchNamedDmg:x=>x.S.bench.some(m=>m.card.n===x.s.name&&m.dmg>0),oppTera:x=>x.d&&x.d.card.tera,oppRet0:x=>x.d&&rcost(x.d)===0,oppRetGE:x=>x.d&&rcost(x.d)>=x.s.k,benchEnNamed:x=>x.S.bench.some(m=>m.en.some(e=>cname(e)===x.s.name)),
  selfCtrGE:x=>ctrs(x.a)>=x.s.k,selfHasAny:x=>conds(x.a).some(c=>x.s.cs.includes(c)),selfEnTGE:x=>typeN(x.a,x.s.t)>=x.s.k,oppRes:x=>x.d&&x.d.card.res===x.s.t,benchNamedAll:x=>x.s.names.every(n=>x.S.bench.some(m=>m.card.n===n)),
  discNamed:x=>x.S.discard.some(c=>cname(c)===x.s.name),myEnTGE:x=>inPlay(x.S).reduce((n,m)=>n+typeN(m,x.s.t),0)>=x.s.k,myDiscGE:x=>x.S.discard.filter(gp(x.sd,x.s.p)).length>=x.s.k,benchHas:x=>x.S.bench.some(gm(x.sd,x.s.p)),
  myStadium:x=>G.stadium&&G.stadium.owner===x.sd,enMore:x=>x.d&&x.a.en.length>x.d.en.length,handSame:x=>x.S.hand.length===x.E.hand.length,oppBenchGE:x=>x.E.bench.length>=x.s.k,myBenchGE:x=>x.S.bench.length>=x.s.k,
  supNamed:x=>x.S.supPlayed&&cname(x.S.supPlayed)===x.s.name,supHas:x=>x.S.supPlayed&&cname(x.S.supPlayed).includes(x.s.w),evoFromNow:x=>x.a.evo===x.S.tn&&x.a.under.some(c=>c.n===x.s.name),
- usedLast:x=>x.a.atkBy&&x.a.atkBy[x.S.tn-1]===x.s.name,deckLE:x=>x.S.deck.length<=x.s.k,selfHpLE:x=>hp(x.a)<=x.s.k,myPrizeEq:x=>x.S.prizes.length===x.s.k,oppSen:x=>x.d&&x.d.en.some(e=>e.k==='senergy'),oppCtrEq:x=>x.d&&ctrs(x.d)===x.s.k};
+ usedLast:x=>x.a.atkBy&&x.a.atkBy[x.S.tn-1]===x.s.name,deckLE:x=>x.S.deck.length<=x.s.k,selfHpLE:x=>hp(x.a)<=x.s.k,myPrizeEq:x=>x.S.prizes.length===x.s.k,oppSen:x=>x.d&&x.d.en.some(e=>e.k==='senergy'),oppCtrEq:x=>x.d&&ctrs(x.d)===x.s.k,
+ supTag:x=>x.S.supPlayed&&x.S.supPlayed.tag===x.s.tag,oppHasP:x=>inPlay(x.E).some(gm(x.sd,x.s.p)),myNamed:x=>inPlay(x.S).some(m=>x.s.names.includes(m.card.n)),myNamedAll:x=>x.s.names.every(n=>inPlay(x.S).some(m=>m.card.n===n)),
+ myMega:x=>inPlay(x.S).some(m=>m.card.mega&&(!x.s.t||isT(m,x.s.t))),myTera:x=>inPlay(x.S).some(m=>m.card.tera),selfCond:x=>conds(x.a).length>0,selfSen:x=>x.a.en.some(e=>e.k==='senergy'),selfEnGE:x=>x.a.en.length>=x.s.k,
+ oppAb:x=>x.d&&x.d.card.ab&&!abOff(x.d),oppHandEq:x=>x.E.hand.length===x.s.k,handEmpty:x=>!x.S.hand.length,selfToolNamed:x=>toolsOf(x.a).some(t=>cname(t)===x.s.name),tnGE:x=>x.S.tn>=x.s.k,deckGE:x=>x.S.deck.length>=x.s.k,discHas:x=>x.S.discard.some(gp(x.sd,x.s.p)),benchRoom:x=>x.S.bench.length<bmax(x.sd),oppHasEvo:x=>inPlay(x.E).some(m=>m.under.some(isMon)&&!effBlocked(m)),oppActEn:x=>x.d&&x.d.en.length>0,oppHandGE:x=>x.E.hand.length>=x.s.k,
+ lastAtkTag:x=>(x.S.atks||[]).some(q=>q.tn===x.S.tn-1&&q.tag===x.s.tag&&q.id!==x.a.id)};
 function gCount(of,sd,a,s){const S=G[sd],E=G[opp(sd)],d=E.active;if(GC[of])return GC[of]({S,E,a,s,sd,d});
  return of==='selfEn'?a.en.length:of==='oppEn'?(d?d.en.length:0):of==='selfCtr'?ctrs(a):of==='oppCtr'?ctrs(d):of==='myBench'?S.bench.length:of==='oppBench'?E.bench.length:of==='allBench'?S.bench.length+E.bench.length:
-  of==='myInPlay'?inPlay(S).length:of==='myEnAll'?inPlay(S).reduce((n,m)=>n+m.en.length,0):of==='myTools'?inPlay(S).filter(m=>m.tool).length:of==='myHand'?S.hand.length:of==='oppHand'?E.hand.length:
+  of==='myInPlay'?inPlay(S).length:of==='myEnAll'?inPlay(S).reduce((n,m)=>n+m.en.length,0):of==='myTools'?inPlay(S).flatMap(toolsOf).length:of==='myHand'?S.hand.length:of==='oppHand'?E.hand.length:
   of==='oppTaken'?G.prizeN-E.prizes.length:of==='selfEnT'?a.en.filter(e=>e.t===s.t||e.k==='senergy').length:of==='oppEnAll'?inPlay(E).reduce((n,m)=>n+m.en.length,0):of==='myTaken'?G.prizeN-S.prizes.length:
   of==='oppConds'?(d?conds(d).length:0):of==='oppRetreat'?(d?rcost(d):0):of==='bothActEn'?a.en.length+(d?d.en.length:0):of==='myDiscEn'?S.discard.filter(isEn).length:
   of==='oppAllCtr'?inPlay(E).reduce((n,m)=>n+ctrs(m),0):of==='myEnAllT'?inPlay(S).reduce((n,m)=>n+m.en.filter(e=>e.t===s.t).length,0):of==='oppEnAllT'?inPlay(E).reduce((n,m)=>n+m.en.filter(e=>e.t===s.t).length,0):
-  of==='myTypeMons'?inPlay(S).filter(m=>m.card.type===s.t).length:of==='myStage'?inPlay(S).filter(m=>m.card.stage===s.k).length:of==='myDmgMons'?inPlay(S).filter(m=>m.dmg>0).length:of==='selfSen'?a.en.filter(e=>e.k==='senergy').length:
+  of==='myTypeMons'?inPlay(S).filter(m=>isT(m,s.t)).length:of==='myStage'?inPlay(S).filter(m=>m.card.stage===s.k).length:of==='myDmgMons'?inPlay(S).filter(m=>m.dmg>0).length:of==='selfSen'?a.en.filter(e=>e.k==='senergy').length:
   of==='myDisc'?S.discard.filter(gp(sd,s.p)).length:of==='atkNamed'?inPlay(S).filter(m=>m.card.atk.some(t=>t.n===s.name)).length:of==='benchNamed'?S.bench.filter(m=>m.card.n===s.name).length:
   of==='oppExMons'?inPlay(E).filter(m=>rule(m.card)).length:of==='myOwner'?inPlay(S).filter(m=>ownerIs(m.card,s.o)).length:0}
 function gCond(c,sd,a,s={},at){const S=G[sd],E=G[opp(sd)],d=E.active;if(GQ[c])return!!GQ[c]({S,E,a,s,sd,d,at});
@@ -41,7 +46,10 @@ function gCond(c,sd,a,s={},at){const S=G[sd],E=G[opp(sd)],d=E.active;if(GQ[c])re
   c==='sameType'?inPlay(S).some(m=>inPlay(E).some(q=>q.card.type===m.card.type)):c==='healedNow'?a.healTn===S.tn:c==='handEq'?S.hand.length===s.k:
   c==='oppPrizeIn'?s.v.includes(E.prizes.length):c==='koLastO'?(S.koLastAtkC||[]).some(x=>ownerIs(x,s.o)):c==='selfEnNamed'?a.en.some(e=>cname(e)===s.name):
   c==='discAbGE'?S.discard.filter(x=>isMon(x)&&x.ab&&x.ab.n===s.ab).length>=s.k:c==='always'}
-async function flipsUntil(sd,why,tx){const rs=[];while(rs.length<40&&Math.random()<.5)rs.push(true);rs.push(false);await fx('flips',sd,rs,why,tx);log(`🪙 ${why}: ${rs.filter(Boolean).length} sisi depan sebelum sisi belakang`);return rs.filter(Boolean).length}
+async function flipsUntil(sd,why,tx){const rs=[];while(rs.length<40&&Math.random()<.5)rs.push(true);rs.push(false);await fx('flips',sd,rs,why,tx);log(`🪙 ${why}: ${rs.filter(Boolean).length} sisi depan sebelum sisi belakang`);return await reflip(sd,rs)?flipsUntil(sd,why,tx):rs.filter(Boolean).length}
+/* Lencana Ulang: koin karena serangan Pokémon {Bening} pemakainya boleh dilempar ulang, sekali per giliran */
+async function reflip(sd,rs){const S=G&&G[sd],a=G&&G.gx&&G.atk&&G.atk.sd===sd&&G.atk.a,s=a&&rs.length&&!S.used.reflip&&isT(a,'C')&&tOps(a,'reflip')[0];
+ if(!s||!(DEC[sd].bot?rs.filter(Boolean).length*2<rs.length:await ask(sd,'confirm',{title:`Lempar ulang koin? Hasil: ${rs.filter(Boolean).length} sisi depan`,tx:s.tl.tx,card:s.tl})))return false;S.used.reflip=1;log(`${cname(s.tl)}: koin dilempar ulang`);return true}
 /* pra: X={base,tgt,fail,ign} */
 async function genPre(sd,a,at,X){const o=opp(sd),E=G[o],list=X.post=[...at.g];   // X.post: langkah sesudah damage (cabang koin yang lolos ikut disisipkan)
  for(let i=0;i<list.length;i++){const s=list[i];if(s.op==='ifFlip'){if(flipOk(X,s))list.splice(i+1,0,...s.then);continue}if(!GPRE.has(s.op))continue;
@@ -64,7 +72,7 @@ async function genPre(sd,a,at,X){const o=opp(sd),E=G[o],list=X.post=[...at.g];  
    case'ignoreWeak':X.ign.weak=1;break;
    case'costHand':{const S=G[sd],pool=S.hand.filter(gp(sd,s.p));if(pool.length<s.n){X.fail=1;return}   // "buang N ... dari tangan; jika tidak dapat, serangan gagal"
     const r=pool.length>s.n?await ask(sd,'cards',{title:`Buang ${s.n} kartu dari tangan untuk menyerang`,cards:pool,min:s.n,max:s.n,card:a.card,cost:true,pref:()=>1}):pool;r.slice(0,s.n).forEach(c=>{S.hand.splice(S.hand.indexOf(c),1);S.discard.push(c)});fx('sync');log(`${who(sd)} membuang ${s.n} kartu dari tangan`);break}
-   case'costToolSelf':if(!a.tool){X.fail=1;return}G[sd].discard.push(a.tool);log(`${cname(a.tool)} dibuang dari ${cname(a.card)}`);a.tool=null;fx('sync');break;
+   case'costToolSelf':{if(!a.tool){X.fail=1;return}const tl=await pickTool(sd,a,a.card);dropTool(sd,a,tl);log(`${cname(tl)} dibuang dari ${cname(a.card)}`);fx('sync');break}
    case'costStadium':if(!G.stadium){X.fail=1;return}await dropStadium();break;
    case'optStadBoost':if(G.stadium&&(DEC[sd].bot?G.stadium.owner!==sd:await ask(sd,'confirm',{title:`Buang Stadium untuk +${s.add} kerusakan?`,tx:at.tx,card:a.card}))){await dropStadium();X.base+=s.add}break;
    case'optHandBoost':{const S=G[sd],d=E.active;if(S.hand.length&&(DEC[sd].bot?!!(d&&hp(d)>X.base&&hp(d)<=X.base+s.add):await ask(sd,'confirm',{title:`Buang semua Kartu Pegangan untuk +${s.add} kerusakan?`,tx:at.tx,card:a.card}))){S.discard.push(...S.hand.splice(0));fx('sync');X.base+=s.add;log(`${who(sd)} membuang semua Kartu Pegangan`)}break}
@@ -83,7 +91,7 @@ async function genPre(sd,a,at,X){const o=opp(sd),E=G[o],list=X.post=[...at.g];  
     if(s.snipe){const ms=inPlay(E);X.tgt=ms.length&&X.base?await ask(sd,'mon',{title:`Pilih Pokémon lawan yang terkena ${X.base} kerusakan`,mons:ms,ctx:'target',sd:o,pref:x=>hp(x)<=X.base?1000+(x.card.prize||1)*10:-hp(x)}):null}break}
    case'selfCtrMul':{const d=E.active,safe=Math.max(0,Math.floor((hp(a)-10)/10)),k=DEC[sd].bot?Math.min(s.max,safe,d?Math.ceil(hp(d)/s.per):s.max):await ask(sd,'choice',{title:`Taruh berapa Token Kerusakan pada ${cname(a.card)}?`,tx:at.tx,opts:Array.from({length:s.max+1},(_,i)=>`${i} Token`),pref:()=>0});
     if(k){a.dmg+=10*k;fx('hit',a.id,10*k,null,1);log(`${cname(a.card)} menerima ${k} Token Kerusakan`)}X.base=s.per*k;break}
-   case'discToolOpp':if(E.active&&E.active.tool&&!effBlocked(E.active)){X.did=1;E.discard.push(E.active.tool);log(`${cname(E.active.tool)} dibuang dari ${cname(E.active.card)}`);E.active.tool=null;fx('sync')}break;
+   case'discToolOpp':if(E.active&&E.active.tool&&!effBlocked(E.active)){X.did=1;const tl=await pickTool(sd,E.active,a.card);dropTool(o,E.active,tl);log(`${cname(tl)} dibuang dari ${cname(E.active.card)}`);fx('sync')}break;
    case'gustFirst':{const ms=effBlocked(E.active)?[]:E.bench.filter(t=>!effBlocked(t));if(ms.length){const t=await ask(sd,'mon',{title:'Tarik 1 Pokémon Cadangan lawan',mons:ms,ctx:'gust',sd:o,pref:x=>(100-hp(x)/10)+(x.card.prize||1)*20});swapActive(o,t);log(`${cname(t.card)} ditarik ke Arena Bertarung lawan`)}X.tgt=E.active;break}
    case'snipe':{const ms=(s.bench?E.bench:inPlay(E)).filter(t=>(!s.ex||rule(t.card))&&(!s.sen||t.en.some(e=>e.k==='senergy'))),dm=t=>s.perTgt?s.perTgt*ctrs(t):s.of?s.per*gCount(s.of,sd,a,s):s.per?s.per*a.en.length:s.n;   // perTgt: per Token Kerusakan sasaran; of: hitungan gCount
     X.tgt=ms.length?await ask(sd,'mon',{title:s.perTgt?`Pilih Pokémon lawan: ${s.perTgt} kerusakan per Token Kerusakannya`:`Pilih Pokémon lawan yang terkena ${dm()} kerusakan`,mons:ms,ctx:'target',sd:o,pref:x=>hp(x)<=dm(x)?1000+(x.card.prize||1)*10:dm(x)-hp(x)}):null;X.base=X.tgt?dm(X.tgt):0;break}
@@ -109,32 +117,80 @@ async function genPre(sd,a,at,X){const o=opp(sd),E=G[o],list=X.post=[...at.g];  
    case'discHandMul':{const S=G[sd],pool=S.hand.filter(c=>c.k==='supporter'&&cname(c).includes(s.nameHas)),d=E.active;
     const r=DEC[sd].bot?pool.slice(0,d?Math.ceil(hp(d)/s.per):pool.length):pool.length?await ask(sd,'cards',{title:`Buang Supporter ${s.nameHas} sesukanya: ${s.per} kerusakan per lembar`,cards:pool,max:pool.length,card:a.card,okTx:'Buang',pref:()=>1}):[];
     r.forEach(c=>{S.hand.splice(S.hand.indexOf(c),1);S.discard.push(c)});fx('sync');X.base=s.per*r.length;if(r.length)log(`${who(sd)} membuang ${r.length} Supporter`);break}
-   case'millCount':{let c=0;for(const T of s.both?[G[sd],E]:[G[sd]]){const k=Math.min(s.n,T.deck.length),cs=T.deck.splice(T.deck.length-k,k);T.discard.push(...cs);c+=cs.filter(gp(sd,s.p)).length;log(`${T===E?who(o):who(sd)} membuang ${k} kartu teratas Deck`)}
+   case'altCost':case'needUsed':break;   // dibaca whyAttack
+   case'attachPre':await genStep(sd,a,at,X,{op:'attachSelfAny',src:'hand',n:99,t:s.t,basic:1});break;   // "Sebelum memberikan kerusakan, ... kenakan Energi"
+   case'revealMul':{const S=G[sd],k=Math.min(s.n,S.deck.length),cs=s.from==='bottom'?S.deck.splice(0,k):S.deck.splice(S.deck.length-k,k),f=gp(sd,s.p),hit=cs.filter(f);if(cs.length)await fx('reveal',sd,[...cs].reverse(),a.card);   // balikkan N kartu Deck: kerusakan per kartu yang cocok
+    for(const x of cs)(s[f(x)?'hit':'rest']==='discard'?S.discard:S.deck).push(x);fx('sync');await shuffleDeck(sd);X.base=s.per*hit.length;log(`${who(sd)} membalikkan ${k} kartu Deck: ${hit.length} cocok`);break}
+   case'optPrizeUp':{const pool=G[sd].prizes.filter(c=>!c.up);if(!pool.length||!await ask(sd,'confirm',{title:`Buka 1 Kartu Point untuk +${s.add} kerusakan?`,tx:at.tx,card:a.card}))break;const c=pool[rnd(pool.length)];c.up=1;X.base+=s.add;log(`${who(sd)} membuka 1 Kartu Point: ${cname(c)}`);await fx('reveal',sd,[c],a.card);fx('sync');break}
+   case'snipeFlip':{const ms=inPlay(E),n=gCount(s.of,sd,a,s);X.tgt=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon lawan yang diserang',mons:ms,ctx:'target',sd:o,pref:x=>hp(x)<=s.per*n/2?1000+(x.card.prize||1)*10:-hp(x)}):ms[0];X.fl=n?await flips(sd,n,at.n,at.tx):[];X.base=s.per*heads(X);break}
+   case'millCount':{let c=0;for(const T of s.both?[G[sd],E]:[G[sd]]){const k=Math.min(s.n,T.deck.length),cs=millDeck(T.sd,k);c+=cs.filter(gp(sd,s.p)).length;log(`${T===E?who(o):who(sd)} membuang ${k} kartu teratas Deck`)}
     fx('sync');if(s.mode==='mul')X.base=s.per*c;else X.base+=s.per*c;break}}}
  X.base=Math.max(0,X.base)}
 function ownerOf(m){return inPlay(G.p).includes(m)?'p':'o'}
-/* efek ke Pokémon lawan dicegah bila Pokémon itu terlindung "kerusakan dan efek" pada giliran ini */
-const effBlocked=m=>!!(m&&ownerOf(m)!==G.cur&&(m.x&&m.x.shield&&m.x.shield.all&&G[G.cur].tn===m.x.shield.tn&&(!m.x.shield.exOnly||rule((G[G.cur].active||{card:{}}).card))||noEffFrom(m)));   // efek serangan lawan diblokir
+/* efek ke Pokémon lawan dicegah: serangan (terlindung "kerusakan dan efek" / Ability kebal), Item & Supporter (Cetitan ex, Rhyperior), Ability (Mega Clefable ex) */
+const atkBlk=m=>!!(m.x&&m.x.shield&&m.x.shield.all&&G[G.cur].tn===m.x.shield.tn&&(!m.x.shield.exOnly||rule((G[G.cur].active||{card:{}}).card))||noEffFrom(m)),
+ srcBlk=(c,m)=>!!m&&(c.k==='item'||c.k==='supporter'?(pab(m,'pNoTrEff')||{ks:[]}).ks.includes(c.k)||c.k==='supporter'&&!!pab(G[ownerOf(m)].active,'pNoSupTeam'):isMon(c)&&!!pab(m,'pNoAbEff')),
+ effBlocked=m=>!!(m&&ownerOf(m)!==G.cur&&(G.atk||G.gx||!(G.abMon||G.limbo)?atkBlk(m):srcBlk(G.abMon?G.abMon.card:G.limbo,m)));   // sumber efek: serangan, lalu Ability (G.abMon), lalu Trainer yang sedang dimainkan (G.limbo)
+/* Pokémon Cadangan lawan yang bisa ditarik kartu/Ability c; Pokémon Bertarung lawan yang kebal juga tidak bisa ditukar */
+const gustT=(sd,c,s={})=>{const E=G[opp(sd)],bl=m=>c.k?srcBlk(c,m):effBlocked(m);return E.active&&bl(E.active)?[]:E.bench.filter(t=>!bl(t)&&(!s.p||gm(sd,s.p)(t))&&(!s.hpLE||hp(t)<=s.hpLE))};
+const noHand=sd=>{const y=inPlay(G[opp(sd)]).some(x=>pab(x,'pNoHand'));if(y)log(`Kartu ${who(sd)} di Arena tidak bisa kembali ke tangan (Ability lawan)`);return y};   // Milotic
+/* buang N kartu teratas Deck; Ferrothorn yang terbuang di giliran lawan membalas 8 kartu Deck lawan */
+function millDeck(sd,k){const S=G[sd],cs=S.deck.splice(Math.max(0,S.deck.length-k));S.discard.push(...cs);if(G.cur&&G.cur!==sd)for(const c of cs)if(c.ab&&(c.ab.g||[]).some(s=>s.op==='pMillBack')){log(`${c.ab.n}: ${who(opp(sd))} membuang 8 kartu teratas Deck`);millDeck(opp(sd),8)}return cs}
+/* Energi e di Pokémon m bisa menjadi tipe t */
+const enT=(e,t,m)=>e.k==='energy'?e.t===t:(e.g?senProv(e,m):[m.card.stage===0?'*':'C']).some(x=>x===t||x==='*'||x.split('|').includes(t));
+/* Energi e baru dipasang dari tangan ke m: Energi Spesial, Magearna sendiri, Gengar ex lawan */
+async function handAtt(sd,m,e){if(e&&e.g)await onAttachFx(sd,e,m);if(!inPlay(G[sd]).includes(m))return;const h=pab(G[sd].active,'pAttHeal');if(h)heal(sd,m,h.n);
+ if(!pab(m,'pNoAbEff'))for(const x of inPlay(G[opp(sd)])){const q=pab(x,'pAttCtr');if(q){m.dmg+=10*q.n;fx('hit',m.id,10*q.n,null,1);log(`${x.card.ab.n}: ${cname(m.card)} menerima ${q.n} Token Kerusakan`)}}}
+/* Pokémon sd pindah dari/ke Arena Bertarung di gilirannya: Ability lawan (Magcargo, Mismagius ex, Dugtrio); KO diproses resolveKO di akhir aksi */
+function swapFx(sd,out,m){for(const x of inPlay(G[opp(sd)])){const q=pab(x,'pSwapSt'),r=pab(x,'pSwapCtr');
+ if(q&&(q.pos!=='act'||G[opp(sd)].active===x)&&!pab(m,'pNoAbEff')&&!condBlocked(m,q.s)){if(q.s==='burn')m.burn=1;else setSp(m,sd,q.s);log(`${x.card.ab.n}: ${cname(m.card)} menjadi ${CONDN[q.s]}`)}
+ if(r&&!pab(out,'pNoAbEff')&&!stOp('stBenchSafe')){out.dmg+=10*r.n;fx('hit',out.id,10*r.n,null,1);log(`${x.card.ab.n}: ${cname(out.card)} menerima ${r.n} Token Kerusakan`)}}}
+/* tukar kartu Pokémon di Arena dengan kartu lain; Energi, Tool, Token Kerusakan, kondisi, dan efek tetap (Palafin, Topeng Oni, Ditto) */
+function swapCard(m,c,to){to.push(m.card);log(`${cname(m.card)} ditukar dengan ${cname(c)}`);m.card=c;m.used={};fx('sync')}
+/* ---------- KO karena serangan: Ability & Tool yang bereaksi ---------- */
+/* potongan & tambahan Kartu Point (dihitung saat semua Pokémon masih di Arena); hit: KO karena serangan lawan, A: Pokémon penyerang */
+function koCount(k,hit,A){const{sd,m,act}=k,o=opp(sd),r={cut:0,plus:0,flip:null};
+ if(act){const t=inPlay(G[o]).find(x=>pab(x,'pPrizeFlip'));if(t)r.flip=t.card.ab}   // Togekiss
+ if(!hit)return r;r.cut=prizeCut(m,sd);if(!A)return r;const q=pab(m,'pPrizeDown'),t=inPlay(G[sd]).map(x=>pab(x,'pTeamPrizeDown')).find(Boolean),u=pab(A,'pPrizeUp'),z=G[o].prizeTurn;
+ if(q&&(!q.byEx||rule(A.card)))r.cut+=q.n;if(t&&isT(m,t.t)&&rule(A.card))r.cut+=t.n;
+ if(u&&m.card.stage===0)r.plus+=u.n;if(z&&z.tn===G[o].tn&&act&&ownerIs(A.card,z.o))r.plus+=z.n;return r}
+/* sebelum Pokémon yang KO dibuang: Energi yang diselamatkan */
+async function koPre(k){const{sd,m,act}=k,S=G[sd],kf=pab(m,'koFx');if(kf&&(!kf.act||act))k.kf={...kf,ab:m.card.ab};
+ const hk=isT(m,'W')&&inPlay(S).some(x=>pab(x,'pKoEnHand'))&&m.en.filter(e=>e.k==='energy'&&e.t==='W');if(hk&&hk.length&&!noHand(sd)){hk.forEach(e=>{rm(m.en,e);S.hand.push(e)});log(`${hk.length} Energi ${cname(m.card)} kembali ke tangan`)}   // Huntail
+ for(const q of[...tOps(m,'koEn').filter(q=>rcost(m)===q.ret),...(k.kf&&k.kf.en?[k.kf.en]:[])]){const ts=S.bench.filter(b=>hp(b)>0&&b!==m),es=m.en.filter(e=>e.k==='energy'&&(!q.t||e.t===q.t));if(!act||!ts.length||!es.length)continue;
+  const r=await ask(sd,'cards',{title:`${cname(m.card)} KO: pilih s/d ${q.n} Energi untuk dipindah ke Cadangan`,cards:es,max:q.n,card:m.card,okTx:'Pindahkan',pref:()=>1});if(!r.length)continue;r.forEach(e=>rm(m.en,e));   // Baton Berat, Miraidon
+  if(q.one){const t=ts.length>1?await ask(sd,'mon',{title:'Pilih Pokémon Cadangan penerima Energi',mons:ts,ctx:'target',sd}):ts[0];t.en.push(...r)}else await ask(sd,'attachEnergies',{energies:r,targets:ts,card:m.card,apply:(e,t)=>{t.en.push(e);fx('energy',t,e);fx('sync')}});log(`${r.length} Energi ${cname(m.card)} dipindah ke Cadangan`)}
+ if(pab(m,'pKoHand')&&!noHand(sd)){k.hand=1;log(`${m.card.ab.n}: ${cname(m.card)} kembali ke tangan`)}}
+/* sesudah dibuang: membalas penyerang A, cari kartu, buang kartu Deck lawan */
+async function koAfter({sd,kf},A){if(!kf)return;const o=opp(sd),kena=A&&inPlay(G[o]).includes(A)&&!pab(A,'pNoAbEff');log(`Ability ${kf.ab.n} ${who(sd)} aktif`);
+ if(kf.ctr&&kena){A.dmg+=10*kf.ctr;fx('hit',A.id,10*kf.ctr,null,1);log(`${cname(A.card)} menerima ${kf.ctr} Token Kerusakan`)}
+ if(kf.flipKO&&await flip(sd,kf.ab.n,kf.ab.tx)&&kena){A.dmg=Math.max(A.dmg,maxHp(A));fx('hit',A.id,0,null,1);log(`${cname(A.card)} KO karena Ability ${kf.ab.n}`)}
+ if(kf.search)await genSearch(sd,G[sd].discard[0]||null,{n:1,what:'any'});if(kf.mill){millDeck(o,kf.mill);fx('sync')}}
+/* Pemeriksaan Pokémon: Token Kerusakan dari Ability (Froslass, Tyranitar Tim Roket) */
+function checkCtr(){for(const sd of['p','o'])for(const x of inPlay(G[sd])){const q=pab(x,'pChkCtr');if(!q||q.pos==='act'&&G[sd].active!==x)continue;
+ for(const t of q.opp?inPlay(G[opp(sd)]):[...inPlay(G.p),...inPlay(G.o)]){const lw=ownerOf(t)!==sd;if(q.basic&&t.card.stage!==0||q.ab&&(!t.card.ab||abOff(t))||t.card.n===q.not||lw&&(pab(t,'pNoAbEff')||stOp('stBenchSafe')&&G[opp(sd)].active!==t))continue;t.dmg+=10*q.n;fx('hit',t.id,10*q.n,null,1);log(`${x.card.ab.n}: ${cname(t.card)} menerima ${q.n} Token Kerusakan`)}}}
+/* Koffing Tim Roket: terkena kerusakan, panggil Pokémon bernama itu dari Deck */
+async function hitCall(def,sd,q){const S=G[sd],n=Math.min(q.n,bmax(sd)-S.bench.length);if(n<=0)return;const r=await pickDeck(sd,def.card,{title:`Pilih s/d ${n} Pokémon ${q.nameHas} untuk Cadangan`,pred:x=>isBasic(x)&&cname(x).includes(q.nameHas),max:n,pref:()=>1});r.forEach(x=>toBench(sd,x));log(`${who(sd)} menaruh ${r.length} Pokémon ke Cadangan`);await shuffleDeck(sd)}
 async function chooseEn(sd,mon,n,title,card){if(!mon.en.length)return[];if(mon.en.length<=n)return[...mon.en];
  return await ask(sd,'cards',{title,cards:mon.en,min:n,max:n,card,pref:e=>e.k==='senergy'?0:1,cost:true})||mon.en.slice(0,n)}
 async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tgt===E.active?X.tgt:E.active;
  switch(s.op){
   case'self':{const n=s.per?s.n*gCount(s.per,sd,a,s):s.n;if(!n)break;await fx('settle');a.dmg+=n;fx('hit',a.id,n);log(`${cname(a.card)} juga menerima ${n} kerusakan`);break}
-  case'enSelf':{let es=a.en.filter(e=>(!s.t||e.t===s.t)&&(!s.basic||e.k==='energy')&&(!s.name||cname(e)===s.name));if(!es.length||(s.to==='bench'||s.to==='benchAny')&&!S.bench.length||!s.all&&s.name&&es.length<s.n)break;   // Energi Pokémon ini: buang / ke tangan / ke Deck / ke Cadangan
+  case'enSelf':{let es=a.en.filter(e=>(!s.t||e.t===s.t)&&(!s.basic||e.k==='energy')&&(!s.name||cname(e)===s.name));if(!es.length||(s.to==='bench'||s.to==='benchAny')&&!S.bench.length||!s.all&&s.name&&es.length<s.n||s.to==='hand'&&noHand(sd))break;   // Energi Pokémon ini: buang / ke tangan / ke Deck / ke Cadangan
    if(!s.all)es=await chooseEn(sd,{en:es},s.n,`Pilih ${s.n} Energi ${cname(a.card)}`,a.card);
    if(s.to==='benchAny'){es.forEach(e=>a.en.splice(a.en.indexOf(e),1));await ask(sd,'attachEnergies',{energies:es,targets:S.bench,card:a.card,apply:(e,t)=>{t.en.push(e);fx('sync');fx('energy',t,e)}});for(const e of es)if(!S.bench.some(b=>b.en.includes(e)))S.bench[0].en.push(e)}
    else{const t=s.to==='bench'?await ask(sd,'mon',{title:'Pilih Pokémon Cadangan penerima Energi',mons:S.bench,ctx:'target',sd,pref:x=>x.card.hp-x.en.length*30}):null;es.forEach(e=>{a.en.splice(a.en.indexOf(e),1);(t?t.en:s.to==='hand'?S.hand:s.to==='deck'?S.deck:S.discard).push(e)});if(s.to==='deck')await shuffleDeck(sd)}
    X.did=1;fx('sync');log(`${es.length} Energi ${cname(a.card)} ${s.to==='hand'?'kembali ke tangan':s.to==='discard'?'dibuang ke Trash':s.to==='deck'?'dikocok ke Deck':'dipindah ke Cadangan'}`);break}
   case'discEnOppF':if(d&&!effBlocked(d)&&(!s.ex||rule(d.card))){const pool=d.en.filter(e=>!s.t||e.t===s.t);if(!pool.length)break;const es=await chooseEn(sd,{en:pool},s.n,`Pilih ${s.n} Energi ${cname(d.card)} untuk dibuang`,a.card);es.forEach(e=>{d.en.splice(d.en.indexOf(e),1);E.discard.push(e)});log(`${who(sd)} membuang ${es.length} Energi dari ${cname(d.card)}`);fx('sync')}break;
-  case'oppEnHandIf':if(d&&d.en.length&&!effBlocked(d)&&d.card.stage===s.stage&&await ask(sd,'confirm',{title:'Kembalikan Energi lawan ke tangannya?',tx:at.tx,card:a.card})){const es=await chooseEn(sd,d,s.n,`Pilih ${s.n} Energi ${cname(d.card)}`,a.card);es.forEach(e=>{d.en.splice(d.en.indexOf(e),1);E.hand.push(e)});fx('sync');log(`${es.length} Energi ${cname(d.card)} kembali ke tangan ${who(o)}`)}break;
+  case'oppEnHandIf':if(d&&d.en.length&&!effBlocked(d)&&d.card.stage===s.stage&&!noHand(o)&&await ask(sd,'confirm',{title:'Kembalikan Energi lawan ke tangannya?',tx:at.tx,card:a.card})){const es=await chooseEn(sd,d,s.n,`Pilih ${s.n} Energi ${cname(d.card)}`,a.card);es.forEach(e=>{d.en.splice(d.en.indexOf(e),1);E.hand.push(e)});fx('sync');log(`${es.length} Energi ${cname(d.card)} kembali ke tangan ${who(o)}`)}break;
   case'switchSelfT':{const ms=S.bench.filter(m=>m.card.type===s.t);if(ms.length&&S.active===a){const m=await ask(sd,'mon',{title:'Majukan 1 Pokémon Cadangan-mu',mons:ms,ctx:'promote',sd});swapActive(sd,m);log(`${who(sd)} menukar ${cname(a.card)} dengan ${cname(m.card)}`)}break}
   case'selfOut':{if(!inPlay(S).includes(a)||s.may&&!(DEC[sd].bot?S.bench.length>0&&a.dmg>=maxHp(a)/2:await ask(sd,'confirm',{title:s.to==='hand'?'Kembalikan Pokémon ini ke tangan?':s.to==='deck'?'Kocok Pokémon ini ke Deck?':'Buang Pokémon ini?',tx:at.tx,card:a.card})))break;
-   if(s.to!=='discard'){await selfTo(sd,a,s.to);break}const act=S.active===a;discardMon(sd,a);fx('sync');log(`${cname(a.card)} dan semua kartunya dibuang ke Trash`);
+   if(s.to!=='discard'){await selfTo(sd,a,s.to,s.monOnly);break}const act=S.active===a;discardMon(sd,a);fx('sync');log(`${cname(a.card)} dan semua kartunya dibuang ke Trash`);
    if(act){if(S.bench.length){const t=await ask(sd,'mon',{title:'Pilih Pokémon Cadangan yang maju',mons:S.bench,ctx:'promote',sd});swapActive(sd,t)}else endGame(o)}break}
   case'benchOut':{if(!S.bench.length)break;const t=await ask(sd,'mon',{title:s.to==='hand'?'Pilih Pokémon Cadangan yang kembali ke tangan':'Pilih Pokémon Cadangan yang dikocok ke Deck',mons:S.bench,ctx:'target',sd,pref:m=>m.dmg});await selfTo(sd,t,s.to);break}
   case'healP':{const ms=(s.where==='bench'?S.bench:inPlay(S)).filter(m=>m.dmg>0&&gm(sd,s.p)(m));if(!ms.length)break;if(!s.one){ms.forEach(m=>heal(sd,m,s.n));break}heal(sd,ms.length>1?await ask(sd,'mon',{title:`Pilih Pokémon-mu yang dipulihkan ${s.n} HP`,mons:ms,ctx:'target',sd,pref:m=>Math.min(s.n,m.dmg)}):ms[0],s.n);break}
-  case'attachSelfAny':{const src=s.src==='hand'?S.hand:S.discard,pool=src.filter(isEn);if(!pool.length)break;const r=await ask(sd,'cards',{title:`Pasang s/d ${s.n} Energi dari ${s.src==='hand'?'tangan':'Trash'} ke ${cname(a.card)}`,cards:pool,max:s.n,card:a.card,pref:()=>1,from:s.src==='hand'?undefined:'discard'});
-   r.forEach(e=>{src.splice(src.indexOf(e),1);a.en.push(e);fx('energy',a,e)});fx('sync');break}
+  case'attachSelfAny':{G.lastAtt=null;const src=s.src==='hand'?S.hand:S.discard,pool=src.filter(e=>isEn(e)&&(!s.basic||e.k==='energy')&&(!s.t||e.t===s.t));if(!pool.length)break;const r=await ask(sd,'cards',{title:`Pasang ${s.n>9?'sesukanya':'s/d '+s.n} Energi dari ${s.src==='hand'?'tangan':'Trash'} ke ${cname(a.card)}`,cards:pool,max:s.n,card:a.card,pref:()=>1,from:s.src==='hand'?undefined:'discard'});
+   r.forEach(e=>{src.splice(src.indexOf(e),1);a.en.push(e);fx('energy',a,e)});fx('sync');if(r.length)G.lastAtt=a;if(s.src==='hand')for(const e of r)await handAtt(sd,a,e);break}
   case'accelEach':{const src=s.src==='deck'?S.deck:S.discard;let k=0;for(const m of S.bench){const e=src.find(x=>x.k==='energy'&&x.t===s.t);if(!e)break;src.splice(src.indexOf(e),1);m.en.push(e);fx('energy',m,e);k++}if(s.src==='deck')await shuffleDeck(sd);fx('sync');if(k)log(`${who(sd)} memasang ${k} Energi ke Cadangan`);break}
   case'handShuffle':{const x=s.who==='opp'?o:sd,H=G[x];H.deck.push(...H.hand.splice(0));fx('sync');await shuffleDeck(x);log(`${who(x)} mengocok semua Kartu Pegangan ke Deck`);break}
   case'oppHandDeck':{const k=Math.min(s.n,E.hand.length);if(!k)break;const r=await ask(o,'cards',{title:`Efek ${at.n}: pilih ${k} kartu tanganmu untuk dikocok ke Deck`,cards:E.hand,min:k,max:k,card:a.card,cost:true,pref:x=>isEn(x)?3:isMon(x)?1:2});r.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.deck.push(c)});await shuffleDeck(o);fx('sync');break}
@@ -142,7 +198,7 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
   case'discHandCls':{if(sd==='p')await fx('lookHand',[...E.hand]);const cs=E.hand.filter(gp(sd,s.p));cs.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.discard.push(c)});fx('sync');if(cs.length)log(`${who(o)} membuang ${cs.map(cname).join(', ')}`);break}
   case'handPickBottom':{if(sd==='p')await fx('lookHand',[...E.hand]);const pool=E.hand.filter(gp(sd,s.p)),k=Math.min(s.n,pool.length);if(!k)break;const r=await ask(sd,'cards',{title:`Pilih ${k} kartu dari tangan lawan untuk ditaruh di bawah Deck-nya`,cards:pool,min:k,max:k,card:a.card,cost:true,pref:x=>x.k==='supporter'?3:isEn(x)?2:1});
    r.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.deck.unshift(c)});fx('sync');log(`${k} kartu dari tangan ${who(o)} ditaruh di bawah Deck`);break}
-  case'peekOpp':{const k=Math.min(s.n,E.deck.length);if(k&&sd==='p')await fx('reveal',sd,E.deck.slice(-k).reverse(),a.card);break}
+  case'peekOpp':{const k=Math.min(s.n,E.deck.length);if(k&&sd==='p')await fx('reveal',sd,E.deck.slice(-k).reverse(),a.card);if(k&&s.shuf&&(DEC[sd].bot?!isEn(E.deck[E.deck.length-1]):await ask(sd,'confirm',{title:'Kocok Deck lawan?',tx:at.tx,card:a.card}))){await shuffleDeck(o);log(`${who(sd)} mengocok Deck ${who(o)}`)}break}
   case'reorderSelf':{const k=Math.min(s.n,S.deck.length);if(!k)break;const cs=S.deck.slice(-k).reverse(),r=await ask(sd,'cards',{title:`Urutkan ${k} kartu teratas Deck-mu: yang dipilih pertama jadi paling atas`,cards:cs,min:k,max:k,card:a.card,okTx:'Kembalikan',order:1,pref:()=>1});
    cs.forEach(x=>S.deck.splice(S.deck.indexOf(x),1));S.deck.push(...[...r].reverse());fx('sync');break}
   case'stripOpp':stripOpp(E,inPlay(E),s);break;
@@ -161,12 +217,12 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
   case'koLowest':{const all=[...inPlay(S),...inPlay(E)].filter(m=>m!==a&&hp(m)>0);if(!all.length)break;const lo=Math.min(...all.map(hp)),ms=all.filter(m=>hp(m)===lo&&(inPlay(S).includes(m)||!effBlocked(m)));if(!ms.length)break;
    const t=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon dengan sisa HP paling sedikit yang KO',mons:ms,ctx:'target',sd:inPlay(E).includes(ms[0])?o:sd,pref:x=>inPlay(E).includes(x)?(x.card.prize||1)*100:-1}):ms[0];t.dmg=Math.max(t.dmg,maxHp(t));fx('hit',t.id,0,null,1);log(`${cname(t.card)} KO karena efek serangan`);break}
   case'flipEachHit':for(const t of[...inPlay(E)])if((await flips(sd,s.k||1,`${at.n}: ${cname(t.card)}`,at.tx)).every(Boolean))await hitMon(a,t,o,s.n);break;
-  case'devolveOpp':{const ok=t=>t.under.some(isMon)&&!effBlocked(t);let ts=s.who==='act'?[E.active].filter(t=>t&&ok(t)):inPlay(E).filter(ok);if(!ts.length)break;   // kartu evolusi teratas kembali ke tangan/Deck lawan; KO bila HP habis diproses resolveKO
+  case'devolveOpp':{const ok=t=>t.under.some(isMon)&&!effBlocked(t)&&(s.to==='deck'||!noHand(o));let ts=s.who==='act'?[E.active].filter(t=>t&&ok(t)):inPlay(E).filter(ok);if(!ts.length)break;   // kartu evolusi teratas kembali ke tangan/Deck lawan; KO bila HP habis diproses resolveKO
    if(s.who==='pick')ts=[ts.length>1?await ask(sd,'mon',{title:'Pilih Pokémon lawan yang tingkat evolusinya diturunkan',mons:ts,ctx:'target',sd:o,pref:x=>x.dmg+x.card.hp/10}):ts[0]];
    for(const t of ts){for(let i=0;i<(s.n||1)&&t.under.some(isMon);i++){(s.to==='deck'?E.deck:E.hand).push(t.card);t.card=t.under.pop()}if(!(stOp('stKeepConf')&&t.sp==='confused'))t.sp=null;t.poison=0;t.burn=0;t.x={};log(`${cname(t.card)}: tingkat evolusi diturunkan`)}
    if(s.to==='deck')await shuffleDeck(o);fx('sync');break}
   case'benchKeep':{if(E.bench.length<=s.n)break;const keep=[];for(let i=0;i<s.n;i++){const ms=E.bench.filter(t=>!keep.includes(t));keep.push(await ask(sd,'mon',{title:`Pilih Pokémon Cadangan lawan yang TETAP di Arena (${i+1}/${s.n})`,mons:ms,ctx:'target',sd:o,pref:x=>-mval(x)}))}
-   const out=E.bench.filter(t=>!keep.includes(t)&&!effBlocked(t));for(const t of out){E.bench=E.bench.filter(x=>x!==t);E.deck.push(...t.under,t.card,...t.en,...(t.tool?[t.tool]:[]))}fx('sync');if(out.length){await shuffleDeck(o);log(`${out.length} Pokémon Cadangan ${who(o)} dikocok ke Deck`)}break}
+   const out=E.bench.filter(t=>!keep.includes(t)&&!effBlocked(t));for(const t of out){E.bench=E.bench.filter(x=>x!==t);E.deck.push(...t.under,t.card,...t.en,...toolsOf(t))}fx('sync');if(out.length){await shuffleDeck(o);log(`${out.length} Pokémon Cadangan ${who(o)} dikocok ke Deck`)}break}
   case'selfDiscAny':{if(!S.hand.length||DEC[sd].bot)break;const r=await ask(sd,'cards',{title:'Buang Kartu Pegangan sesukamu',cards:[...S.hand],max:S.hand.length,card:a.card,okTx:'Buang',pref:()=>0});r.forEach(c=>{S.hand.splice(S.hand.indexOf(c),1);S.discard.push(c)});fx('sync');break}
   case'optEnThen':{const es=a.en.filter(e=>!s.t||e.t===s.t);if(es.length<s.k||!DEC[sd].bot&&!await ask(sd,'confirm',{title:`Buang ${s.k} Energi untuk efek tambahan?`,tx:at.tx,card:a.card}))break;const r=await chooseEn(sd,{en:es},s.k,`Pilih ${s.k} Energi untuk dibuang`,a.card);r.forEach(e=>{a.en.splice(a.en.indexOf(e),1);S.discard.push(e)});fx('sync');for(const t of s.then)await genStep(sd,a,at,X,t);break}
   case'optSelfThen':if(DEC[sd].bot?hp(a)>s.self:await ask(sd,'confirm',{title:`Terima ${s.self} kerusakan untuk efek tambahan?`,tx:at.tx,card:a.card})){a.dmg+=s.self;fx('hit',a.id,s.self);log(`${cname(a.card)} juga menerima ${s.self} kerusakan`);for(const t of s.then)await genStep(sd,a,at,X,t)}break;
@@ -179,7 +235,7 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
    else if(s.k==='atkFlip'){x.atkFlip=t;x.atkFlipK=s.n}else if(s.k==='bounty')x.bounty={n:s.n,sd,tn:S.tn+1};else if(s.k==='weakTo')x.weakTo={t:s.t,sd,tn:S.tn+1}}break;
   case'noAtkEnLE':G[o].noAtkEnLE={k:s.k,tn:E.tn+1};break;
   case'reflectNext':mx(a).reflect=E.tn+1;break;
-  case'boostNamed':mx(a).boostN={name:s.name,n:s.n,set:s.set,tn:S.tn+1};break;
+  case'boostNamed':mx(a).boostN={name:s.name===1?at.n:s.name,n:s.n,set:s.set,tn:S.tn+1};break;
   case'noAtkAllSelf':S.noAtkAll=S.tn+1;break;
   case'koIf':if(d&&hp(d)>0&&!effBlocked(d)&&gCond(s.if,sd,a,s,at)){d.dmg=Math.max(d.dmg,maxHp(d));fx('hit',d.id,0,null,1);log(`${cname(d.card)} KO karena efek serangan`)}break;   // KO diproses resolveKO sesudah serangan
   case'tr':{G.abMon=a;try{await genTrainer(sd,a.card,s.g)}finally{G.abMon=null}break}   // kalimat serangan yang sama persis dengan teks Trainer (cari kartu, pasang Energi, pulihkan); "Pokémon ini" = penyerang
@@ -187,7 +243,7 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
   case'status':if(d&&hp(d)>0&&!effBlocked(d))for(const k of s.s){if(k==='poison')d.poison=s.pn?s.pn:1;else if(k==='burn')d.burn=1;else setSp(d,o,k);if(k==='poison'||k==='burn')log(`${cname(d.card)} menjadi ${CONDN[k]}`)}fx('sync');break;
   case'flipIf':{const h=await flip(sd,at.n,at.tx);X.fl=[h];for(const t of(h===!s.tails?s.then:s.else||[]))await genStep(sd,a,at,X,t);break}
   case'discEnSelf':{const es=s.all?(s.t?a.en.filter(e=>e.t===s.t):[...a.en]):s.t?await chooseEn(sd,{en:a.en.filter(e=>e.t===s.t)},s.n,`Pilih ${s.n} Energi ${cname(a.card)} untuk dibuang`,a.card):await chooseEn(sd,a,s.n,`Pilih ${s.n} Energi ${cname(a.card)} untuk dibuang`,a.card);es.forEach(e=>{a.en.splice(a.en.indexOf(e),1);S.discard.push(e)});if(es.length)log(`${who(sd)} membuang ${es.length} Energi dari ${cname(a.card)}`);X.boom=(X.boom||[]).concat(es.filter(e=>e.g&&e.g.some(q=>q.op==='boomerang')));fx('sync');break}
-  case'retEnHand':{const es=await chooseEn(sd,a,s.n,`Pilih ${s.n} Energi yang kembali ke tangan`,a.card);es.forEach(e=>{a.en.splice(a.en.indexOf(e),1);S.hand.push(e)});fx('sync');break}
+  case'retEnHand':{if(noHand(sd))break;const es=await chooseEn(sd,a,s.n,`Pilih ${s.n} Energi yang kembali ke tangan`,a.card);es.forEach(e=>{a.en.splice(a.en.indexOf(e),1);S.hand.push(e)});fx('sync');break}
   case'moveEnBench':{if(!S.bench.length||!a.en.length)break;const es=await chooseEn(sd,a,s.n,`Pilih ${s.n} Energi untuk dipindah ke Cadangan`,a.card);
    const t=await ask(sd,'mon',{title:'Pilih Pokémon Cadangan penerima Energi',mons:S.bench,ctx:'target',sd,pref:x=>x.card.hp-x.en.length*30});es.forEach(e=>{a.en.splice(a.en.indexOf(e),1);t.en.push(e)});fx('sync');log(`${who(sd)} memindahkan ${es.length} Energi ke ${cname(t.card)}`);break}
   case'draw':{if(s.may&&!await ask(sd,'confirm',{title:`Ambil ${s.n} kartu?`,tx:at.tx,card:a.card}))break;const n=await drawShow(sd,s.n);log(`${who(sd)} mengambil ${n} kartu`);break}
@@ -202,26 +258,26 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
   case'noAtkDef':if(d&&!effBlocked(d))mx(d).noAtk=E.tn+1;break;
   case'weakNext':if(d&&!effBlocked(d))mx(d).weak={n:s.n,tn:E.tn+1};break;
   case'redNext':mx(a).red={n:s.n,tn:E.tn+1,evo:s.evo};break;
-  case'shield':mx(a).shield={tn:E.tn+1,all:!!s.all,basic:!!s.basic,upto:s.upto,evo:s.evo,ab:s.ab,burned:s.burned};   // basic: hanya dari Pokémon Basic (Golbat), dibaca hitMon
+  case'shield':mx(a).shield={tn:E.tn+1,all:!!s.all,basic:!!s.basic,upto:s.upto,evo:s.evo,ab:s.ab,burned:s.burned,tag:s.tag};   // basic: hanya dari Pokémon Basic (Golbat), dibaca hitMon
    log(`${cname(a.card)} terlindung di giliran lawan berikutnya`);break;
   case'benchDmg':for(let i=0;i<s.k;i++){const ms=E.bench.filter(t=>(!s.dmgd||t.dmg>0)&&(!s.ex||rule(t.card)));if(!ms.length)break;const t=await ask(sd,'mon',{title:`Pilih Pokémon Cadangan lawan yang terkena ${s.n} kerusakan`,mons:ms,ctx:'target',sd:o,pref:x=>hp(x)<=s.n?1000+(x.card.prize||1)*10:-hp(x)});await hitMon(a,t,o,s.n)}break;
   case'benchDmgAll':{const n=s.per?s.n*gCount(s.per,sd,a,s):s.n;if(n)for(const t of[...E.bench])if((!s.ex||rule(t.card))&&(!s.dmgd||t.dmg>0))await hitMon(a,t,o,n);break}
   case'benchSelfAll':for(const t of[...S.bench])if(!s.dmgd||t.dmg>0)await hitMon(a,t,sd,s.n);break;
   case'placeCtrBench':case'placeCtrAny':{const ts=(s.op==='placeCtrBench'?E.bench:inPlay(E)).filter(t=>!effBlocked(t)&&!(stOp('stBenchSafe')&&t!==E.active));if(ts.length)await ask(sd,'placeDmg',{tgts:ts,n:s.n,card:a.card,from:a,apply:(_,t,n)=>{t.dmg+=10*n;fx('hit',t.id,10*n,null,1);log(`${cname(t.card)} menerima ${n} Token Kerusakan`)}});break}
-  case'mill':{const T=s.self?S:E,k=Math.min(s.n,T.deck.length);const cs=T.deck.splice(T.deck.length-k,k);T.discard.push(...cs);fx('sync');log(`${who(s.self?sd:o)} membuang ${k} kartu teratas Deck ke Trash`);break}
+  case'mill':{const T=s.self?S:E,k=Math.min(s.n,T.deck.length);millDeck(T.sd,k);fx('sync');log(`${who(s.self?sd:o)} membuang ${k} kartu teratas Deck ke Trash`);break}
   case'switchSelf':if(S.bench.length&&S.active===a){if(s.may&&!await ask(sd,'confirm',{title:'Tukar dengan Pokémon Cadangan?',tx:at.tx,card:a.card}))break;const m=await ask(sd,'mon',{title:'Majukan 1 Pokémon Cadangan-mu',mons:S.bench,ctx:'promote',sd});swapActive(sd,m);log(`${who(sd)} menukar ${cname(a.card)} dengan ${cname(m.card)}`)}break;
   case'callBasic':{const r=await pickDeck(sd,a.card,{title:`Pilih s/d ${s.n} Pokémon Basic untuk Cadangan`,pred:isBasic,max:Math.min(s.n,bmax(sd)-S.bench.length),pref:x=>x.hp});r.forEach(x=>toBench(sd,x));log(`${who(sd)} menaruh ${r.length} Pokémon ke Cadangan`);await shuffleDeck(sd);break}
-  case'search':{const n=s.n==='heads'?heads(X):s.n;if(n)await genSearch(sd,a.card,{...s,n});break}
+  case'search':{const n=s.n==='heads'?heads(X):s.of?gCount(s.of,sd,a,s):s.n;if(n)await genSearch(sd,a.card,{...s,n});break}
   case'discEnOpp':if(d&&d.en.length&&!effBlocked(d)&&(!s.special||d.en.some(e=>e.k==='senergy'))){const es=await chooseEn(sd,s.special?{en:d.en.filter(e=>e.k==='senergy')}:d,s.n,`Pilih ${s.n} Energi ${cname(d.card)} untuk dibuang`,a.card);es.forEach(e=>{d.en.splice(d.en.indexOf(e),1);E.discard.push(e)});log(`${who(sd)} membuang ${es.length} Energi dari ${cname(d.card)}`);fx('sync')}break;
   case'discHandRand':{const k=Math.min(s.n==='heads'?heads(X):s.n,E.hand.length),cs=shuf([...E.hand]).slice(0,k);cs.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.discard.push(c)});fx('sync');if(k)log(`${who(o)} membuang ${cs.map(cname).join(', ')} dari tangan`);break}
   case'lookHand':if(sd==='p')await fx('lookHand',[...E.hand]);break;
-  case'oppSwitch':if(E.bench.length&&E.active&&!effBlocked(E.active)){if(s.may&&!await ask(sd,'confirm',{title:'Tukar Pokémon Bertarung lawan?',tx:at.tx,card:a.card}))break;const m=await ask(o,'mon',{title:'Lawan menukar Pokémon Bertarung-mu. Pilih pengganti dari Cadangan',mons:E.bench,ctx:'promote',sd:o});swapActive(o,m);log(`${who(o)} memajukan ${cname(m.card)}`)}break;
+  case'oppSwitch':if(E.bench.length&&E.active&&!effBlocked(E.active)){if(s.may&&!await ask(sd,'confirm',{title:'Tukar Pokémon Bertarung lawan?',tx:at.tx,card:a.card}))break;const m=await ask(o,'mon',{title:'Lawan menukar Pokémon Bertarung-mu. Pilih pengganti dari Cadangan',mons:E.bench,ctx:'promote',sd:o});swapActive(o,m);X.did=1;log(`${who(o)} memajukan ${cname(m.card)}`)}break;
   case'gustAfter':{const ms=effBlocked(E.active)?[]:E.bench.filter(t=>!effBlocked(t));if(ms.length&&E.active){const t=await ask(sd,'mon',{title:'Tarik 1 Pokémon Cadangan lawan',mons:ms,ctx:'gust',sd:o,pref:x=>(100-hp(x)/10)+(x.card.prize||1)*20});swapActive(o,t);log(`${cname(t.card)} ditarik ke Arena Bertarung lawan`)}break}
   case'selfStatus':if(s.s==='poison')a.poison=1;else if(s.s==='burn')a.burn=1;else setSp(a,sd,s.s);fx('sync');break;
   case'discStadium':if(G.stadium){if(s.may&&!await ask(sd,'confirm',{title:'Buang Stadium?',tx:`${cname(G.stadium.card)} dibuang ke Trash.`,card:G.stadium.card}))break;const st=G.stadium;G[st.owner].discard.push(st.card);G.stadium=null;log(`${cname(st.card)} dibuang ke Trash`);fx('sync');await enforceBoth(st.owner)}break;
   case'lookTopBench':{const top=S.deck.slice(-s.n).reverse(),pool=top.filter(isBasic),r=pool.length&&S.bench.length<bmax(sd)?await ask(sd,'cards',{title:`Pilih Pokémon Basic dari ${s.n} kartu teratas untuk Cadangan`,cards:top,pick:isBasic,max:Math.min(pool.length,bmax(sd)-S.bench.length),card:a.card,pref:x=>x.hp,from:'deck'}):[];
    r.forEach(x=>{S.deck.splice(S.deck.indexOf(x),1);toBench(sd,x)});log(`${who(sd)} menaruh ${r.length} Pokémon ke Cadangan`);await shuffleDeck(sd);break}
-  case'handToDeck':{const k=Math.min(s.n,E.hand.length),cs=shuf([...E.hand]).slice(0,k);if(sd==='p')await fx('lookHand',cs);cs.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.deck.push(c)});shuf(E.deck);fx('sync');if(k)log(`${k} kartu dari tangan ${who(o)} dikocok ke Deck`);break}
+  case'handToDeck':{const k=Math.min(s.n==='heads'?heads(X):s.n,E.hand.length),cs=shuf([...E.hand]).slice(0,k);if(sd==='p')await fx('lookHand',cs);cs.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.deck.push(c)});shuf(E.deck);fx('sync');if(k)log(`${k} kartu dari tangan ${who(o)} dikocok ke Deck`);break}
   case'accelDeck':{const ts=s.to==='bench'?S.bench:inPlay(S);if(!ts.length)break;const r=await pickDeck(sd,a.card,{title:`Ambil s/d ${s.n} Energi Dasar dari Deck`,pred:x=>x.k==='energy',max:s.n,pref:()=>1});
    if(r.length)await ask(sd,'attachEnergies',{energies:r,targets:ts,card:a.card,apply:(en,t)=>{t.en.push(en);fx('sync');fx('energy',t,en)}});for(const en of r)if(!inPlay(S).some(m=>m.en.includes(en)))ts[0].en.push(en);if(r.length)log(`${who(sd)} memasang ${r.length} Energi`);await shuffleDeck(sd);break}
   case'accelDisc':{if(!S.bench.length)break;const pool=S.discard.filter(x=>x.k==='energy').slice(0,s.n);if(!pool.length)break;const t=await ask(sd,'mon',{title:`Pilih Pokémon Cadangan yang menerima ${pool.length} Energi dari Trash`,mons:S.bench,ctx:'target',sd,pref:x=>x.card.hp});
@@ -229,7 +285,7 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
   case'itemLock':G[o].noItem=E.tn+1;log(`${who(o)} tidak bisa memainkan Item di giliran berikutnya`);break;
   case'shuffleDraw':{S.deck.push(...S.hand.splice(0));fx('sync');await shuffleDeck(sd);const n=await drawShow(sd,s.n);log(`${who(sd)} mengocok tangan ke Deck dan mengambil ${n} kartu`);break}
   case'attachHandSelf':{const pool=S.hand.filter(x=>x.k==='energy');if(!pool.length)break;const r=await ask(sd,'cards',{title:`Pasang s/d ${s.n} Energi Dasar dari tangan ke ${cname(a.card)}`,cards:pool,max:s.n,card:a.card,pref:()=>1});
-   r.forEach(e=>{S.hand.splice(S.hand.indexOf(e),1);a.en.push(e);fx('energy',a,e)});fx('sync');break}
+   r.forEach(e=>{S.hand.splice(S.hand.indexOf(e),1);a.en.push(e);fx('energy',a,e)});fx('sync');for(const e of r)await handAtt(sd,a,e);break}
   case'boostNext':mx(a).boost={n:s.n,tn:S.tn+1};break;
   case'benchSelfOne':if(S.bench.length){const t=await ask(sd,'mon',{title:`Pilih Pokémon Cadangan-mu yang terkena ${s.n} kerusakan`,mons:S.bench,ctx:'target',sd,pref:x=>hp(x)});await hitMon(a,t,sd,s.n)}break;
   case'ctrOne':{const n=s.per?s.n*gCount(s.per,sd,a,s):s.n,got=[];if(!n)break;   // per: "untuk tiap ..."; distinct: tiap Pokémon paling banyak sekali; bench: hanya Cadangan
@@ -252,21 +308,21 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
   case'multiHit':{const left=[...inPlay(E)];for(let i=0;i<s.k&&left.length;i++){const t=await ask(sd,'mon',{title:`Pilih Pokémon lawan yang terkena ${s.n} kerusakan (${i+1}/${s.k})`,mons:left,ctx:'target',sd:o,pref:x=>hp(x)<=s.n?1000+(x.card.prize||1)*10:-hp(x)});left.splice(left.indexOf(t),1);await hitMon(a,t,o,s.n)}break}
   case'oppDiscard':{const k=Math.min(s.n,E.hand.length);if(!k)break;const r=await ask(o,'cards',{title:`Efek ${at.n}: buang ${k} kartu dari tanganmu`,cards:E.hand,min:k,max:k,card:a.card,cost:true,pref:x=>isEn(x)?3:isMon(x)?1:2});r.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.discard.push(c)});fx('sync');log(`${who(o)} membuang ${r.map(cname).join(', ')}`);break}
   case'recover':{const n=s.n==='heads'?heads(X):s.n,pool=S.discard.filter(x=>SRCP[s.what](x)&&noRecov(x));if(!pool.length||!n)break;const r=await ask(sd,'cards',{title:`Ambil s/d ${n} ${SRCN[s.what]} dari Trash`,cards:pool,all:S.discard,max:n,card:a.card,pref:x=>isMon(x)?x.hp/100:1,from:'discard'});r.forEach(x=>S.discard.splice(S.discard.indexOf(x),1));await toHand(sd,a.card,r);break}
-  case'millPer':{const k=Math.min(heads(X)*(s.n||1),E.deck.length),cs=E.deck.splice(E.deck.length-k,k);E.discard.push(...cs);fx('sync');if(k)log(`${who(o)} membuang ${k} kartu teratas Deck ke Trash`);break}
+  case'millPer':{const k=Math.min(heads(X)*(s.n||1),E.deck.length);millDeck(o,k);fx('sync');if(k)log(`${who(o)} membuang ${k} kartu teratas Deck ke Trash`);break}
   case'discEnPer':{const k=s.side==='h'?heads(X):(X.fl||[]).length-heads(X),m=s.who==='self'?a:d;if(!k||!m||!m.en.length||s.who==='opp'&&effBlocked(m))break;
    const es=await chooseEn(sd,m,Math.min(k,m.en.length),`Pilih ${Math.min(k,m.en.length)} Energi ${cname(m.card)} untuk dibuang`,a.card);es.forEach(e=>{m.en.splice(m.en.indexOf(e),1);G[s.who==='self'?sd:o].discard.push(e)});fx('sync');log(`${es.length} Energi ${cname(m.card)} dibuang`);break}
   case'oppMonToDeck':for(let i=0;i<s.n;i++){const ms=(s.bench?E.bench:inPlay(E)).filter(t=>!effBlocked(t));if(!ms.length)break;const t=await ask(sd,'mon',{title:'Pilih Pokémon lawan yang dikocok kembali ke Deck lawan',mons:ms,ctx:'target',sd:o,pref:x=>mval(x)});
-   const cs=[...t.under,t.card,...t.en,...(t.tool?[t.tool]:[])],wasAct=E.active===t;if(wasAct)E.active=null;E.bench=E.bench.filter(x=>x!==t);E.deck.push(...cs);await shuffleDeck(o);log(`${cname(t.card)} dan semua kartunya dikocok ke Deck ${who(o)}`);
+   const cs=[...t.under,t.card,...t.en,...toolsOf(t)],wasAct=E.active===t;if(wasAct)E.active=null;E.bench=E.bench.filter(x=>x!==t);E.deck.push(...cs);await shuffleDeck(o);log(`${cname(t.card)} dan semua kartunya dikocok ke Deck ${who(o)}`);
    if(wasAct){if(E.bench.length){const m=await ask(o,'mon',{title:'Pilih Pokémon Cadangan yang maju',mons:E.bench,ctx:'promote',sd:o});swapActive(o,m)}else endGame(sd)}}break;
   case'healFullPick':for(let i=0;i<s.n;i++){const ms=inPlay(S).filter(m=>m.dmg>0);if(!ms.length)break;const t=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon-mu yang dipulihkan sepenuhnya',mons:ms,ctx:'target',sd,pref:m=>m.dmg}):ms[0];heal(sd,t,t.dmg)}break;
   case'koPick':for(let i=0;i<s.n;i++){const ms=inPlay(E).filter(t=>hp(t)>0&&!effBlocked(t));if(!ms.length)break;const t=await ask(sd,'mon',{title:'Pilih Pokémon lawan yang KO',mons:ms,ctx:'target',sd:o,pref:x=>(x.card.prize||1)*100+hp(x)});t.dmg=Math.max(t.dmg,maxHp(t));fx('hit',t.id,0,null,1);log(`${cname(t.card)} KO karena efek serangan`)}break;   // KO diproses resolveKO sesudah serangan
-  case'statusPick':if(d&&!effBlocked(d)){const ks=['asleep','burn','confused','paralyzed','poison'],k=await ask(sd,'choice',{title:'Pilih Kondisi Khusus untuk Pokémon Bertarung lawan',tx:at.tx,opts:ks.map(x=>CONDN[x]),pref:()=>3});const c=ks[k];
+  case'statusPick':if(d&&!effBlocked(d)){const ks=s.ks||['asleep','burn','confused','paralyzed','poison'],k=await ask(sd,'choice',{title:'Pilih Kondisi Khusus untuk Pokémon Bertarung lawan',tx:at.tx,opts:ks.map(x=>CONDN[x]),pref:()=>Math.max(0,ks.indexOf(ks.includes('paralyzed')?'paralyzed':'confused'))});const c=ks[k];
    if(c==='poison'||c==='burn'){if(!condBlocked(d))d[c]=1;log(`${cname(d.card)} menjadi ${CONDN[c]}`);fx('sync')}else setSp(d,o,c)}break;
   case'ctrAct':if(E.active&&!effBlocked(E.active)){const t=E.active,k=s.per?s.n*gCount(s.per,sd,a,s):s.n;if(k){t.dmg+=10*k;fx('hit',t.id,10*k,null,1);log(`${cname(t.card)} menerima ${k} Token Kerusakan`)}}break;   // per: "untuk tiap lembar Kartu Pegangan" dsb.
   case'cureSelf':for(const k of conds(a))cureOne(a,k);break;
   case'selfTo':await selfTo(sd,a,s.to);break;
   case'noRetSelf':mx(a).noRet=S.tn+1;break;
-  case'oppEnHand':case'oppEnMove':if(d&&d.en.length&&!effBlocked(d)&&(s.op==='oppEnHand'||E.bench.length)){if(s.may&&!await ask(sd,'confirm',{title:s.op==='oppEnHand'?'Kembalikan Energi lawan ke tangannya?':'Pindahkan Energi lawan ke Cadangannya?',tx:at.tx,card:a.card}))break;
+  case'oppEnHand':case'oppEnMove':if(d&&d.en.length&&!effBlocked(d)&&(s.op==='oppEnHand'?!noHand(o):E.bench.length)){if(s.may&&!await ask(sd,'confirm',{title:s.op==='oppEnHand'?'Kembalikan Energi lawan ke tangannya?':'Pindahkan Energi lawan ke Cadangannya?',tx:at.tx,card:a.card}))break;
    const es=await chooseEn(sd,d,s.n,`Pilih ${s.n} Energi ${cname(d.card)}`,a.card);if(s.op==='oppEnHand'){es.forEach(e=>{d.en.splice(d.en.indexOf(e),1);E.hand.push(e)});log(`${es.length} Energi ${cname(d.card)} kembali ke tangan ${who(o)}`)}
    else{const t=await ask(sd,'mon',{title:'Pilih Pokémon Cadangan lawan penerima Energi',mons:E.bench,ctx:'target',sd:o,pref:x=>-x.en.length});es.forEach(e=>{d.en.splice(d.en.indexOf(e),1);t.en.push(e)});log(`Energi ${cname(d.card)} dipindah ke ${cname(t.card)}`)}fx('sync')}break;
   case'handDiscDraw':{const k=Math.min(s.n,S.hand.length);if(k){const r=await ask(sd,'cards',{title:`Buang ${k} kartu dari tanganmu`,cards:[...S.hand],min:k,max:k,card:a.card,okTx:'Buang',pref:x=>isEn(x)?1:2});r.forEach(x=>{S.hand.splice(S.hand.indexOf(x),1);S.discard.push(x)});fx('sync')}
@@ -279,18 +335,18 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
    mx(d).noAtkN={n:ns[k],tn:E.tn+1};log(`${ns[k]} tidak bisa dipakai di giliran lawan berikutnya`)}break;
   case'shieldIfKO':{const t=X.tgt||E.active;if(t&&hp(t)<=0){mx(a).shield={tn:E.tn+1,all:1};log(`${cname(a.card)} terlindung di giliran lawan berikutnya`)}break}
   case'ctrUntilBench':for(const t of E.bench)if(hp(t)>s.n&&!effBlocked(t)&&!stOp('stBenchSafe')){const k=hp(t)-s.n;t.dmg+=k;fx('hit',t.id,k,null,1);log(`${cname(t.card)} menerima ${k/10} Token Kerusakan`)}break;
-  case'attachAny':{const n=s.n==='heads'?heads(X):s.n;if(s.n!=='heads'||n)await attachAny(sd,{...s,n},a,a.card);break}
+  case'attachAny':{const n=s.n==='heads'?heads(X)*(s.x||1):s.n;if(s.n!=='heads'||n)await attachAny(sd,{...s,n},a,a.card);break}
   case'reorderOpp':{const k=Math.min(s.n,E.deck.length);if(!k)break;const cs=E.deck.slice(-k).reverse(),r=await ask(sd,'cards',{title:`Urutkan ${k} kartu teratas Deck lawan: kartu yang dipilih pertama jadi paling atas`,cards:cs,min:k,max:k,card:a.card,okTx:'Kembalikan',order:1,pref:()=>1});
    cs.forEach(x=>E.deck.splice(E.deck.indexOf(x),1));E.deck.push(...[...r].reverse());fx('sync');log(`${who(sd)} menyusun ulang ${k} kartu teratas Deck lawan`);break}
   case'peekTop':{const k=Math.min(s.n,S.deck.length);if(!k)break;const cs=S.deck.slice(-k).reverse();if(sd==='p')await fx('reveal',sd,cs,a.card);const r=await ask(sd,'choice',{title:`${k} kartu teratas Deck-mu`,tx:cs.map(cname).join(', '),opts:['Kembalikan ke posisi semula','Buang ke Trash'],pref:()=>0});
    if(r===1){cs.forEach(x=>S.deck.splice(S.deck.indexOf(x),1));S.discard.push(...cs);fx('sync');log(`${who(sd)} membuang ${k} kartu teratas Deck`)}break}
-  case'evoSelf':{const ok=x=>isMon(x)&&x.from===a.card.n;if(!inPlay(S).includes(a)||!S.deck.some(ok)){await shuffleDeck(sd);break}const r=await pickDeck(sd,a.card,{title:`Pilih kartu evolusi untuk ${cname(a.card)}`,pred:ok,max:1,pref:x=>x.hp});
+  case'evoSelf':{const ok=x=>isMon(x)&&x.from===a.card.n&&!x.only;if(!inPlay(S).includes(a)||!S.deck.some(ok)){await shuffleDeck(sd);break}const r=await pickDeck(sd,a.card,{title:`Pilih kartu evolusi untuk ${cname(a.card)}`,pred:ok,max:1,pref:x=>x.hp});
    if(r.length){S.hand.push(r[0]);await evolveMon(sd,r[0],a,1)}await shuffleDeck(sd);break}   // evolveMon mengambil kartunya dari tangan
   case'optEnDeckSnipe':{if(a.en.length<s.k||!E.bench.length)break;const ok=DEC[sd].bot?E.bench.some(t=>hp(t)<=s.n)||Math.random()<.5:await ask(sd,'confirm',{title:`Kocok ${s.k} Energi ke Deck: ${s.n} kerusakan ke 1 Pokémon Cadangan lawan?`,tx:at.tx,card:a.card});if(!ok)break;
    const es=await chooseEn(sd,a,s.k,`Pilih ${s.k} Energi ${cname(a.card)} untuk dikocok ke Deck`,a.card);es.forEach(e=>{a.en.splice(a.en.indexOf(e),1);S.deck.push(e)});await shuffleDeck(sd);log(`${who(sd)} mengocok ${es.length} Energi ke Deck`);
    const t=await ask(sd,'mon',{title:`Pilih Pokémon Cadangan lawan yang terkena ${s.n} kerusakan`,mons:E.bench,ctx:'target',sd:o,pref:x=>hp(x)<=s.n?1000+(x.card.prize||1)*10:-hp(x)});await hitMon(a,t,o,s.n);break}
-  case'benchFromDisc':{const pool=S.discard.filter(x=>isBasic(x)&&x.n===s.name),room=Math.min(s.n,bmax(sd)-S.bench.length);if(!pool.length||room<=0)break;
-   const r=await ask(sd,'cards',{title:`Pilih s/d ${room} ${s.name} dari Trash untuk Cadangan`,cards:pool,all:S.discard,max:room,card:a.card,pref:()=>1,from:'discard'});r.forEach(x=>{S.discard.splice(S.discard.indexOf(x),1);toBench(sd,x)});fx('sync');if(r.length)log(`${who(sd)} menaruh ${r.length} ${s.name} ke Cadangan`);break}
+  case'benchFromDisc':{const pool=S.discard.filter(s.p?x=>gp(sd,s.p)(x)&&!x.only:x=>isBasic(x)&&x.n===s.name),nm=s.lb||s.name,room=Math.min(s.n,bmax(sd)-S.bench.length);if(!pool.length||room<=0)break;
+   const r=await ask(sd,'cards',{title:`Pilih s/d ${room} ${nm} dari Trash untuk Cadangan`,cards:pool,all:S.discard,max:room,card:a.card,pref:x=>x.hp,from:'discard'});r.forEach(x=>{S.discard.splice(S.discard.indexOf(x),1);toBench(sd,x)});fx('sync');if(r.length)log(`${who(sd)} menaruh ${r.length} ${nm} ke Cadangan`);break}
   case'discardDraw':{S.discard.push(...S.hand.splice(0));fx('sync');const n=await drawShow(sd,s.n);log(`${who(sd)} membuang semua Kartu Pegangan dan mengambil ${n} kartu`);break}
   case'selfDiscHand':{const k=Math.min(s.n,S.hand.length);if(!k)break;const r=await ask(sd,'cards',{title:`Buang ${k} kartu dari tanganmu`,cards:[...S.hand],min:k,max:k,card:a.card,okTx:'Buang',cost:true,pref:x=>isEn(x)?2:1});r.forEach(x=>{S.hand.splice(S.hand.indexOf(x),1);S.discard.push(x)});fx('sync');log(`${who(sd)} membuang ${r.map(cname).join(', ')}`);break}
   case'oppEnShift':{const src=inPlay(E).filter(m=>m.en.length&&!effBlocked(m));if(!src.length||inPlay(E).length<2)break;
@@ -306,7 +362,29 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
   case'spread':{const ts=inPlay(E),tally=new Map();if(!ts.length)break;for(let i=0;i<s.k;i++){const t=await ask(sd,'mon',{title:`Pilih Pokémon lawan (${i+1}/${s.k}): ${s.n} kerusakan tiap pilihan`,mons:ts,ctx:'target',sd:o,
     pref:x=>{const got=(tally.get(x)||0)*s.n;return got>=hp(x)?-1000:hp(x)-got<=s.n?1000+(x.card.prize||1)*10:(x===E.active?50:0)-hp(x)/10}});tally.set(t,(tally.get(t)||0)+1)}
    X.ign.weak=X.ign.res=1;for(const[t,n]of tally)if(inPlay(E).includes(t))await hitMon(a,t,o,s.n*n);break}   // tanpa Kelemahan & Resistansi
-  case'discHandPick':{if(!E.hand.length)break;if(sd==='p')await fx('lookHand',[...E.hand]);const r=await ask(sd,'cards',{title:`Pilih ${s.n} kartu dari tangan lawan untuk dibuang`,cards:E.hand,min:Math.min(s.n,E.hand.length),max:s.n,card:a.card,cost:true,pref:x=>x.k==='supporter'?3:isEn(x)?2:1});r.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.discard.push(c)});fx('sync');log(`${who(o)} membuang ${r.map(cname).join(', ')}`);break}}}
+  case'discHandPick':{if(!E.hand.length)break;if(sd==='p')await fx('lookHand',[...E.hand]);const r=await ask(sd,'cards',{title:`Pilih ${s.n} kartu dari tangan lawan untuk dibuang`,cards:E.hand,min:Math.min(s.n,E.hand.length),max:s.n,card:a.card,cost:true,pref:x=>x.k==='supporter'?3:isEn(x)?2:1});r.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.discard.push(c)});fx('sync');log(`${who(o)} membuang ${r.map(cname).join(', ')}`);break}
+  /* --- kartu tulisan tangan (tools/efek-tangan.mjs) --- */
+  case'noAtkEver':mx(a).noAtkEver=at.n;break;   // sampai Pokémon ini meninggalkan Arena Bertarung
+  case'teamShield':mx(a).teamShield={tn:E.tn+1,tag:s.tag};log(`${cname(a.card)} melindungi Pokémon sendiri di giliran lawan berikutnya`);break;
+  case'trFlip':E.trFlip=E.tn+1;log(`${who(o)} harus melempar koin tiap memainkan Trainer di giliran berikutnya`);break;
+  case'winIf':if(gCond(s.if,sd,a,s,at)){log(`${at.n}: ${who(sd)} dinyatakan menang`);endGame(sd)}break;
+  case'hitAct':if(E.active)await hitMon(a,E.active,o,s.n);break;
+  case'hitMine':for(const t of[...inPlay(S)])if(s.names.includes(t.card.n)){if(t===S.active){t.dmg+=s.n;fx('hit',t.id,s.n);log(`${cname(t.card)} juga menerima ${s.n} kerusakan`)}else await hitMon(a,t,sd,s.n)}break;
+  case'useSup':{let c=null;if(s.from==='millSelf'){const[x]=millDeck(sd,1);if(!x)break;fx('sync');log(`${who(sd)} membuang ${cname(x)} dari atas Deck`);await fx('reveal',sd,[x],a.card);if(x.k==='supporter')c=x}
+   else{if(sd==='p')await fx('lookHand',[...E.hand]);const pool=E.hand.filter(x=>x.k==='supporter');if(pool.length)[c]=await ask(sd,'cards',{title:'Pilih 1 Supporter lawan: efeknya jadi efek serangan ini',cards:pool,max:1,card:a.card,pref:x=>supWhy(sd,x)?0:1})}
+   if(!c)break;const w=supWhy(sd,c);if(w){log(`${cname(c)} tidak berefek: ${w}`);break}log(`${cname(a.card)} memakai efek ${cname(c)}`);await(EFF[c.key]||genTrainer)(sd,c);break}
+  case'moveCtrFree':{if(ctrLock()||stOp('stBenchSafe'))break;const ts=inPlay(E).filter(t=>!effBlocked(t));if(ts.length<2||!ts.some(t=>t.dmg>0))break;   // shortcut: dengan Stadium pelindung Cadangan token tidak dipindah sama sekali, buka bila ada deck yang memakainya
+   if(DEC[sd].bot){const n=ts.reduce((k,t)=>k+ctrs(t),0);ts.forEach(t=>{t.dmg=0});await ask(sd,'placeDmg',{tgts:ts,n,card:a.card,from:a,apply:(_,t,k)=>{t.dmg+=10*k}});fx('sync');log(`${who(sd)} menata ulang ${n} Token Kerusakan lawan`);break}
+   for(;;){const src=await ask(sd,'mon',{title:'Pilih Pokémon lawan yang Token Kerusakannya dipindah. Batal = selesai',mons:ts.filter(t=>t.dmg>0),ctx:'target',sd:o,cancel:true});if(!src)break;
+    const dst=await ask(sd,'mon',{title:'Pilih Pokémon lawan penerima token',mons:ts.filter(t=>t!==src),ctx:'target',sd:o,cancel:true});if(!dst)continue;const k=ctrs(src),ns=k<=8?Array.from({length:k},(_,i)=>k-i):[k,20,15,10,5,3,2,1].filter((x,i)=>!i||x<k),i=k>1?await ask(sd,'choice',{title:'Pindahkan berapa Token Kerusakan?',tx:'',opts:ns.map(n=>n+' Token')}):0,n=ns[i];
+    src.dmg-=10*n;dst.dmg+=10*n;fx('hit',dst.id,10*n,null,1);fx('sync');log(`${n} Token Kerusakan pindah dari ${cname(src.card)} ke ${cname(dst.card)}`)}break}
+  case'handPickDeck':{const k=Math.min(s.n==='heads'?heads(X):s.n,E.hand.length);if(!k)break;if(sd==='p')await fx('lookHand',[...E.hand]);const r=await ask(sd,'cards',{title:`Pilih ${k} kartu tangan lawan untuk dikocok ke Deck-nya`,cards:[...E.hand],min:k,max:k,card:a.card,cost:true,pref:x=>x.k==='supporter'?3:isEn(x)?1:2});r.forEach(c=>{rm(E.hand,c);E.deck.push(c)});fx('sync');await shuffleDeck(o);log(`${r.length} kartu tangan ${who(o)} dikocok ke Deck`);break}
+  case'oppDiscAttach':{const pool=E.discard.filter(isEn),ts=inPlay(E).filter(t=>!effBlocked(t));if(!pool.length||!ts.length)break;const r=await ask(sd,'cards',{title:`Pilih s/d ${s.n} Energi dari Trash lawan untuk dikenakan pada Pokémon lawan`,cards:pool,max:s.n,card:a.card,pref:()=>1,from:'discard'});if(!r.length)break;r.forEach(e=>rm(E.discard,e));
+   await ask(sd,'attachEnergies',{energies:r,targets:ts,card:a.card,apply:(e,t)=>{t.en.push(e);fx('energy',t,e);fx('sync')}});log(`${who(sd)} mengenakan ${r.length} Energi pada Pokémon lawan`);break}
+  case'bothAttach':for(const x of[o,sd])await attachAny(x,{src:'hand',n:s.n},null,a.card);break;   // lawan lebih dulu
+  case'peekPrize':{const pool=E.prizes.filter(c=>!c.up);if(!pool.length)break;if(sd==='p')await fx('reveal',sd,[pool[rnd(pool.length)]],a.card);log(`${who(sd)} melihat 1 Kartu Point lawan`);break}
+  case'searchTypes':{const ts=[...new Set(a.en.filter(e=>e.k==='energy').map(e=>e.t))];if(ts.length)await genTrainer(sd,a.card,[{op:'find',p:ts.map(t=>({k:'mon',t})),n:s.n,lb:'Pokémon setipe',to:'hand'}]);break}
+  case'millPick':{const cs=millDeck(sd,s.n);if(!cs.length)break;fx('sync');log(`${who(sd)} membuang ${cs.length} kartu teratas Deck`);const r=await ask(sd,'cards',{title:'Pilih 1 kartu yang baru dibuang untuk tangan',cards:cs,min:1,max:1,card:a.card,pref:gPref(sd),from:'discard'});r.forEach(c=>rm(S.discard,c));await toHand(sd,a.card,r);break}}}
 async function genPost(sd,a,at,X){for(const s of X.post||at.g)if(!GPRE.has(s.op)&&s.op!=='ifFlip'){await genStep(sd,a,at,X,s);X.prev=s}for(const s of X.optThen||[])await genStep(sd,a,at,X,s);if(X.optSelf){await fx('settle');a.dmg+=X.optSelf;fx('hit',a.id,X.optSelf);log(`${cname(a.card)} juga menerima ${X.optSelf} kerusakan`)}
  const D=G[sd].discard;for(const e of X.boom||[])if(inPlay(G[sd]).includes(a)&&D.includes(e)){D.splice(D.indexOf(e),1);a.en.push(e);log(`${cname(e)} kembali ke ${cname(a.card)}`);fx('sync')}}   // Energi Bumerang
 /* cari kartu dari Deck ke tangan (diperlihatkan) */
@@ -314,16 +392,24 @@ const SRCP={mon:isMon,basic:isBasic,benergy:x=>x.k==='energy',energy:isEn,item:x
 const SRCN={mon:'Pokémon',basic:'Pokémon Basic',benergy:'Energi Dasar',energy:'Energi',item:'Item',supporter:'Supporter',tool:'Pokémon Tool',stadium:'Stadium',trainer:'Trainer',evo:'Pokémon Evolusi',any:'kartu'};
 const noRecov=x=>!(x.g&&x.g.some(s=>s.op==='noRec'));   // "selama di Trash tidak dapat ditambahkan ke Kartu Pegangan / dikembalikan ke Deck"
 async function genSearch(sd,card,s){const r=await pickDeck(sd,card,{title:`Pilih s/d ${s.n} ${SRCN[s.what]} untuk tangan`,pred:SRCP[s.what],max:s.n,pref:s.what==='mon'||s.what==='basic'||s.what==='evo'?wantPoke(sd):()=>1});await toHand(sd,card,r);log(`${who(sd)} mengambil ${r.length} kartu dari Deck`);await shuffleDeck(sd)}
-/* serangan yang ditiru: kartu teratas Deck sendiri (Pokémon tanpa Peraturan) atau Pokémon Terastal di Arena Bertarung lawan; serangan berefek belum didukung tidak bisa ditiru */
-async function copyPick(sd,a,s){const S=G[sd],E=G[opp(sd)];let src=null;
- if(s.from==='millTop'){if(!S.deck.length)return null;const c=S.deck.pop();S.discard.push(c);fx('sync');log(`${who(sd)} membuang ${cname(c)} dari atas Deck`);await fx('reveal',sd,[c],a.card);if(isMon(c)&&!rule(c))src=c}
- else if(E.active&&E.active.card.tera)src=E.active.card;
- const ok=src?src.atk.filter(t=>t.fx!=='todo'&&!(t.g||[]).some(x=>x.op==='copyAtk')):[];if(!ok.length)return null;
+/* serangan yang ditiru: s.from millTop = kartu teratas Deck sendiri (tanpa Peraturan), oppTera/oppAct/oppAny/myBench = Pokémon di Arena, oppDeck = N kartu teratas Deck lawan */
+const COPYT=t=>t.fx!=='todo'&&!(t.g||[]).some(x=>x.op==='copyAtk'),maxDmg=c=>Math.max(0,...c.atk.map(t=>t.dmg||0));
+const copyMons=(sd,s)=>{const S=G[sd],E=G[opp(sd)];return(s.from==='oppTera'?[E.active].filter(m=>m&&m.card.tera):s.from==='oppAct'?[E.active]:s.from==='oppAny'?(S.hand.length?[]:inPlay(E)):s.from==='myBench'?S.bench.filter(m=>ownerIs(m.card,s.o)):[]).filter(Boolean).map(m=>m.card)};
+async function copyPick(sd,a,s,at){const S=G[sd],E=G[opp(sd)];let src=null,cs=[];
+ if(s.flip&&!await flip(sd,at.n,at.tx))return null;
+ if(s.from==='millTop'){if(!S.deck.length)return null;const[c]=millDeck(sd,1);fx('sync');log(`${who(sd)} membuang ${cname(c)} dari atas Deck`);await fx('reveal',sd,[c],a.card);if(isMon(c)&&!rule(c))cs=[c]}
+ else if(s.from==='oppDeck'){cs=E.deck.slice(-s.n).reverse();if(cs.length)await fx('reveal',sd,cs,a.card)}else cs=copyMons(sd,s);
+ const bisa=cs.filter(c=>isMon(c)&&c.atk.some(COPYT));if(bisa.length)src=bisa.length>1?(await ask(sd,'cards',{title:'Pilih Pokémon yang serangannya dipakai',cards:cs,pick:c=>bisa.includes(c),min:s.from==='oppDeck'?0:1,max:1,card:a.card,okTx:'Pilih',pref:c=>1+maxDmg(c)}))[0]:bisa[0];
+ if(s.from==='oppDeck')await shuffleDeck(E.sd);
+ const ok=src?src.atk.filter(COPYT):[];if(!ok.length)return null;
  const k=ok.length>1?await ask(sd,'choice',{title:`Pilih serangan ${cname(src)} yang dipakai`,tx:ok.map(t=>`${t.n} ${t.dmg||''}`).join(' · '),opts:ok.map(t=>t.n),pref:()=>ok.reduce((b,t,i)=>(t.dmg||0)>(ok[b].dmg||0)?i:b,0)}):0;
  return ok[k]}
 /* perkiraan damage untuk Bot (koin = nilai harapan) */
 function genDmg(a,at,sd){let b=at.dmg;for(const s of at.g||[]){
- if(s.op==='copyAtk'){const d=G[opp(sd)].active;b=s.from==='oppTera'?(d&&d.card.tera?Math.max(0,...d.card.atk.map(t=>t.dmg||0)):0):40;continue}
+ if(s.op==='copyAtk'){b=s.from==='millTop'?40:s.from==='oppDeck'?60:Math.max(0,...copyMons(sd,s).map(maxDmg));if(s.flip)b/=2;continue}
+ if(s.op==='revealMul'){const D=G[sd].deck;b=s.per*Math.min(s.n,D.length)*D.filter(gp(sd,s.p)).length/Math.max(1,D.length);continue}
+ if(s.op==='optPrizeUp'){if(G[sd].prizes.some(c=>!c.up))b+=s.add;continue}if(s.op==='snipeFlip'){b=s.per*gCount(s.of,sd,a,s)/2;continue}if(s.op==='winIf'){if(gCond(s.if,sd,a,s))b=9999;continue}
+ if(s.op==='ifDid'&&s.then[0].op==='hitAct'){if(G[opp(sd)].bench.length)b=s.then[0].n;continue}
  if(s.op==='flipMul')b=s.per*s.n/2;else if(s.op==='flipAddPer')b+=s.per*s.n/2;else if(s.op==='flipUntilMul')b=s.per;else if(s.op==='flipUntilAdd')b+=s.per;else if(s.op==='flipAdd')b+=s.add/2;else if(s.op==='flip2Add')b+=s.add/4;
  else if(s.op==='flipFail')b/=2;else if(s.op==='addPer')b+=s.per*gCount(s.of,sd,a,s);else if(s.op==='mul')b=s.per*gCount(s.of,sd,a,s);else if(s.op==='addIf'&&gCond(s.if,sd,a,s))b+=s.add;else if(s.op==='snipe')b=s.per?s.per*a.en.length:s.n;else if(s.op==='setBase'){const d=G[opp(sd)].active;b=!s.ex||d&&rule(d.card)?s.n:0}else if(s.op==='addLastHit'&&a.hitT===G[opp(sd)].tn)b+=a.hitD||0;else if(s.op==='millCount')b=s.mode==='mul'?s.per*s.n/4:b+s.per*s.n/4;else if(s.op==='mulHeads')b=s.per;
  else if(s.op==='optDiscBoost'&&a.en.filter(e=>e.k==='energy'&&e.t===s.t).length>=s.k)b+=s.add;else if(s.op==='discEnAnyMul')b=s.per*inPlay(G[sd]).reduce((n,m)=>n+m.en.filter(e=>e.k==='energy').length,0);
@@ -332,23 +418,40 @@ function genDmg(a,at,sd){let b=at.dmg;for(const s of at.g||[]){
 /* ---------- Trainer umum ---------- */
 /* kelas kartu dari generator {k,t,ex,mega,tera,norule,o,nameHas,sameOpp}; daftar = salah satu cocok */
 const GK={any:()=>true,mon:isMon,basic:isBasic,evo:x=>isMon(x)&&x.stage>0,st1:x=>isMon(x)&&x.stage===1,st2:x=>isMon(x)&&x.stage===2,benergy:x=>x.k==='energy',energy:isEn,senergy:x=>x.k==='senergy',item:x=>x.k==='item',supporter:x=>x.k==='supporter',tool:x=>x.k==='tool',stadium:x=>x.k==='stadium',trainer:x=>isTrainer(x)};
-const gp=(sd,ps)=>x=>(ps||[{k:'any'}]).some(p=>GK[p.k](x)&&(!p.t||(isMon(x)?x.type:x.t)===p.t)&&(!p.ex||/ ex$/.test(x.n||''))&&(!p.mega||!!x.mega)&&(!p.tera||!!x.tera)&&(!p.norule||!rule(x))&&ownerIs(x,p.o)&&(!p.nameHas||cname(x).includes(p.nameHas))&&(!p.name||x.n===p.name||cname(x)===p.name)&&(!p.sameOpp||inPlay(G[opp(sd)]).some(m=>m.card.n===x.n)));
-const gm=(sd,ps)=>{const f=gp(sd,ps);return m=>f(m.card)};
+const gp=(sd,ps)=>x=>(ps||[{k:'any'}]).some(p=>GK[p.k](x)&&(!p.t||(isMon(x)?x.type:x.t)===p.t)&&(!p.ex||/ ex$/.test(x.n||''))&&(!p.mega||!!x.mega)&&(!p.tera||!!x.tera)&&(!p.norule||!rule(x))&&ownerIs(x,p.o)&&(!p.nameHas||cname(x).includes(p.nameHas))&&(!p.name||x.n===p.name||cname(x)===p.name)&&(!p.sameOpp||inPlay(G[opp(sd)]).some(m=>m.card.n===x.n))&&(!p.tag||x.tag===p.tag)&&(!p.hpLE||x.hp<=p.hpLE)&&(!p.res||x.res===p.res)&&(!p.atkN||isMon(x)&&x.atk.some(a=>a.n===p.atkN)));
+const gm=(sd,ps)=>m=>(ps||[{k:'any'}]).some(p=>gp(sd,[{...p,t:0}])(m.card)&&(!p.t||isT(m,p.t)));   // Pokémon di Arena: tipe ikut Ability 2 tipe
+const ctrLock=()=>[...inPlay(G.p),...inPlay(G.o)].some(x=>pab(x,'pNoCtrMove')),fullOk=s=>m=>(!s.t||isT(m,s.t))&&(!s.evo||m.card.stage>0);
+const evoHandOk=(sd,m)=>x=>m&&isMon(x)&&x.from===m.card.n&&!x.only&&!noAbMon(sd,x),treeOk=sd=>m=>isBasic(m.card)&&m.t!==G[sd].tn&&G[sd].deck.some(x=>isMon(x)&&x.stage===1&&x.from===m.card.n&&!x.only);
+/* syarat Supporter yang efeknya dipakai serangan: tanpa batas 1 Supporter per giliran */
+const supWhy=(sd,c)=>{const S=G[sd],o={sup:S.sup,noSup:S.noSup,endNow:S.endNow};Object.assign(S,{sup:0,noSup:-1,endNow:0});const w=whyTrainer(sd,c);Object.assign(S,o);return w};
+/* Ability yang mencegah kerusakan (dan efek) dari penyerang tertentu */
+const ndHit=(q,att)=>(!q.ex||rule(att.card))&&(!q.basic||att.card.stage===0)&&(!q.tera||!!att.card.tera)&&(!q.sen||att.en.some(e=>e.k==='senergy'));
+/* evolusi dari Deck: s.who 'bench'|'self'|semua, s.n Pokémon (kosong = tiap Pokémon), s.names = nama kartu evolusinya */
+async function evoMany(sd,c,s){const S=G[sd],done=[],ok=m=>x=>isMon(x)&&!x.only&&(s.names?s.names.includes(x.n):x.from===m.card.n);
+ for(let i=0;i<(s.n||99);i++){const ms=(s.who==='bench'?S.bench:s.who==='self'?[G.abMon]:inPlay(S)).filter(m=>m&&!done.includes(m)&&(!s.p||gm(sd,s.p)(m))&&S.deck.some(ok(m)));if(!ms.length)break;
+  const m=ms.length>1&&s.n?await ask(sd,'mon',{title:'Pilih Pokémon-mu yang berevolusi',mons:ms,ctx:'target',sd,pref:x=>(x===S.active?2:0)+x.card.hp/100}):ms[0];done.push(m);
+  const r=await pickDeck(sd,c,{title:`Pilih kartu evolusi untuk ${cname(m.card)}`,pred:ok(m),max:1,pref:x=>x.hp});if(r.length){S.hand.push(r[0]);await evolveMon(sd,r[0],m,1)}}   // evolveMon mengambil kartunya dari tangan
+ await shuffleDeck(sd)}
 const gParts=s=>(s.lb||'').split(/, dan |, | dan /);   // label tiap kelas untuk "masing-masing 1 lembar"
 const gPref=sd=>x=>isMon(x)?wantPoke(sd)(x)+1:x.k==='supporter'&&!G[sd].hand.some(h=>h.k==='supporter')?3:isEn(x)?1.5:1;
 const anyTS=E=>inPlay(E).some(m=>m.tool||m.en.some(e=>e.k==='senergy'));
 const heal2El=(sd,s)=>{const pm=s.p?gm(sd,s.p):()=>true;return m=>m.dmg>0&&pm(m)&&(!s.minEn||m.en.length>=s.minEn)&&(!s.maxLeft||hp(m)<=s.maxLeft)};
 const gLabel=st=>{const s=st[0];return s.op==='switch'?'Tukar Pokémon Bertarung':s.op==='boostTurn'?`+${s.n} kerusakan giliran ini`:s.op==='find'?`Ambil ${s.n} ${s.lb}`:'Pakai efek ini'};
 /* Pokémon (beserta semua kartunya) ke tangan/Deck; bila itu Pokémon Bertarung, Cadangan maju (tanpa Cadangan = kalah) */
-async function selfTo(sd,m,to){const S=G[sd];if(!m||!inPlay(S).includes(m))return;const cs=[...m.under,m.card,...m.en,...(m.tool?[m.tool]:[])],wasAct=S.active===m;
- if(wasAct)S.active=null;S.bench=S.bench.filter(x=>x!==m);if(to==='hand')S.hand.push(...cs);else{S.deck.push(...cs);await shuffleDeck(sd)}fx('sync');log(`${cname(m.card)} dan semua kartunya kembali ke ${to==='hand'?'tangan':'Deck'}`);
+async function selfTo(sd,m,to,monOnly){const S=G[sd];if(!m||!inPlay(S).includes(m)||to==='hand'&&noHand(sd))return;const cs=[...m.under,m.card,...(monOnly?[]:[...m.en,...toolsOf(m)])],wasAct=S.active===m;if(monOnly)S.discard.push(...m.en,...toolsOf(m));   // monOnly: hanya kartu Pokémon, sisanya ke Trash
+ if(wasAct)S.active=null;S.bench=S.bench.filter(x=>x!==m);if(to==='hand')S.hand.push(...cs);else{S.deck.push(...cs);await shuffleDeck(sd)}fx('sync');log(`${cname(m.card)}${monOnly?'':' dan semua kartunya'} kembali ke ${to==='hand'?'tangan':'Deck'}`);
  if(wasAct){if(S.bench.length){const t=await ask(sd,'mon',{title:'Pilih Pokémon Cadangan yang maju',mons:S.bench,ctx:'promote',sd});swapActive(sd,t)}else endGame(opp(sd))}}
-/* pasang Energi Dasar dari tangan/Trash/Deck ke Pokémon sendiri, Cadangan, atau Pokémon ini */
-async function attachAny(sd,s,self,card){const S=G[sd],src=s.src==='hand'?S.hand:s.src==='discard'?S.discard:S.deck,ok=x=>x.k==='energy'&&(!s.t||x.t===s.t),tg=s.to==='self'?(self&&inPlay(S).includes(self)?[self]:[]):s.to==='bench'?[...S.bench]:inPlay(S);let es=[];G.lastAtt=null;   // G.lastAtt: penerima Energi (Hydrapple ex memulihkannya)
- if(tg.length&&src.some(ok)){es=await ask(sd,'cards',{title:`Pilih ${s.n?'s/d '+s.n:'sesukanya'} Energi Dasar${s.t?' '+TYPES[s.t][0]:''} dari ${s.src==='hand'?'tangan':s.src==='discard'?'Trash':'Deck'} untuk dipasang`,cards:src.filter(ok),all:s.src==='hand'?undefined:src,max:s.n||99,card,pref:()=>1,from:s.src==='hand'?undefined:s.src});es.forEach(e=>src.splice(src.indexOf(e),1))}
+/* pasang Energi dari tangan/Trash/Deck ke Pokémon sendiri (to: self, bench, act; p: kelas Pokémon penerima).
+   Energi: Energi Dasar tipe t, ts = masing-masing s.n lembar tiap tipe, distinct = beda tipe, pe = kelas kartu lain; cnt = jumlah dari gCount */
+const attE=(sd,s)=>s.pe?gp(sd,s.pe):x=>x.k==='energy'&&(!s.t||x.t===s.t)&&(!s.ts||s.ts.includes(x.t)),attT=(sd,s,self)=>{const S=G[sd];return(s.to==='self'?[self]:s.to==='bench'?S.bench:s.to==='act'?[S.active]:inPlay(S)).filter(m=>m&&inPlay(S).includes(m)&&(!s.p||gm(sd,s.p)(m)))};
+const attL=(s,t=s.t)=>s.lb||`Energi Dasar${t?' '+TYPES[t][0]:''}`,SRCD={hand:'tangan',discard:'Trash',deck:'Deck'};
+async function attachAny(sd,s,self,card){const S=G[sd],src=s.src==='hand'?S.hand:s.src==='discard'?S.discard:S.deck,ok=attE(sd,s),tg=attT(sd,s,self),n=s.cnt?gCount(s.cnt,sd,self,s):s.n||99,es=[],got=[];G.lastAtt=null;   // G.lastAtt: penerima Energi (Hydrapple ex memulihkannya)
+ if(tg.length&&n)for(const t of s.ts||[s.t]){const pool=src.filter(x=>ok(x)&&(!s.ts||x.t===t));if(!pool.length)continue;
+  const r=await ask(sd,'cards',{title:`Pilih ${n<99?'s/d '+n:'sesukanya'} ${attL(s,t)}${s.distinct?' beda tipe':''} dari ${SRCD[s.src]} untuk dipasang`,cards:pool,all:s.src==='hand'?undefined:src,max:n,card,pref:()=>1,from:s.src==='hand'?undefined:s.src}),seen=new Set();
+  for(const e of r)if(!s.distinct||!seen.has(e.t)){seen.add(e.t);rm(src,e);es.push(e)}}   // distinct: tipe yang sama kedua kali tetap di Deck
  if(es.length){const one=tg.length===1?tg[0]:s.one?await ask(sd,'mon',{title:`Pilih 1 Pokémon penerima ${es.length} Energi`,mons:tg,ctx:'target',sd,pref:m=>(m===S.active?5:0)+m.card.hp/100}):null;   // one: semua ke 1 Pokémon
-  if(one){es.forEach(e=>{one.en.push(e);fx('energy',one,e)});G.lastAtt=one;fx('sync')}else await ask(sd,'attachEnergies',{energies:es,targets:tg,card,apply:(e,t)=>{t.en.push(e);G.lastAtt=t;fx('energy',t,e);fx('sync')}})}
- if(s.src==='deck')await shuffleDeck(sd);if(es.length)log(`${who(sd)} memasang ${es.length} Energi`)}
+  if(one){es.forEach(e=>{one.en.push(e);got.push([one,e]);fx('energy',one,e)});G.lastAtt=one;fx('sync')}else await ask(sd,'attachEnergies',{energies:es,targets:tg,card,apply:(e,t)=>{t.en.push(e);got.push([t,e]);G.lastAtt=t;fx('energy',t,e);fx('sync')}})}
+ if(s.src==='deck')await shuffleDeck(sd);if(es.length)log(`${who(sd)} memasang ${es.length} Energi`);if(s.src==='hand')for(const[t,e]of got)await handAtt(sd,t,e)}
 async function dropStadium(){const st=G.stadium;if(!st)return;G[st.owner].discard.push(st.card);G.stadium=null;log(`${cname(st.card)} dibuang ke Trash`);fx('sync');await enforceBoth(st.owner)}
 function condWhy(sd,s){const S=G[sd],E=G[opp(sd)],ks=S.koLastC||[];
  if(s.c==='koLast'&&!(s.w==='tr'?ks.some(c=>ownerIs(c,'Tim Roket')):s.w==='mega'?ks.some(c=>c.mega):S.koFlag))return`Hanya jika Pokémon${s.w==='tr'?' Tim Roket':s.w==='mega'?' Mega ex':''}-mu KO di giliran lawan sebelumnya`;
@@ -359,15 +462,33 @@ function condWhy(sd,s){const S=G[sd],E=G[opp(sd)],ks=S.koLastC||[];
  if(s.c==='tera'&&!inPlay(S).some(m=>m.card.tera))return'Butuh Pokémon Terastal di Arena';
  if(s.c==='notFirst'&&S.tn<2)return'Tidak bisa di giliran pertamamu';
  return''}
-function genWhy(sd,c){const S=G[sd],E=G[opp(sd)],hand=S.hand.filter(x=>x!==c);for(const s of c.g){
+function genWhy(sd,c){const S=G[sd],E=G[opp(sd)],me=c.m,hand=S.hand.filter(x=>x!==c);for(const s of c.g){   // c.m: Pokémon pemilik Ability
+ if(s.op==='need'&&!gCond(s.if,sd,me||S.active,s))return s.why;
+ if(s.op==='costTwin'&&!hand.some(x=>x.n===c.n))return'Butuh 2 lembar kartu ini di tangan';
+ if(s.op==='costEnSelf'&&me.en.filter(e=>e.k==='energy'&&e.t===s.t).length<s.n)return`Butuh Energi Dasar ${TYPES[s.t][0]} di Pokémon ini`;
+ if(s.op==='swapDisc'){if(!S.discard.some(gp(sd,s.p)))return`Tidak ada ${s.lb} di Trash`;if(!inPlay(S).some(gm(sd,s.p)))return`Tidak ada ${s.lb} di Arena`}
+ if(s.op==='healFullDisc'&&!(s.tgt==='active'?[S.active]:inPlay(S)).some(m=>m&&m.dmg>0&&fullOk(s)(m)))return'Tidak ada Pokémon yang bisa dipulihkan';
+ if(s.op==='healActCure'&&!(S.active&&(S.active.dmg>0||conds(S.active).length)))return'Pokémon Bertarung tidak perlu dipulihkan';
+ if(s.op==='moveEn1'){const dst=s.to==='self'?me:S.active;if(!(s.from==='bench'?S.bench:inPlay(S)).some(m=>m!==dst&&m.en.some(e=>!s.t||enT(e,s.t,m))))return'Tidak ada Energi yang bisa dipindah'}
+ if(s.op==='moveCtr1'){if(ctrLock())return'Token Kerusakan tidak bisa dipindah (Ability Patrat)';if(inPlay(S).length<2||!inPlay(S).some(m=>m.dmg>0&&ownerIs(m.card,s.o)))return'Tidak ada Token Kerusakan yang bisa dipindah'}
+ if(s.op==='swapDeck'&&!S.deck.some(gp(sd,s.p)))return`Tidak ada ${s.lb} di Deck`;
+ if(s.op==='evoHandSelf'&&!hand.some(evoHandOk(sd,me)))return'Tidak ada kartu evolusinya di tangan';
+ if(s.op==='grandTree'){if(S.tn<2)return'Tidak bisa di giliran pertamamu';if(!inPlay(S).some(treeOk(sd)))return'Tidak ada Pokémon Basic yang bisa berevolusi'}
+ if(s.op==='oppHandBench'){if(!E.hand.length)return'Lawan tidak punya Kartu Pegangan';if(E.bench.length>=bmax(opp(sd)))return'Cadangan lawan penuh'}
+ if(s.op==='handDeckSwap'&&!(S.hand.length&&S.deck.length))return S.deck.length?'Tidak ada Kartu Pegangan':'Deck kosong';
+ if(['deduce','millBottom','peekDisc'].includes(s.op)&&!S.deck.length)return'Deck kosong';
+ if(s.op==='guessHp'&&!hand.some(isMon))return'Tidak ada Pokémon di tangan';
+ if(s.op==='prizeHandSwap'&&!(E.hand.length&&E.prizes.some(x=>!x.up)))return'Lawan tidak punya Kartu Pegangan atau Kartu Point tertutup';
+ if(s.op==='drawUntil'&&s.of&&hand.length-1>=gCount(s.of,sd,me,s))return'Kartu Pegangan sudah cukup';
+ if(s.op==='drawPer'&&s.per==='cnt'&&!gCount(s.of,sd,me,s))return'Tidak ada kartu yang bisa diambil';
  if(s.op==='cond'){const w=condWhy(sd,s);if(w)return w}
  if(s.op==='costDiscard'&&hand.filter(x=>!s.p||gp(sd,s.p)(x)).length<s.n)return s.p?`Butuh ${s.lb} di tangan untuk dibuang`:`Butuh ${s.n} kartu lain di tangan untuk dibuang`;
  if(s.op==='switch'&&!S.bench.length)return'Cadangan kosong';
  if(s.op==='switch'&&s.o&&!(S.active&&ownerIs(S.active.card,s.o)&&S.bench.some(m=>ownerIs(m.card,s.o))))return`Butuh Pokémon ${s.o} di Arena Bertarung dan Cadangan`;
  if(s.op==='switch'&&s.t&&!(S.active&&S.active.card.type===s.t&&S.bench.some(m=>m.card.type===s.t)))return`Butuh Pokémon ${TYPES[s.t][0]} di Arena Bertarung dan Cadangan`;
  if(s.op==='handTop'&&hand.length<s.n)return`Butuh ${s.n} kartu di tangan`;
- if((s.op==='gust'||s.op==='oppSwitch')&&!E.bench.length)return'Lawan tidak punya Pokémon Cadangan';
- if(s.op==='gust'&&s.p&&!E.bench.some(gm(sd,s.p)))return'Tidak ada Pokémon Basic di Cadangan lawan';
+ if((s.op==='gust'||s.op==='oppSwitch'&&!s.may)&&!E.bench.length)return'Lawan tidak punya Pokémon Cadangan';
+ if(s.op==='gust'&&!gustT(sd,me?me.card:c,s).length)return s.p||s.hpLE?'Tidak ada Pokémon yang cocok di Cadangan lawan':'Pokémon lawan terlindung dari efek ini';
  if(['draw','search','shuffleDraw','discardDraw','find','look','akamatsu','gravel','evoDeck'].includes(s.op)&&!S.deck.length)return'Deck kosong';
  if((s.op==='callBasic'||s.op==='find'&&s.to==='bench')&&S.bench.length>=bmax(sd))return'Cadangan penuh';
  if(s.op==='healOne'&&!inPlay(S).some(m=>m.dmg>0))return'Tidak ada Pokémon-mu yang terkena kerusakan';
@@ -377,7 +498,8 @@ function genWhy(sd,c){const S=G[sd],E=G[opp(sd)],hand=S.hand.filter(x=>x!==c);fo
  if(s.op==='recov'&&!S.discard.some(x=>gp(sd,s.p)(x)&&noRecov(x)))return`Tidak ada ${s.lb} di Trash`;
  if(s.op==='recoverDeck'&&!S.discard.some(x=>x.k==='energy'))return'Tidak ada Energi Dasar di Trash';
  if(s.op==='attach'){if(!(s.where==='bench'?S.bench:inPlay(S)).some(gm(sd,s.pt)))return`Tidak ada ${s.lt}${s.where==='bench'?' di Cadangan':''}`;if(s.src==='discard'&&!S.discard.some(gp(sd,s.pe)))return`Tidak ada ${s.lb} di Trash`}
- if(s.op==='attachAny'&&s.src!=='deck'){if(!(s.src==='hand'?hand:S.discard).some(x=>x.k==='energy'&&(!s.t||x.t===s.t)))return`Tidak ada Energi Dasar${s.t?' '+TYPES[s.t][0]:''} di ${s.src==='hand'?'tangan':'Trash'}`;if(s.to==='bench'&&!S.bench.length)return'Cadangan kosong'}
+ if(s.op==='attachAny'&&s.src!=='deck'){if(!(s.src==='hand'?hand:S.discard).some(attE(sd,s)))return`Tidak ada ${attL(s)} di ${SRCD[s.src]}`;if(s.to==='bench'&&!S.bench.length)return'Cadangan kosong'}
+ if(s.op==='attachAny'&&s.p&&!attT(sd,s,me).length)return'Tidak ada Pokémon yang bisa menerima Energi ini';
  if(s.op==='moveEnOwn'&&!(inPlay(S).length>1&&inPlay(S).some(m=>m.en.some(e=>e.k==='energy'&&(!s.t||e.t===s.t)))))return'Tidak ada Energi Dasar yang bisa dipindah';
  if(s.op==='devolve'&&!inPlay(S).some(m=>m.under.some(isMon)&&m.card.type===s.t))return`Tidak ada Pokémon ${TYPES[s.t][0]} yang telah berevolusi`;
  if(s.op==='healCure'&&!inPlay(S).some(m=>m.dmg>0||conds(m).length))return'Tidak ada Pokémon-mu yang perlu dipulihkan';
@@ -391,15 +513,15 @@ function genWhy(sd,c){const S=G[sd],E=G[opp(sd)],hand=S.hand.filter(x=>x!==c);fo
  if(s.op==='gravel'&&!hand.some(isMon))return'Tidak ada Pokémon di tangan';
  if(s.op==='discForDraw'&&!hand.some(gp(sd,s.p)))return`Tidak ada ${s.lb} di tangan`;
  if(s.op==='prizeSwap'&&!S.prizes.length)return'Tidak ada Kartu Point';
- if(s.op==='scoop'&&!S.bench.length)return'Butuh Pokémon Cadangan';
+ if(s.op==='scoop'){if(!S.bench.length)return'Butuh Pokémon Cadangan';if(noHand(sd))return'Ability lawan: Pokémon-mu tidak bisa kembali ke tangan'}
  if(s.op==='either'&&genWhy(sd,{g:s.a})&&genWhy(sd,{g:s.b}))return genWhy(sd,{g:s.a})}
  return''}
-const NOFX=new Set(['cond','firstOk','noRec','selfDeckIf']);   // syarat (genWhy/whyTrainer) & efek yang dibaca actTrainer
+const NOFX=new Set(['cond','firstOk','noRec','selfDeckIf','need']);   // syarat (genWhy/whyTrainer) & efek yang dibaca actTrainer
 async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let last=null,prev=null,done=0;   // last: Pokémon yang baru dipulihkan, prev: Pokémon Bertarung sebelum ditukar, done: efek yang sudah jalan (batal hanya sebelum ada efek)
  for(const s of list||c.g){switch(s.op){
   case'flipIf':{const rs=await flips(sd,s.k||1,cname(c),c.tx),st=rs.every(Boolean)?s.then:s.else;if(st){const r=await genTrainer(sd,c,st);if(r==='cancel')return}break}
   case'bothShuffleDraw':for(const x of[sd,o]){const T=G[x];T.deck.push(...T.hand.splice(0));fx('sync');await shuffleDeck(x)}for(const x of[sd,o]){const n=await drawShow(x,s.n);log(`${who(x)} mengambil ${n} kartu`)}break;
-  case'discEnOppAny':{const okE=e=>!s.special||e.k==='senergy',ms=inPlay(E).filter(m=>m.en.some(okE));if(!ms.length)break;const t=await ask(sd,'mon',{title:`Pilih Pokémon lawan yang ${s.special?'Energi Spesial':'Energi'}-nya dibuang`,mons:ms,ctx:'target',sd:o,pref:m=>m.en.length+(m===E.active?2:0)});
+  case'discEnOppAny':{const okE=e=>!s.special||e.k==='senergy',ms=inPlay(E).filter(m=>m.en.some(okE)&&!effBlocked(m));if(!ms.length)break;const t=await ask(sd,'mon',{title:`Pilih Pokémon lawan yang ${s.special?'Energi Spesial':'Energi'}-nya dibuang`,mons:ms,ctx:'target',sd:o,pref:m=>m.en.length+(m===E.active?2:0)});
    const es=await chooseEn(sd,{en:t.en.filter(okE)},1,`Pilih 1 Energi ${cname(t.card)} untuk dibuang`,c);es.forEach(e=>{t.en.splice(t.en.indexOf(e),1);E.discard.push(e)});fx('sync');log(`${who(sd)} membuang Energi dari ${cname(t.card)}`);break}
   case'moveEnOwn':{const okE=e=>e.k==='energy'&&(!s.t||e.t===s.t),src=await ask(sd,'mon',{title:`Pilih Pokémon-mu yang Energi Dasar${s.t?' '+TYPES[s.t][0]:''}-nya dipindah`,mons:inPlay(S).filter(m=>m.en.some(okE)),ctx:'target',sd,cancel:!done,pref:m=>m===S.active?-1:m.en.length});if(!src)return'cancel';
    const es=await chooseEn(sd,{en:src.en.filter(okE)},1,'Pilih 1 Energi Dasar',c),dst=await ask(sd,'mon',{title:'Pilih Pokémon penerima Energi',mons:inPlay(S).filter(m=>m!==src),ctx:'target',sd,pref:m=>m===S.active?3:1});
@@ -411,7 +533,7 @@ async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let la
   case'shuffleDraw':{S.deck.push(...S.hand.splice(0));fx('sync');await shuffleDeck(sd);const n=await drawShow(sd,s.n);log(`${who(sd)} mengocok tangan ke Deck dan mengambil ${n} kartu`);break}
   case'discardDraw':{S.discard.push(...S.hand.splice(0));fx('sync');const n=await drawShow(sd,s.n);log(`${who(sd)} membuang tangan dan mengambil ${n} kartu`);break}
   case'switch':{const m=await ask(sd,'mon',{title:'Majukan 1 Pokémon Cadangan-mu',mons:S.bench.filter(x=>ownerIs(x.card,s.o)&&(!s.t||x.card.type===s.t)),ctx:'promote',sd,cancel:!done,pref:x=>x.card.atk.some(t=>afford(x,t.cost))?100+hp(x):hp(x)});if(!m)return'cancel';prev=S.active;swapActive(sd,m);log(`${who(sd)} menukar Pokémon Bertarung dengan ${cname(m.card)}`);break}
-  case'gust':{const t=await ask(sd,'mon',{title:'Tarik 1 Pokémon Cadangan lawan',mons:E.bench.filter(s.p?gm(sd,s.p):()=>true),ctx:'gust',sd:o,cancel:!done,pref:x=>(100-hp(x)/10)+(x.card.prize||1)*20});if(!t)return'cancel';swapActive(o,t);log(`${cname(t.card)} ditarik ke Arena Bertarung lawan`);break}
+  case'gust':{const t=await ask(sd,'mon',{title:'Tarik 1 Pokémon Cadangan lawan',mons:gustT(sd,G.atk?{}:c,s),ctx:'gust',sd:o,cancel:!done,pref:x=>(100-hp(x)/10)+(x.card.prize||1)*20});if(!t)return'cancel';swapActive(o,t);log(`${cname(t.card)} ditarik ke Arena Bertarung lawan`);break}
   case'search':await genSearch(sd,c,s);break;
   case'callBasic':{const r=await pickDeck(sd,c,{title:`Pilih s/d ${s.n} Pokémon Basic untuk Cadangan`,pred:isBasic,max:Math.min(s.n,bmax(sd)-S.bench.length),pref:x=>x.hp});r.forEach(x=>toBench(sd,x));log(`${who(sd)} menaruh ${r.length} Pokémon ke Cadangan`);await shuffleDeck(sd);break}
   case'healOne':{const t=await ask(sd,'mon',{title:`Pilih Pokémon-mu yang dipulihkan ${s.n} HP`,mons:inPlay(S).filter(m=>m.dmg>0),ctx:'target',sd,cancel:!done,pref:m=>Math.min(s.n,m.dmg)+(m===S.active?15:0)});if(!t)return'cancel';heal(sd,t,s.n);last=t;break}
@@ -421,11 +543,11 @@ async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let la
   case'find':{const pr=gPref(sd);
    if(s.each){const got=[],parts=gParts(s);for(let i=0;i<s.p.length;i++)got.push(...await pickDeck(sd,c,{title:`Pilih ${s.n} ${parts[i]||'kartu'} untuk tangan`,pred:gp(sd,[s.p[i]]),max:s.n,pref:pr}));
     await toHand(sd,c,got);log(`${who(sd)} mengambil ${got.length} kartu dari Deck`);await shuffleDeck(sd);break}
-   const f=gp(sd,s.p),bench=s.to==='bench',max=Math.min(s.n||99,bench?bmax(sd)-S.bench.length:99),canB=x=>isBasic(x)||!!x.fossil,dest=bench?'untuk Cadangan':s.to==='discard'?'untuk dibuang ke Trash':s.to==='top'?'untuk ditaruh di atas Deck (pilihan pertama paling atas)':'untuk tangan';let r;
+   const f=gp(sd,s.p),bench=s.to==='bench',max=Math.min(s.n||99,bench?bmax(sd)-S.bench.length:99),canB=x=>!x.only&&(s.anySt?isMon(x):isBasic(x)||!!x.fossil),dest=bench?'untuk Cadangan':s.to==='discard'?'untuk dibuang ke Trash':s.to==='top'?'untuk ditaruh di atas Deck (pilihan pertama paling atas)':'untuk tangan';let r;
    if(s.exact){r=S.deck.length?await ask(sd,'cards',{title:`Pilih ${s.n} kartu ${dest}`,cards:[...S.deck],min:Math.min(s.n,S.deck.length),max:s.n,card:c,pref:pr,from:'deck',order:s.to==='top'}):[];r.forEach(x=>S.deck.splice(S.deck.indexOf(x),1))}
    else r=await pickDeck(sd,c,{title:`Pilih ${s.n?'s/d '+s.n:'sesukanya'} ${s.lb} ${dest}`,pred:bench?x=>f(x)&&canB(x):f,max,pref:s.to==='discard'?()=>0:pr});   // fosil boleh ke Cadangan
    if(s.distinct){const seen=new Set();r=r.filter(x=>{if(seen.has(x.t)){S.deck.push(x);return false}seen.add(x.t);return true})}   // satu per tipe
-   if(s.to==='hand')await toHand(sd,c,r);else if(bench)r.forEach(x=>toBench(sd,x));else if(s.to==='discard'){S.discard.push(...r);fx('sync')}
+   if(s.to==='hand')await toHand(sd,c,r);else if(bench)G.lastBench=r.map(x=>toBench(sd,x));else if(s.to==='discard'){S.discard.push(...r);fx('sync')}
    await shuffleDeck(sd);if(s.to==='top'){S.deck.push(...[...r].reverse());fx('sync')}
    log(bench?`${who(sd)} menaruh ${r.length} Pokémon ke Cadangan`:`${who(sd)} ${s.to==='discard'?'membuang':'mengambil'} ${r.length} kartu dari Deck`);break}
   case'look':{const k=Math.min(s.n,S.deck.length);if(!k)break;const cs=s.from==='bottom'?S.deck.slice(0,k):S.deck.slice(-k).reverse(),f=gp(sd,s.p),pr=gPref(sd),where=s.from==='bottom'?'terbawah':'teratas';let got=[];
@@ -451,7 +573,7 @@ async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let la
   case'gravel':{const pool=S.hand.filter(isMon);if(!pool.length)break;const r=await ask(sd,'cards',{title:`Kembalikan s/d ${s.n} Pokémon dari tangan ke Deck`,cards:pool,max:s.n,card:c,pref:x=>wantPoke(sd)(x)<1?1:0});if(!r.length)break;
    r.forEach(x=>S.hand.splice(S.hand.indexOf(x),1));S.deck.push(...r);fx('sync');log(`${who(sd)} memperlihatkan ${r.map(cname).join(', ')} lalu mengembalikannya ke Deck`);
    const g=await pickDeck(sd,c,{title:`Pilih s/d ${r.length} Pokémon untuk tangan`,pred:isMon,max:r.length,pref:wantPoke(sd)});await toHand(sd,c,g);await shuffleDeck(sd);break}
-  case'evoDeck':{const ok=m=>x=>isMon(x)&&x.from===m.card.n&&!x.ab,ms=inPlay(S).filter(m=>S.deck.some(ok(m)));if(!ms.length){await shuffleDeck(sd);break}
+  case'evoDeck':{const ok=m=>x=>isMon(x)&&x.from===m.card.n&&!x.ab&&!x.only,ms=inPlay(S).filter(m=>S.deck.some(ok(m)));if(!ms.length){await shuffleDeck(sd);break}
    const m=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon-mu yang berevolusi',mons:ms,ctx:'target',sd,pref:x=>(x===S.active?2:0)+x.card.hp/100}):ms[0],r=await pickDeck(sd,c,{title:`Pilih kartu evolusi untuk ${cname(m.card)}`,pred:ok(m),max:1,pref:x=>x.hp});
    if(r.length){S.hand.push(r[0]);await evolveMon(sd,r[0],m,1)}await shuffleDeck(sd);break}   // evolveMon mengambil kartunya dari tangan
   case'heal2':{const el=heal2El(sd,s),amt=m=>s.full?m.dmg:s.alt&&ownerIs(m.card,s.alt.o)?s.alt.n:s.n;
@@ -459,13 +581,13 @@ async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let la
    const t=s.tgt==='active'?(S.active&&el(S.active)?S.active:null):await ask(sd,'mon',{title:`Pilih Pokémon-mu yang dipulihkan ${s.full?'sepenuhnya':s.n+' HP'}`,mons:inPlay(S).filter(el),ctx:'target',sd,cancel:!done,pref:m=>Math.min(amt(m),m.dmg)+(m===S.active?15:0)});
    if(!t){if(s.tgt!=='active')return'cancel';break}heal(sd,t,amt(t));last=t;break}
   case'lastEnDisc':if(last&&last.en.length){const es=await chooseEn(sd,last,1,`Pilih 1 Energi ${cname(last.card)} untuk dibuang`,c);es.forEach(e=>{last.en.splice(last.en.indexOf(e),1);S.discard.push(e)});fx('sync')}break;
-  case'lastEnHand':if(last&&last.en.length){const es=last.en.splice(0);S.hand.push(...es);fx('sync');log(`${es.length} Energi ${cname(last.card)} kembali ke tangan`)}break;
+  case'lastEnHand':if(last&&last.en.length&&!noHand(sd)){const es=last.en.splice(0);S.hand.push(...es);fx('sync');log(`${es.length} Energi ${cname(last.card)} kembali ke tangan`)}break;
   case'healPrev':if(prev&&inPlay(S).includes(prev)&&(!s.ex||rule(prev.card)))heal(sd,prev,s.n);break;
   case'prevEnToAct':if(prev&&prev.en.length&&S.active&&S.active!==prev){const es=await ask(sd,'cards',{title:`Pindahkan Energi sesukanya dari ${cname(prev.card)} ke ${cname(S.active.card)}`,cards:[...prev.en],max:prev.en.length,card:c,pref:()=>1});
    es.forEach(e=>{prev.en.splice(prev.en.indexOf(e),1);S.active.en.push(e);fx('energy',S.active,e)});fx('sync');if(es.length)log(`${who(sd)} memindahkan ${es.length} Energi ke ${cname(S.active.card)}`)}break;
   case'drawIf':{const ok=s.if==='oppPz'?E.prizes.length<=s.v:S.hand.length>=s.v,k=s.alt?(ok?s.alt:s.n):ok?s.n:0;if(k){const n=await drawShow(sd,k);log(`${who(sd)} mengambil ${n} kartu`)}break}
-  case'drawUntil':{if(s.allO&&!inPlay(S).every(m=>ownerIs(m.card,s.allO)))break;const k=s.n-S.hand.length;if(k>0){const n=await drawShow(sd,k);log(`${who(sd)} mengambil ${n} kartu`)}break}
-  case'drawPer':{const k=s.per==='oppBench'?E.bench.length:s.per==='oppMega'?inPlay(E).filter(m=>m.card.mega).length:E.hand.filter(isMon).length;if(k){const n=await drawShow(sd,k);log(`${who(sd)} mengambil ${n} kartu`)}break}
+  case'drawUntil':{if(s.allO&&!inPlay(S).every(m=>ownerIs(m.card,s.allO)))break;const k=(s.of?gCount(s.of,sd,G.abMon,s):s.n)-S.hand.length;if(k>0){const n=await drawShow(sd,k);log(`${who(sd)} mengambil ${n} kartu`)}break}
+  case'drawPer':{const k=s.per==='cnt'?gCount(s.of,sd,G.abMon,s):s.per==='oppBench'?E.bench.length:s.per==='oppMega'?inPlay(E).filter(m=>m.card.mega).length:E.hand.filter(isMon).length;if(k){const n=await drawShow(sd,k);log(`${who(sd)} mengambil ${n} kartu`)}break}
   case'shuffleHand':S.deck.push(...S.hand.splice(0));fx('sync');await shuffleDeck(sd);break;
   case'flipDraw':{const h=await flip(sd,cname(c),c.tx),n=await drawShow(sd,h?s.h:s.t);log(`${who(sd)} mengambil ${n} kartu`);break}
   case'lucian':{for(const x of[sd,o]){const T=G[x];T.deck.unshift(...shuf(T.hand.splice(0)))}fx('sync');for(const x of[sd,o]){const h=await flip(x,cname(c),c.tx),n=await drawShow(x,h?s.h:s.t);log(`${who(x)} mengambil ${n} kartu`)}break}
@@ -481,7 +603,7 @@ async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let la
    r.forEach(x=>S.hand.splice(S.hand.indexOf(x),1));S.deck.push(...r);fx('sync');log(`${who(sd)} menaruh ${k} kartu tangan di atas Deck`);break}
   case'endHand':S.endHand={tn:S.tn,n:s.n};break;   // dicek di akhir giliran (loop di engine)
   case'endTurn':S.endNow=1;break;   // actTrainer mengakhiri giliran
-  case'millSelf':{const k=Math.min(s.n,S.deck.length);S.discard.push(...S.deck.splice(S.deck.length-k,k));fx('sync');log(`${who(sd)} membuang ${k} kartu teratas Deck`);break}
+  case'millSelf':{const k=Math.min(s.n,S.deck.length);millDeck(sd,k);fx('sync');log(`${who(sd)} membuang ${k} kartu teratas Deck`);break}
   case'prizeSwap':{const k=S.prizes.length;S.deck.unshift(...shuf(S.prizes.splice(0)));for(let i=0;i<k&&S.deck.length;i++)S.prizes.push(S.deck.pop());fx('sync');log(`${who(sd)} mengganti ${k} Kartu Point dengan kartu teratas Deck`);break}
   case'either':{const ia=!genWhy(sd,{g:s.a}),ib=!genWhy(sd,{g:s.b});if(!ia&&!ib)break;const k=ia&&ib?await ask(sd,'choice',{title:cname(c),tx:c.tx,opts:[gLabel(s.a),gLabel(s.b)],pref:()=>genUseful(sd,{g:s.a})?0:1}):ia?0:1;
    const r=await genTrainer(sd,c,k?s.b:s.a);if(r==='cancel')return'cancel';break}
@@ -489,27 +611,27 @@ async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let la
   case'guardNext':(S.guard=S.guard||[]).push({tn:E.tn+1,n:s.n,t:s.t});log(`${who(sd)}: kerusakan dari serangan lawan berikutnya -${s.n}`);break;
   case'shieldOne':{const t=inPlay(S).length>1?await ask(sd,'mon',{title:'Pilih Pokémon-mu yang terlindung dari serangan Pokémon ex',mons:inPlay(S),ctx:'target',sd,pref:m=>(m===S.active?5:0)+mval(m)}):S.active;if(t){mx(t).shield={tn:E.tn+1,all:1,exOnly:s.exOnly};log(`${cname(t.card)} terlindung dari serangan Pokémon ex di giliran lawan berikutnya`)}break}
   case'noRetPoison':E.noRetP=E.tn+1;log(`Pokémon ${who(o)} yang Racun tidak bisa mundur di giliran berikutnya`);break;
-  case'discTools':{let k=s.n;while(k-->0){const ms=[...inPlay(S),...inPlay(E)].filter(m=>m.tool&&(!DEC[sd].bot||ownerOf(m)===o));if(!ms.length)break;
+  case'discTools':{let k=s.n;while(k-->0){const ms=[...inPlay(S),...inPlay(E)].filter(m=>m.tool&&!effBlocked(m)&&(!DEC[sd].bot||ownerOf(m)===o));if(!ms.length)break;
     const t=await ask(sd,'mon',{title:`Pilih Pokémon yang Pokémon Tool-nya dibuang (${s.n-k}/${s.n})`,mons:ms,ctx:'target',sd,cancel:k<s.n-1||!done,pref:m=>ownerOf(m)===o?2:-1});if(!t){if(k===s.n-1&&!done)return'cancel';break}
-    G[ownerOf(t)].discard.push(t.tool);log(`${cname(t.tool)} dibuang ke Trash`);t.tool=null;fx('sync')}await resolveKO();break}
-  case'discToolSen':{const ms=inPlay(E).filter(m=>m.tool||m.en.some(e=>e.k==='senergy'));if(!ms.length)break;const t=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon lawan: buang 1 Pokémon Tool dan 1 Energi Spesialnya',mons:ms,ctx:'target',sd:o,pref:m=>(m.tool?1:0)+(m.en.some(e=>e.k==='senergy')?1:0)+(m===E.active?.5:0)}):ms[0];
-   if(t.tool){E.discard.push(t.tool);log(`${cname(t.tool)} dibuang ke Trash`);t.tool=null}const se=t.en.filter(e=>e.k==='senergy');if(se.length){const[e]=await chooseEn(sd,{en:se},1,'Pilih 1 Energi Spesial untuk dibuang',c);t.en.splice(t.en.indexOf(e),1);E.discard.push(e);log(`${cname(e)} dibuang ke Trash`)}fx('sync');await resolveKO();break}
-  case'megaton':{for(const m of inPlay(E)){if(m.tool){E.discard.push(m.tool);m.tool=null}for(const e of m.en.filter(e=>e.k==='senergy')){m.en.splice(m.en.indexOf(e),1);E.discard.push(e)}}
+    const tl=await pickTool(sd,t,c);dropTool(ownerOf(t),t,tl);log(`${cname(tl)} dibuang ke Trash`);fx('sync')}await resolveKO();break}
+  case'discToolSen':{const ms=inPlay(E).filter(m=>!effBlocked(m)&&(m.tool||m.en.some(e=>e.k==='senergy')));if(!ms.length)break;const t=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon lawan: buang 1 Pokémon Tool dan 1 Energi Spesialnya',mons:ms,ctx:'target',sd:o,pref:m=>(m.tool?1:0)+(m.en.some(e=>e.k==='senergy')?1:0)+(m===E.active?.5:0)}):ms[0];
+   if(t.tool){const tl=await pickTool(sd,t,c);dropTool(o,t,tl);log(`${cname(tl)} dibuang ke Trash`)}const se=t.en.filter(e=>e.k==='senergy');if(se.length){const[e]=await chooseEn(sd,{en:se},1,'Pilih 1 Energi Spesial untuk dibuang',c);t.en.splice(t.en.indexOf(e),1);E.discard.push(e);log(`${cname(e)} dibuang ke Trash`)}fx('sync');await resolveKO();break}
+  case'megaton':{for(const m of inPlay(E).filter(m=>!effBlocked(m))){for(const tl of toolsOf(m))dropTool(o,m,tl);for(const e of m.en.filter(e=>e.k==='senergy')){m.en.splice(m.en.indexOf(e),1);E.discard.push(e)}}
    fx('sync');log('Pokémon Tool dan Energi Spesial lawan dibuang ke Trash');await dropStadium();await resolveKO();break}
-  case'burnOne':{const opts=[];for(const m of inPlay(E)){if(m.tool)opts.push({c:m.tool,m});for(const e of m.en)if(e.k==='senergy')opts.push({c:e,m})}if(G.stadium)opts.push({c:G.stadium.card,st:1});if(!opts.length)break;
+  case'burnOne':{const opts=[];for(const m of inPlay(E).filter(m=>!effBlocked(m))){for(const tl of toolsOf(m))opts.push({c:tl,m});for(const e of m.en)if(e.k==='senergy')opts.push({c:e,m})}if(G.stadium)opts.push({c:G.stadium.card,st:1});if(!opts.length)break;
    const r=await ask(sd,'cards',{title:'Pilih 1 Pokémon Tool atau Energi Spesial lawan, atau Stadium, untuk dibuang',cards:opts.map(x=>x.c),min:1,max:1,card:c,okTx:'Buang',pref:x=>G.stadium&&x===G.stadium.card?(G.stadium.owner===sd?.1:1):2}),x=opts.find(q=>q.c===r[0])||opts[0];
-   if(x.st)await dropStadium();else{if(x.m.tool===x.c)x.m.tool=null;else x.m.en.splice(x.m.en.indexOf(x.c),1);E.discard.push(x.c);log(`${cname(x.c)} dibuang ke Trash`);fx('sync')}await resolveKO();break}
-  case'benchEnToAct':{const es=S.bench.flatMap(m=>m.en);if(!es.length||!S.active)break;const r=await ask(sd,'cards',{title:`Pilih s/d ${s.n} Energi di Pokémon Cadangan untuk dipindah ke ${cname(S.active.card)}`,cards:es,max:s.n,card:c,pref:()=>1});
+   if(x.st)await dropStadium();else{if(x.c.k==='tool')dropTool(o,x.m,x.c);else{rm(x.m.en,x.c);E.discard.push(x.c)}log(`${cname(x.c)} dibuang ke Trash`);fx('sync')}await resolveKO();break}
+  case'benchEnToAct':{const es=S.bench.flatMap(m=>m.en);if(!es.length||!S.active)break;const r=await ask(sd,'cards',{title:`Pilih ${s.n>9?'sesukanya':'s/d '+s.n} Energi di Pokémon Cadangan untuk dipindah ke ${cname(S.active.card)}`,cards:es,max:s.n,card:c,pref:()=>1});
    for(const e of r){const h=S.bench.find(m=>m.en.includes(e));h.en.splice(h.en.indexOf(e),1);S.active.en.push(e);fx('energy',S.active,e)}fx('sync');if(r.length)log(`${who(sd)} memindahkan ${r.length} Energi ke ${cname(S.active.card)}`);break}
-  case'oppEnToHand':{const ms=inPlay(E).filter(m=>m.en.length);if(!ms.length)break;const t=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon lawan yang 1 Energinya kembali ke tangan lawan',mons:ms,ctx:'target',sd:o,pref:m=>m.en.length+(m===E.active?2:0)}):ms[0];
+  case'oppEnToHand':{const ms=inPlay(E).filter(m=>m.en.length&&!effBlocked(m));if(!ms.length||noHand(o))break;const t=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon lawan yang 1 Energinya kembali ke tangan lawan',mons:ms,ctx:'target',sd:o,pref:m=>m.en.length+(m===E.active?2:0)}):ms[0];
    const[e]=await chooseEn(sd,t,1,'Pilih 1 Energi',c);t.en.splice(t.en.indexOf(e),1);E.hand.push(e);fx('sync');log(`${cname(e)} kembali ke tangan ${who(o)}`);break}
-  case'oppSwitch':if(E.bench.length){const t=await ask(o,'mon',{title:`${who(sd)} memakai ${cname(c)}: pilih Pokémon Cadangan-mu yang maju`,mons:E.bench,ctx:'promote',sd:o});swapActive(o,t);log(`${who(o)} menukar Pokémon Bertarung dengan ${cname(t.card)}`)}break;   // lawan yang memilih
-  case'oppStatus':if(E.active){for(const k of s.s){if(k==='poison'||k==='burn'){if(!condBlocked(E.active))E.active[k]=1}else setSp(E.active,o,k)}fx('sync');log(`${cname(E.active.card)} menjadi ${s.s.map(k=>CONDN[k]).join(' dan ')}`)}break;
-  case'bothStatus':for(const x of[sd,o]){const m=G[x].active;if(m&&m.card.type!==s.not)setSp(m,x,s.s)}break;
-  case'flipCtr':{if(await flip(sd,cname(c),c.tx)){const t=inPlay(E).length>1?await ask(sd,'mon',{title:`Letakkan ${s.h} Token Kerusakan pada 1 Pokémon lawan`,mons:inPlay(E),ctx:'target',sd:o,pref:m=>hp(m)<=10*s.h?100+(m.card.prize||1):-hp(m)/10}):E.active;if(t){t.dmg+=10*s.h;fx('hit',t.id,10*s.h,null,1);log(`${cname(t.card)} menerima ${s.h} Token Kerusakan`)}}
+  case'oppSwitch':if(E.bench.length&&!effBlocked(E.active)){const t=await ask(o,'mon',{title:`${who(sd)} memakai ${cname(c)}: pilih Pokémon Cadangan-mu yang maju`,mons:E.bench,ctx:'promote',sd:o});swapActive(o,t);log(`${who(o)} menukar Pokémon Bertarung dengan ${cname(t.card)}`)}break;   // lawan yang memilih
+  case'oppStatus':if(E.active&&!effBlocked(E.active)){for(const k of s.s){if(k==='poison'||k==='burn'){if(!condBlocked(E.active))E.active[k]=1}else setSp(E.active,o,k)}fx('sync');log(`${cname(E.active.card)} menjadi ${s.s.map(k=>CONDN[k]).join(' dan ')}`)}break;
+  case'bothStatus':for(const x of[sd,o]){const m=G[x].active;if(m&&!isT(m,s.not)&&!effBlocked(m))setSp(m,x,s.s)}break;
+  case'flipCtr':{if(await flip(sd,cname(c),c.tx)){const ts=inPlay(E).filter(m=>!effBlocked(m)),t=ts.length>1?await ask(sd,'mon',{title:`Letakkan ${s.h} Token Kerusakan pada 1 Pokémon lawan`,mons:ts,ctx:'target',sd:o,pref:m=>hp(m)<=10*s.h?100+(m.card.prize||1):-hp(m)/10}):ts[0];if(t){t.dmg+=10*s.h;fx('hit',t.id,10*s.h,null,1);log(`${cname(t.card)} menerima ${s.h} Token Kerusakan`)}}
    else if(S.active){S.active.dmg+=10*s.t;fx('hit',S.active.id,10*s.t,null,1);log(`${cname(S.active.card)} menerima ${s.t} Token Kerusakan`)}await resolveKO();break}
   case'scoop':{const t=await ask(sd,'mon',{title:'Pilih Pokémon-mu yang kembali ke tangan bersama semua kartunya',mons:inPlay(S),ctx:'target',sd,cancel:!done,pref:m=>(m===S.active?40:0)+m.dmg-mval(m)*10});if(!t)return'cancel';
-   const wasAct=S.active===t;S.hand.push(...t.under,t.card,...t.en,...(t.tool?[t.tool]:[]));if(wasAct)S.active=null;S.bench=S.bench.filter(x=>x!==t);fx('sync');log(`${cname(t.card)} dan semua kartunya kembali ke tangan`);
+   const wasAct=S.active===t;S.hand.push(...t.under,t.card,...t.en,...toolsOf(t));if(wasAct)S.active=null;S.bench=S.bench.filter(x=>x!==t);fx('sync');log(`${cname(t.card)} dan semua kartunya kembali ke tangan`);
    if(wasAct){const m=await ask(sd,'mon',{title:'Pilih Pokémon Cadangan yang maju',mons:S.bench,ctx:'promote',sd});swapActive(sd,m)}break}
   case'oppTopBench':{const k=Math.min(s.n,E.deck.length);if(!k)break;const cs=E.deck.slice(-k).reverse(),room=bmax(o)-E.bench.length;await fx('reveal',o,cs,c);
    const r=room>0&&cs.some(isBasic)?await ask(sd,'cards',{title:'Pilih Pokémon Basic sesukanya untuk Cadangan lawan',cards:cs,pick:isBasic,max:room,card:c,pref:x=>200-x.hp,from:'deck'}):[];
@@ -518,43 +640,86 @@ async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let la
   case'oppHandPick':{if(sd==='p')await fx('lookHand',[...E.hand]);const pool=E.hand.filter(gp(sd,s.p));if(!pool.length)break;
    const r=await ask(sd,'cards',{title:`Pilih ${s.to==='discard'?'s/d ':''}${s.n} ${s.lb} dari tangan lawan untuk ${s.to==='discard'?'dibuang':'ditaruh di bawah Deck lawan'}`,cards:pool,all:E.hand,min:s.to==='bottom'?Math.min(s.n,pool.length):0,max:s.n,card:c,pref:()=>1});
    r.forEach(x=>{E.hand.splice(E.hand.indexOf(x),1);if(s.to==='discard')E.discard.push(x);else E.deck.unshift(x)});fx('sync');if(r.length)log(`${r.map(cname).join(', ')} dari tangan ${who(o)} ${s.to==='discard'?'dibuang':'ditaruh di bawah Deck'}`);break}
-  case'ctrPick':for(let i=0;i<s.k;i++){const ts=inPlay(E).filter(t=>!effBlocked(t)&&!(stOp('stBenchSafe')&&t!==E.active));if(!ts.length)break;const t=ts.length>1?await ask(sd,'mon',{title:`Pilih Pokémon lawan yang menerima ${s.n} Token Kerusakan`,mons:ts,ctx:'target',sd:o,pref:x=>hp(x)<=10*s.n?1000+(x.card.prize||1)*10:-hp(x)}):ts[0];
-   t.dmg+=10*s.n;fx('hit',t.id,10*s.n,null,1);log(`${cname(t.card)} menerima ${s.n} Token Kerusakan`)}await resolveKO();break;
+  case'ctrPick':{const kena=[];for(let i=0;i<s.k;i++){const ts=inPlay(E).filter(t=>!effBlocked(t)&&!(s.distinct&&kena.includes(t))&&!(stOp('stBenchSafe')&&t!==E.active));if(!ts.length)break;const t=ts.length>1?await ask(sd,'mon',{title:`Pilih Pokémon lawan yang menerima ${s.n} Token Kerusakan`,mons:ts,ctx:'target',sd:o,pref:x=>hp(x)<=10*s.n?1000+(x.card.prize||1)*10:-hp(x)}):ts[0];
+   kena.push(t);t.dmg+=10*s.n;fx('hit',t.id,10*s.n,null,1);log(`${cname(t.card)} menerima ${s.n} Token Kerusakan`)}await resolveKO();break}
   case'selfTo':await selfTo(sd,G.abMon,s.to);break;
   case'attachAny':await attachAny(sd,s,G.abMon,c);if(!G.lastAtt&&s.src!=='deck'){if(!done)return'cancel';return}break;   // tidak ada yang dipasang: langkah "Setelah itu" tidak jalan
   case'promoteSelf':{const m=G.abMon;if(m&&S.bench.includes(m)){swapActive(sd,m);log(`${cname(m.card)} maju ke Arena Bertarung`)}break}
-  case'gatherEn':{const m=G.abMon;if(!m||S.active!==m)break;const src=inPlay(S).filter(x=>x!==m&&x.en.length),es=src.flatMap(x=>x.en);if(!es.length)break;   // "Jika ditukar": hanya bila Pokémon ini sudah maju
+  case'gatherEn':{const m=G.abMon;if(!m||S.active!==m)break;const src=inPlay(S).filter(x=>x!==m&&x.en.length),es=src.flatMap(x=>x.en.filter(e=>!s.t||enT(e,s.t,x)));if(!es.length)break;   // "Jika ditukar": hanya bila Pokémon ini sudah maju
    const r=await ask(sd,'cards',{title:`Pindahkan Energi sesukanya ke ${cname(m.card)}`,cards:es,max:es.length,card:c,pref:()=>1});
    for(const e of r){const h=src.find(x=>x.en.includes(e));h.en.splice(h.en.indexOf(e),1);m.en.push(e);fx('energy',m,e)}fx('sync');if(r.length)log(`${who(sd)} memindahkan ${r.length} Energi ke ${cname(m.card)}`);break}
   case'healAttached':if(G.lastAtt&&inPlay(S).includes(G.lastAtt))heal(sd,G.lastAtt,s.n);break;
   case'devolve':{const ms=inPlay(S).filter(m=>m.under.some(isMon)&&m.card.type===s.t);if(!ms.length)break;   // Jam Mencurigakan: kartu evolusi kembali ke tangan, tidak bisa berevolusi lagi giliran ini
    const m=ms.length>1?await ask(sd,'mon',{title:`Pilih Pokémon ${TYPES[s.t][0]} yang tingkat evolusinya diturunkan`,mons:ms,ctx:'target',sd,cancel:!done,pref:x=>x.dmg}):ms[0];if(!m)return'cancel';
    const st=m.under.filter(isMon).length,k=st>1?1+await ask(sd,'choice',{title:`Lepas berapa kartu evolusi dari ${cname(m.card)}?`,tx:c.tx,opts:Array.from({length:st},(_,i)=>`${i+1} kartu`),pref:()=>0}):1;
-   for(let i=0;i<k&&m.under.some(isMon);i++){S.hand.push(m.card);m.card=m.under.pop()}m.noEvo=S.tn;if(!(stOp('stKeepConf')&&m.sp==='confused'))m.sp=null;m.poison=0;m.burn=0;m.x={};fx('sync');log(`${cname(m.card)}: tingkat evolusi turun, ${k} kartu kembali ke tangan`);await resolveKO();break}
+   for(let i=0;i<k&&m.under.some(isMon)&&!noHand(sd);i++){S.hand.push(m.card);m.card=m.under.pop()}m.noEvo=S.tn;if(!(stOp('stKeepConf')&&m.sp==='confused'))m.sp=null;m.poison=0;m.burn=0;m.x={};fx('sync');log(`${cname(m.card)}: tingkat evolusi turun, ${k} kartu kembali ke tangan`);await resolveKO();break}
   case'bothDraw':for(const x of[sd,o]){const n=await drawShow(x,s.n);log(`${who(x)} mengambil ${n} kartu`)}break;
   case'dropStadium':await dropStadium();break;
   case'toolSelf':{const m=G.abMon;if(m&&!m.tool){const r=await pickDeck(sd,c,{title:'Pilih 1 Pokémon Tool untuk dipasang',pred:x=>x.k==='tool',max:1,pref:()=>1});if(r.length){m.tool=r[0];log(`${who(sd)} memasang ${cname(r[0])} ke ${cname(m.card)}`);fx('sync')}}await shuffleDeck(sd);break}
-  case'oppRedraw':{const k=E.hand.length;E.deck.unshift(...shuf(E.hand.splice(0)));fx('sync');const n=await drawShow(o,k);log(`${who(o)} menaruh ${k} kartu tangan di bawah Deck lalu mengambil ${n} kartu`);break}
+  case'oppRedraw':{const k=E.hand.length,cs=E.hand.splice(0);if(s.to==='deck'){E.deck.push(...cs);fx('sync');await shuffleDeck(o)}else{E.deck.unshift(...shuf(cs));fx('sync')}const n=await drawShow(o,s.n||k);log(`${who(o)} ${s.to==='deck'?'mengocok':'menaruh'} ${k} kartu tangan ${s.to==='deck'?'ke':'di bawah'} Deck lalu mengambil ${n} kartu`);break}
+  case'st':{const m=G.abMon||S.active,X={ign:{},post:[]},at={n:isMon(c)&&c.ab?c.ab.n:cname(c),tx:isMon(c)&&c.ab?c.ab.tx:c.tx||'',g:[],cost:''};if(s.fl)X.fl=await flips(sd,s.fl,at.n,at.tx);for(const t of s.g)await genStep(sd,m,at,X,t);break}   // langkah serangan dipakai Ability
+  case'boostSelf':{const m=G.abMon;if(m)mx(m).boost={n:s.n,tn:S.tn};break}
+  case'ctrSelf':{const m=G.abMon;if(!m)break;m.dmg+=10*s.n;fx('hit',m.id,10*s.n,null,1);log(`${cname(m.card)} menerima ${s.n} Token Kerusakan`);break}
+  case'costEnSelf':{const m=G.abMon,r=await chooseEn(sd,{en:m.en.filter(e=>e.k==='energy'&&e.t===s.t)},s.n,'Pilih Energi untuk dibuang',c);r.forEach(e=>{rm(m.en,e);S.discard.push(e)});fx('sync');break}
+  case'healFullDisc':for(const m of(s.tgt==='active'?[S.active]:inPlay(S)).filter(m=>m&&m.dmg>0&&fullOk(s)(m)))if(heal(sd,m,m.dmg)&&m.en.length){S.discard.push(...m.en.splice(0));fx('sync');log(`Semua Energi ${cname(m.card)} dibuang`)}break;
+  case'healActCure':{const m=S.active;if(!m)break;heal(sd,m,s.n);const cs=conds(m);if(cs.length)cureOne(m,cs.length>1?await ask(sd,'cond',{conds:cs,mon:m}):cs[0]);break}
+  case'moveEnFree':{const all=inPlay(S).flatMap(m=>m.en.filter(e=>!s.t||enT(e,s.t,m)).map(e=>({e,m})));if(!all.length||inPlay(S).length<2||DEC[sd].bot)break;const r=await ask(sd,'cards',{title:'Pilih Energi sesukanya untuk dipindah',cards:all.map(x=>x.e),max:all.length,card:c,okTx:'Pindahkan',pref:()=>0});if(!r.length)break;   // Bot membiarkan Energinya
+   all.forEach(({e,m})=>{if(r.includes(e))rm(m.en,e)});await ask(sd,'attachEnergies',{energies:r,targets:inPlay(S),card:c,apply:(e,t)=>{t.en.push(e);fx('energy',t,e);fx('sync')}});log(`${who(sd)} memindahkan ${r.length} Energi`);break}
+  case'moveEn1':{const dst=s.to==='self'?G.abMon:S.active,okE=m=>e=>!s.t||enT(e,s.t,m),ms=(s.from==='bench'?S.bench:inPlay(S)).filter(m=>m!==dst&&m.en.some(okE(m)));if(!dst||!ms.length)break;
+   const f=ms.length>1?await ask(sd,'mon',{title:`Pilih Pokémon-mu yang 1 Energinya dipindah ke ${cname(dst.card)}`,mons:ms,ctx:'target',sd,cancel:!done}):ms[0];if(!f)return'cancel';const[e]=await chooseEn(sd,{en:f.en.filter(okE(f))},1,'Pilih 1 Energi',c);rm(f.en,e);dst.en.push(e);fx('energy',dst,e);fx('sync');log(`Energi ${cname(f.card)} dipindah ke ${cname(dst.card)}`);break}
+  case'moveCtr1':{const f=await ask(sd,'mon',{title:`Pilih Pokémon ${s.o} yang 1 Token Kerusakannya dipindah`,mons:inPlay(S).filter(m=>m.dmg>0&&ownerIs(m.card,s.o)),ctx:'target',sd,cancel:!done});if(!f)return'cancel';const t=await ask(sd,'mon',{title:'Pilih Pokémon-mu penerima token',mons:inPlay(S).filter(m=>m!==f),ctx:'target',sd,cancel:!done});if(!t)return'cancel';
+   f.dmg-=10;t.dmg+=10;fx('hit',t.id,10,null,1);fx('sync');log(`1 Token Kerusakan pindah dari ${cname(f.card)} ke ${cname(t.card)}`);break}
+  case'enToNew':{const t=(G.lastBench||[])[0],m=G.abMon;if(!t||!m||!m.en.length)break;const[e]=await chooseEn(sd,m,1,`Pilih 1 Energi untuk dipindah ke ${cname(t.card)}`,c);rm(m.en,e);t.en.push(e);fx('energy',t,e);fx('sync');break}
+  case'swapDeck':{const m=G.abMon;if(!m||!inPlay(S).includes(m))break;const r=await pickDeck(sd,c,{title:`Pilih 1 ${s.lb} dari Deck untuk ditukar dengan ${cname(m.card)}`,pred:gp(sd,s.p),max:1,pref:x=>x.hp});if(r.length)swapCard(m,r[0],S.deck);await shuffleDeck(sd);break}
+  case'costTwin':{const x=S.hand.find(h=>h!==c&&h.n===c.n);if(!x)return'cancel';G.twin=x;break}   // dibuang bersama kartu pertama sesudah pilihan selesai (swapDisc)
+  case'swapDisc':{const r=await ask(sd,'cards',{title:`Pilih 1 ${s.lb} dari Trash`,cards:S.discard.filter(gp(sd,s.p)),all:S.discard,max:1,card:c,pref:x=>x.hp,from:'discard'});if(!r.length)return'cancel';
+   const ms=inPlay(S).filter(gm(sd,s.p)),m=ms.length>1?await ask(sd,'mon',{title:`Pilih Pokémon-mu yang ditukar dengan ${cname(r[0])}`,mons:ms,ctx:'target',sd,cancel:true}):ms[0];if(!m)return'cancel';
+   if(G.twin&&S.hand.includes(G.twin)){rm(S.hand,G.twin);S.discard.push(G.twin)}G.twin=null;rm(S.discard,r[0]);swapCard(m,r[0],S.discard);break}
+  case'evoMany':await evoMany(sd,c,s);break;
+  case'evoHandSelf':{const m=G.abMon,ok=evoHandOk(sd,m),pool=S.hand.filter(ok);if(!pool.length)break;const r=await ask(sd,'cards',{title:`Pilih kartu evolusi untuk ${cname(m.card)}`,cards:pool,max:1,card:c,pref:x=>x.hp});if(!r.length)return'cancel';await evolveMon(sd,r[0],m);if(inPlay(S).includes(m)){m.dmg+=10*s.ctr;fx('hit',m.id,10*s.ctr,null,1);log(`${cname(m.card)} menerima ${s.ctr} Token Kerusakan`)}break}
+  case'grandTree':{const ms=inPlay(S).filter(treeOk(sd));if(!ms.length)break;const m=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon Basic yang berevolusi',mons:ms,ctx:'target',sd,cancel:!done,pref:x=>(x===S.active?2:0)+x.en.length}):ms[0];if(!m)return'cancel';
+   for(const st of[1,2]){const r=await pickDeck(sd,c,{title:`Pilih kartu Stage ${st} untuk ${cname(m.card)}`,pred:x=>isMon(x)&&x.stage===st&&x.from===m.card.n&&!x.only,max:1,pref:x=>x.hp});if(!r.length)break;S.hand.push(r[0]);await evolveMon(sd,r[0],m,1)}await shuffleDeck(sd);break}
+  case'oppHandBench':{if(sd==='p')await fx('lookHand',[...E.hand]);const pool=E.hand.filter(gp(sd,s.p)),n=Math.min(s.n,bmax(o)-E.bench.length);if(!pool.length||n<=0)break;const r=await ask(sd,'cards',{title:`Pilih ${s.n>9?'sesukanya':'s/d '+n} Pokémon Basic dari tangan lawan untuk Cadangan lawan`,cards:pool,max:n,card:c,pref:x=>200-x.hp});r.forEach(x=>{rm(E.hand,x);toBench(o,x)});fx('sync');if(r.length)log(`${r.map(cname).join(', ')} masuk Cadangan ${who(o)}`);break}
+  case'handDeckSwap':{const r=await ask(sd,'cards',{title:'Pilih 1 kartu tangan untuk ditukar dengan kartu teratas Deck',cards:[...S.hand],min:1,max:1,card:c,cost:!done,okTx:'Tukar',pref:()=>1});if(!r||!r.length)return'cancel';const t=S.deck.pop();rm(S.hand,r[0]);S.deck.push(r[0]);S.hand.push(t);fx('sync');await fx('drawn',sd,[t]);log(`${who(sd)} menukar 1 kartu tangan dengan kartu teratas Deck`);break}
+  case'selfDeckTop':{const m=G.abMon;if(!m||!inPlay(S).includes(m))break;const act=S.active===m;S.discard.push(...m.en,...toolsOf(m));m.en=[];S.bench=S.bench.filter(x=>x!==m);if(act)S.active=null;S.deck.push(...m.under,m.card);fx('sync');log(`${cname(m.card)} kembali ke atas Deck`);break}
+  case'millBottom':{const cs=S.deck.splice(0,s.n);S.discard.push(...cs);fx('sync');log(`${who(sd)} membuang ${cs.length} kartu terbawah Deck`);break}
+  case'peekDisc':{const t=S.deck[S.deck.length-1];if(!t)break;const r=await ask(sd,'cards',{title:'Kartu teratas Deck-mu. Pilih untuk membuangnya ke Trash',cards:[t],max:1,card:c,okTx:'Buang',pref:x=>gPref(sd)(x)>1?0:1});if(r.length){millDeck(sd,1);fx('sync');log(`${who(sd)} membuang ${cname(t)} dari atas Deck`)}else log(`${who(sd)} melihat kartu teratas Deck`);break}
+  case'deduce':{const k=Math.min(s.n,S.deck.length);if(!k)break;const cs=S.deck.slice(-k).reverse(),q=await ask(sd,'choice',{title:`${k} kartu teratas Deck-mu`,tx:cs.map(cname).join(', '),opts:['Atur urutan, taruh di atas Deck','Kocok, taruh di bawah Deck'],pref:()=>0});
+   if(q===1){S.deck.splice(-k);S.deck.unshift(...shuf(cs));fx('sync');log(`${who(sd)} menaruh ${k} kartu teratas di bawah Deck`);break}
+   const r=await ask(sd,'cards',{title:`Urutkan ${k} kartu: yang dipilih pertama jadi paling atas`,cards:cs,min:k,max:k,card:c,okTx:'Kembalikan',order:1,pref:gPref(sd)});S.deck.splice(-k);S.deck.push(...[...r].reverse());fx('sync');break}
+  case'guessHp':{const[x]=await ask(sd,'cards',{title:'Pilih 1 Pokémon dari tanganmu untuk ditebak HP-nya',cards:S.hand.filter(isMon),min:1,max:1,card:c,cost:true,pref:()=>1});if(!x)return'cancel';
+   const lo=Math.max(30,x.hp-10*rnd(5)),ops=[0,1,2,3,4].map(i=>lo+10*i),k=await ask(o,'choice',{title:`Tebak HP ${cname(x)}`,tx:c.tx,opts:ops.map(h=>'HP '+h),pref:()=>rnd(5)}),ok=ops[k]===x.hp;   // shortcut: pilihan ganda 5 angka, bukan tebakan bebas; ganti bila ada masukan angka
+   log(`${who(o)} menebak HP ${ops[k]}: ${cname(x)} HP ${x.hp}, ${ok?'benar':'salah'}`);await fx('reveal',sd,[x],c);const w=ok?o:sd,n=await drawShow(w,4);log(`${who(w)} mengambil ${n} kartu`);break}
+  case'surge':{const mau=DEC[o].bot?S.prizes.length>1&&E.prizes.length<=S.prizes.length:!await ask(o,'choice',{title:'Kedua pemain mengambil 1 Kartu Point?',tx:c.tx,opts:['Bersedia','Tidak bersedia']});log(`${who(o)} ${mau?'bersedia':'tidak bersedia'}`);
+   if(mau){await takePrizes(sd,1);await takePrizes(o,1);const w=winnersNow();if(w.length)endGame(w.length>1?'tie':w[0])}else{const n=await drawShow(sd,4);log(`${who(sd)} mengambil ${n} kartu`)}break}
+  case'prizeHandSwap':{const pool=E.prizes.filter(x=>!x.up);if(!pool.length||!E.hand.length)break;const z=pool[rnd(pool.length)],h=E.hand[rnd(E.hand.length)];z.up=1;log(`${who(sd)} membuka Kartu Point ${cname(z)} dan melihat 1 kartu tangan ${who(o)}`);await fx('reveal',sd,sd==='p'?[z,h]:[z],c);
+   const v=x=>x.k==='supporter'?3:x.prize>1?4:isMon(x)?2:1;if(DEC[sd].bot?v(h)>v(z):await ask(sd,'confirm',{title:'Tukar kedua kartu itu?',tx:`Kartu Point: ${cname(z)}. Tangan lawan: ${cname(h)}.`,card:c})){E.prizes[E.prizes.indexOf(z)]=h;E.hand[E.hand.indexOf(h)]=z;delete z.up;h.up=1;log('Kedua kartu ditukar')}fx('sync');break}
+  case'prizeTurn':S.prizeTurn={tn:S.tn,o:s.o,n:s.n};log(`${who(sd)}: +${s.n} Kartu Point bila Pokémon ${s.o} membuat KO giliran ini`);break;   // dibaca koCount
   case'discTo':for(const x of s.both?[o,sd]:[o]){const T=G[x],k=T.hand.length-s.n;if(k<=0)continue;   // lawan lebih dulu; tiap pemain memilih kartunya sendiri
    const r=await ask(x,'cards',{title:`${cname(c)}: buang ${k} kartu dari tanganmu hingga tersisa ${s.n}`,cards:[...T.hand],min:k,max:k,card:c,okTx:'Buang',pref:h=>isEn(h)?3:isMon(h)?1:2});
    r.forEach(h=>{T.hand.splice(T.hand.indexOf(h),1);T.discard.push(h)});fx('sync');log(`${who(x)} membuang ${r.length} kartu`)}break}
   if(!NOFX.has(s.op))done++}}
 /* Ability umum yang dipakai (1x/giliran) atau saat berevolusi dari tangan (evo=1): langkahnya sama dengan Trainer umum */
-const ABTRIG=new Set(['once','onEvo','onBench','selfKO','nameLock']),abFx=m=>(m.card.ab.g||[]).filter(s=>!ABTRIG.has(s.op));   // pemicu & syarat vs langkah efek
+const ABTRIG=new Set(['once','onEvo','onBench','onIn','onOut','onMate','koFx','selfKO','nameLock']),abFx=m=>(m.card.ab.g||[]).filter(s=>!ABTRIG.has(s.op));   // pemicu & syarat vs langkah efek
 AB.gen={why:(sd,m,evo)=>{const S=G[sd],g=m.card.ab.g||[],tr=g.find(s=>s.op==='once')||{},lk=g.find(s=>s.op==='nameLock');if(abOff(m))return'Ability sedang tidak aktif';if(!evo&&!tr.many&&m.used.gen)return'Sudah dipakai giliran ini';
  if(lk&&(S.abUsed||[]).some(u=>u.tn===S.tn&&u.n.includes(lk.w)))return`Ability ${lk.w} sudah dipakai giliran ini`;   // nameLock: satu Ability bernama itu per giliran
  if(tr.actAb&&!(S.active&&S.active.card.ab&&S.active.card.ab.n===tr.actAb&&!abOff(S.active)))return`Hanya jika Pokémon Bertarung-mu punya Ability ${tr.actAb}`;
- if(tr.pos==='act'&&S.active!==m)return'Hanya saat Pokémon ini di Arena Bertarung';if(tr.pos==='bench'&&S.active===m)return'Hanya saat Pokémon ini di Cadangan';return genWhy(sd,{g:abFx(m)})},
- async run(sd,m){G.abMon=m;try{const r=await genTrainer(sd,m.card,abFx(m));if(r==='cancel')return'cancel';m.used.gen=1;(G[sd].abUsed=G[sd].abUsed||[]).push({tn:G[sd].tn,n:m.card.ab.n});   // G.abMon: "Pokémon ini" untuk langkah efek
-  if(m.card.ab.g.some(s=>s.op==='selfKO')&&inPlay(G[sd]).includes(m)){m.dmg=Math.max(m.dmg,maxHp(m));log(`${cname(m.card)} KO karena Ability-nya sendiri`);fx('sync');await resolveKO()}}finally{G.abMon=null}}};
+ if(tr.pos==='act'&&S.active!==m)return'Hanya saat Pokémon ini di Arena Bertarung';if(tr.pos==='bench'&&S.active===m)return'Hanya saat Pokémon ini di Cadangan';return genWhy(sd,{g:abFx(m),m})},
+ async run(sd,m){const c=m.card,ab0=G.abMon;G.abMon=m;try{const r=await genTrainer(sd,c,abFx(m));if(r==='cancel')return'cancel';if(m.card===c)m.used.gen=1;(G[sd].abUsed=G[sd].abUsed||[]).push({tn:G[sd].tn,n:c.ab.n});   // G.abMon: "Pokémon ini" untuk langkah efek
+  if(c.ab.g.some(s=>s.op==='selfKO')&&inPlay(G[sd]).includes(m)){m.dmg=Math.max(m.dmg,maxHp(m));log(`${cname(m.card)} KO karena Ability-nya sendiri`);fx('sync');await resolveKO()}}finally{G.abMon=ab0}}};
 /* Stadium yang efeknya dipakai pemain (1x per giliran, kedua pemain); langkahnya sama dengan Trainer umum */
 const stUseOf=()=>G&&G.stadium&&(G.stadium.card.g||[]).find(s=>s.op==='stUse');
 function whyStadium(sd){const u=stUseOf(),S=G[sd];if(!u)return'Stadium ini tidak punya efek yang bisa dipakai';if(G.cur!==sd)return'Bukan giliranmu';if(S.used.stad)return'Efek Stadium sudah dipakai giliran ini';
  if(u.sup&&!(S.supPlayed&&(!u.supName||cname(S.supPlayed).includes(u.supName))))return u.supName?`Mainkan Supporter ${u.supName} dulu giliran ini`:'Mainkan Supporter dulu giliran ini';return genWhy(sd,{g:u.g})}
 async function actStadium(sd){const w=whyStadium(sd);if(w)return w;const S=G[sd],c=G.stadium.card;log(`${who(sd)} memakai efek Stadium ${cname(c)}`);
- const r=await genTrainer(sd,c,stUseOf().g);if(r==='cancel'){log('Dibatalkan');return}S.used.stad=1;fx('sync');if(S.endNow&&!DEC[sd].bot){log('Giliran berakhir karena efek Stadium');finishTurn()}}
+ const r=await genTrainer(sd,c,stUseOf().g);if(r==='cancel'){log('Dibatalkan');return}S.used.stad=1;fx('sync');await moveFx();await resolveKO();if(G.over)return;if(S.endNow&&!DEC[sd].bot){log('Giliran berakhir karena efek Stadium');finishTurn()}}
 /* Bot: Trainer umum dipakai bila masuk akal */
-function genUseful(sd,c){const S=G[sd],E=G[opp(sd)],a=S.active,canHit=()=>a&&a.card.atk.some((_,k)=>!whyAttack(sd,k));for(const s of c.g){
+function genUseful(sd,c){const S=G[sd],E=G[opp(sd)],a=S.active,canHit=()=>a&&a.card.atk.some((_,k)=>!whyAttack(sd,k)),me=c.m;for(const s of c.g){
+ if(s.op==='ctrSelf'&&!(me&&me===a&&canHit()&&hp(me)>10*s.n+50))return false;
+ if(s.op==='promoteSelf'&&me&&!(!canHit()&&me.card.atk.some(t=>afford(me,t.cost))))return false;
+ if(s.op==='st'){const f=s.g.flatMap(t=>t.op==='ifHeads'?t.then:[t])[0].op;if((f==='discEnOpp'||f==='oppEnHand')&&!(E.active&&E.active.en.length)||f==='statusPick'&&!(E.active&&!conds(E.active).length)||(f==='handToDeck'||f==='discHandRand')&&!E.hand.length)return false}
+ if(['moveCtr1','moveEn1','moveEnFree','handDeckSwap','swapDisc','selfDeckTop','costTwin'].includes(s.op))return false;   // butuh pertimbangan, Bot tidak memakainya
+ if(s.op==='surge'&&S.prizes.length>E.prizes.length)return false;
  if(s.op==='costDiscard'&&S.hand.length<s.n+3)return false;
  if((s.op==='draw'||s.op==='shuffleDraw')&&S.hand.length>5)return false;
  if(s.op==='discardDraw'&&S.hand.length>3)return false;
@@ -569,9 +734,10 @@ function genUseful(sd,c){const S=G[sd],E=G[opp(sd)],a=S.active,canHit=()=>a&&a.c
  if((s.op==='recover'||s.op==='recov')&&S.hand.length>6)return false;
  if(['endTurn','prizeSwap','millSelf','scoop','gravel','handTop','devolve'].includes(s.op)||s.op==='find'&&(s.to==='discard'||s.to==='top'))return false;   // butuh pertimbangan, Bot tidak memakainya
  if(['shuffleHand','redraw','lucian','discHand'].includes(s.op)&&S.hand.length>4)return false;
- if(s.op==='oppRedraw'&&E.hand.length<5)return false;
- if(s.op==='drawUntil'&&!s.allO&&S.hand.length>=s.n-1)return false;
+ if(s.op==='oppRedraw'&&E.hand.length<(s.n||4)+1)return false;
+ if(s.op==='drawUntil'&&!s.allO&&!s.of&&S.hand.length>=s.n-1)return false;
  if(s.op==='discTo'&&(s.both?S.hand.length>s.n+1:E.hand.length<=s.n))return false;
+ if(s.op==='healFullDisc')return false;
  if(s.op==='heal2'&&!(s.tgt==='all'?inPlay(S).filter(m=>heal2El(sd,s)(m)&&m.dmg>=30).length>=2:inPlay(S).some(m=>heal2El(sd,s)(m)&&m.dmg>=40)))return false;
  if(s.op==='boostTurn'&&!(canHit()&&(!s.ex||E.active&&rule(E.active.card))&&(!s.t||a.card.type===s.t)&&(!s.norule||!rule(a.card))))return false;
  if(s.op==='guardNext'&&s.t&&!(a&&a.card.type===s.t))return false;
@@ -593,32 +759,44 @@ function genUseful(sd,c){const S=G[sd],E=G[opp(sd)],a=S.active,canHit=()=>a&&a.c
 const stOps=op=>G&&G.stadium&&G.stadium.card.g?G.stadium.card.g.filter(s=>s.op===op):[],stOp=op=>stOps(op)[0];
 const toolsOff=()=>!!stOp('stToolsOff');
 const ownerIs=(c,o)=>!o||(c.ni||c.n||'').includes('<'+o+'>');
-const tOps=(m,op)=>m&&m.tool&&m.tool.g&&!toolsOff()?m.tool.g.filter(s=>s.op===op):[];
+/* Tool di Pokémon m; Rotom ex mengizinkan Tool kedua (tool2). tl di hasil tOps = kartu Tool asal langkah itu */
+const toolsOf=m=>m?[m.tool,m.tool2].filter(Boolean):[],tOps=(m,op)=>m&&m.tool&&!toolsOff()?toolsOf(m).flatMap(tl=>(tl.g||[]).filter(s=>s.op===op).map(s=>({...s,tl}))):[];
+const twoTools=m=>cname(m.card).includes('Rotom')&&inPlay(G[ownerOf(m)]).some(x=>pab(x,'pTwoTools'));
+function dropTool(sd,m,tl){if(m.tool2===tl)m.tool2=null;else if(m.tool===tl){m.tool=m.tool2||null;m.tool2=null}else return;G[sd].discard.push(tl)}
+const pickTool=async(sd,m,c)=>m.tool2?(await ask(sd,'cards',{title:'Pilih 1 Pokémon Tool untuk dibuang',cards:toolsOf(m),min:1,max:1,card:c,cost:true,pref:()=>1}))[0]:m.tool;
+/* Ability Rotom ex hilang: Tool kedua dibuang (pemiliknya yang memilih) */
+async function fixTools(){let k=0;for(const sd of['p','o'])for(const m of inPlay(G[sd]))if(m.tool2&&!twoTools(m)){const tl=await pickTool(sd,m,m.card);dropTool(sd,m,tl);log(`${cname(tl)} dibuang: ${cname(m.card)} hanya boleh memakai 1 Pokémon Tool`);k++;fx('sync')}return k}
 const enOps=(m,op)=>m?m.en.filter(e=>e.g).flatMap(e=>e.g.filter(s=>s.op===op).map(s=>({...s,card:e}))):[];
-const abOff=m=>stOps('stNoAb').some(s=>m.card.type===s.t)||!!(G&&G.p&&m.card.ab&&(oppActOff(m)||dampOff(m)));   // Stadium yang menghapus Ability tipe tertentu, Flutter Mane, Psyduck
+const abOff=m=>stOps('stNoAb').some(s=>m.card.type===s.t)||!!(G&&G.p&&m.card.ab&&(oppActOff(m)||dampOff(m)||ruleOff(m)));   // Stadium yang menghapus Ability tipe tertentu, Flutter Mane, Psyduck
 /* dicek langsung dari data Ability (tanpa abOff) agar tidak saling memanggil */
-const oppActOff=m=>{const sd=ownerOf(m),oa=G[opp(sd)].active,s=oa&&oa.card.ab&&oa.card.ab.passive&&(oa.card.ab.g||[]).find(x=>x.op==='pOppActNoAb');return!!(s&&G[sd].active===m&&m.card.ab.n!==s.except&&!stOps('stNoAb').some(t=>oa.card.type===t.t))};   // Pokémon Bertarung lawan tanpa Ability
+const oppActOff=m=>{const sd=ownerOf(m),oa=G[opp(sd)].active,s=oa&&oa.card.ab&&oa.card.ab.passive&&(oa.card.ab.g||[]).find(x=>x.op==='pOppActNoAb');return!!(s&&G[sd].active===m&&m.card.ab.n!==s.except&&!rawP(m,'pNoAbEff')&&!stOps('stNoAb').some(t=>oa.card.type===t.t))};   // Pokémon Bertarung lawan tanpa Ability
+const rawP=(x,op)=>x&&x.card.ab&&x.card.ab.passive&&(x.card.ab.g||[]).find(s=>s.op===op);
+const ruleOff=m=>{const sd=ownerOf(m),on=(x,op)=>rawP(x,op)&&!stOps('stNoAb').some(t=>x.card.type===t.t)&&!(rawP(m,'pNoAbEff')&&ownerOf(x)!==sd);   // Iron Thorns ex (Peraturan selain Futur), Gastrodon (Stage 2 di Cadangan)
+ return rule(m.card)&&m.card.tag!=='futur'&&[G.p.active,G.o.active].some(x=>on(x,'pNoAbRule'))||m.card.stage===2&&G[sd].bench.includes(m)&&[...G.p.bench,...G.o.bench].some(x=>on(x,'pNoAbSt2'))};
 const dampOff=m=>(m.card.ab.g||[]).some(s=>s.op==='selfKO')&&[...inPlay(G.p),...inPlay(G.o)].some(x=>x.card.ab&&x.card.ab.passive&&(x.card.ab.g||[]).some(s=>s.op==='pDamp'));   // tanpa Ability yang membuat KO diri sendiri
-function maxHp(m){let h=m.card.hp;for(const s of tOps(m,'hpUp'))if(ownerIs(m.card,s.o)&&(!s.t||m.card.type===s.t))h+=s.n;for(const s of enOps(m,'hpUp'))if(!s.t||m.card.type===s.t)h+=s.n;for(const s of stOps('stHp'))if(s.stage===m.card.stage)h+=s.n;return h}
+function maxHp(m){let h=m.card.hp;for(const s of tOps(m,'hpUp'))if(ownerIs(m.card,s.o)&&(!s.t||m.card.type===s.t))h+=s.n;for(const s of enOps(m,'hpUp'))if(!s.t||m.card.type===s.t)h+=s.n;for(const s of stOps('stHp'))if(s.name?m.card.n===s.name:s.stage===m.card.stage)h+=s.n;
+ if(G&&G.p){const q=pab(m,'pHp'),S=G[ownerOf(m)];if(q)h+=q.per?q.n*gCount(q.per,S.sd,m,q):q.n;const t=inPlay(S).includes(m)&&inPlay(S).map(x=>pab(x,'pTeamHp')).find(Boolean);if(t)h+=t.n}return h}   // pTeamHp: Ludicolo (tidak berlipat)
 function senProv(c,m){let out=['C'];for(const s of c.g){if(s.op==='provIf'&&(s.stage!=null&&m.card.stage===s.stage||s.evo&&m.card.stage>0))return Array(s.n).fill(s.t);if(s.op==='prov')out=Array(s.n).fill(s.t)}return out}
 function atkCost(m,cost){const c=atkCost0(m,cost),u=G&&G.p&&m.x&&m.x.costUp;return u&&u.tn===G[ownerOf(m)].tn?c+'C'.repeat(u.n):c}   // costUp: efek serangan lawan, +N Bening giliran ini
-function atkCost0(m,cost){const ab=m.card.ab&&m.card.ab.passive&&m.card.ab.g&&!abOff(m)?m.card.ab.g:[],nm=k=>(m.card.atk.find(a=>a.n===k)||{}).cost===cost,cs=ab.find(s=>s.op==='pCostSet'),cd=ab.find(s=>s.op==='pCostDownPer');
- if(G&&G.p&&cs&&nm(cs.atk)&&G[opp(ownerOf(m))].discard.some(x=>cname(x).includes(cs.w)))cost=cs.cost;   // Kyurem: kartu Colress di Trash lawan
+function atkCost0(m,cost){const nm=k=>(m.card.atk.find(a=>a.n===k)||{}).cost===cost,cs=pab(m,'pCostSet'),cd=pab(m,'pCostDownPer'),cl=pab(m,'pCostLess');
+ if(G&&G.p&&cs&&nm(cs.atk)&&(!cs.w||G[opp(ownerOf(m))].discard.some(x=>cname(x).includes(cs.w))))cost=cs.cost;
+ if(G&&G.p&&cl)for(let i=cl.all?9:gCount(cl.per,ownerOf(m),m,cl);i>0&&cost.includes('C');i--){const j=cost.lastIndexOf('C');cost=cost.slice(0,j)+cost.slice(j+1)}   // Incineroar ex, Crabominable, Veluza, Decidueye ex: {Bening} berkurang   // Kyurem: kartu Colress di Trash lawan
  if(G&&G.p&&cd&&nm(cd.atk))for(let i=G.prizeN-G[opp(ownerOf(m))].prizes.length;i>0&&cost.includes('C');i--){const j=cost.lastIndexOf('C');cost=cost.slice(0,j)+cost.slice(j+1)}   // Ursaluna: -1 {Bening} per Kartu Point yang diambil lawan
- const td=tOps(m,'costDown'),oa=G&&G.p&&G[opp(ownerOf(m))].active,up=m.card.stage===0&&!!pab(oa,'pOppBasicCost');if(!td.length&&!up&&!(m.card.tera&&stOp('stTeraCost')))return cost;let c=cost;const sd=ownerOf(m),S=G[sd],E=G[opp(sd)],drop=any=>{const i=c.indexOf('C');c=i>=0?c.slice(0,i)+c.slice(i+1):any?c.slice(0,-1):c};
+ const td=tOps(m,'costDown'),oa=G&&G.p&&G[opp(ownerOf(m))].active,up=m.card.stage===0&&!!pab(oa,'pOppBasicCost')&&!pab(m,'pNoAbEff');if(!td.length&&!up&&!(m.card.tera&&stOp('stTeraCost')))return cost;let c=cost;const sd=ownerOf(m),S=G[sd],E=G[opp(sd)],drop=any=>{const i=c.indexOf('C');c=i>=0?c.slice(0,i)+c.slice(i+1):any?c.slice(0,-1):c};
  for(const s of td){if(s.if==='behind'&&!(S.prizes.length>E.prizes.length)||s.tera&&!m.card.tera||!ownerIs(m.card,s.o))continue;drop(s.any)}
  if(stOp('stTeraCost')&&m.card.tera)c+='C';if(up)c+='C';return c}   // up: Ability lawan (Fosil Akar Usang) +1 Energi untuk Pokémon Basic
 function retMod(m,r){if(G&&G.p&&m.x&&m.x.costUp&&m.x.costUp.tn===G[ownerOf(m)].tn)r+=m.x.costUp.n;if(G&&G.p){const A=[G.p.active,G.o.active];if(A.includes(m))r+=A.filter(a=>tOps(a,'gravity').length).length}
  for(const s of stOps('stFreeRet'))if(ownerIs(m.card,s.o)&&s.o)r=0;for(const s of stOps('stRetDown'))if(m.card.n===s.name)r-=s.n;
  if(G&&G.p&&isBasic(m.card)&&inPlay(G[ownerOf(m)]).some(x=>pab(x,'pBasicFreeRet')))r=0;return r}   // Latias ex: Pokémon Basic sendiri tanpa biaya Mundur
-const condBlocked=m=>!!(m.card.fossil||stOp('stNoCondEn')&&m.en.length);   // fosil & Lokasi Festival: tidak bisa terkena Kondisi Khusus
-const noEffFrom=m=>!!(pab(m,'pNoEff')||pab(m,'pBenchSafe')&&!pab(m,'pBenchSafe').dmgOnly&&G[ownerOf(m)].active!==m||enOps(m,'senNoEff').some(s=>!s.t||m.card.type===s.t)||teamNoEff(m));
+const condBlocked=(m,s)=>!!(m.card.fossil||stOp('stNoCondEn')&&m.en.length||s&&(pab(m,'pNoCond')||{}).s===s);   // fosil & Lokasi Festival: tidak bisa terkena Kondisi Khusus
+const noEffFrom=m=>!!(pab(m,'pNoEff')||(q=>q&&q.eff&&G.cur&&ownerOf(m)!==G.cur&&G[G.cur].active&&ndHit(q,G[G.cur].active))(pab(m,'pNoDmg'))||pab(m,'pBenchSafe')&&!pab(m,'pBenchSafe').dmgOnly&&G[ownerOf(m)].active!==m||enOps(m,'senNoEff').some(s=>!s.t||m.card.type===s.t)||teamNoEff(m));
 const teamNoEff=m=>{if(!G||!G.p)return false;const S=G[ownerOf(m)];   // Rabsca: Cadangan sendiri; Articuno Tim Roket: Pokémon Basic Tim Roket sendiri
  return inPlay(S).some(x=>{const s=pab(x,'pBenchGuard');return s&&s.eff&&S.active!==m})||isBasic(m.card)&&inPlay(S).some(x=>{const s=pab(x,'pTeamNoEff');return s&&ownerIs(m.card,s.o)})};
 /* buang Pokémon Tool / Energi Spesial Pokémon lawan (efek serangan) */
-function stripOpp(E,ms,s){for(const m of ms){if(effBlocked(m))continue;if(s.tool&&m.tool){E.discard.push(m.tool);log(`${cname(m.tool)} dibuang dari ${cname(m.card)}`);m.tool=null}if(s.sen)for(const e of m.en.filter(e=>e.k==='senergy')){m.en.splice(m.en.indexOf(e),1);E.discard.push(e);log(`${cname(e)} dibuang dari ${cname(m.card)}`)}}fx('sync')}
+function stripOpp(E,ms,s){for(const m of ms){if(effBlocked(m))continue;if(s.tool)for(const tl of toolsOf(m)){dropTool(E.sd,m,tl);log(`${cname(tl)} dibuang dari ${cname(m.card)}`)}if(s.sen)for(const e of m.en.filter(e=>e.k==='senergy')){m.en.splice(m.en.indexOf(e),1);E.discard.push(e);log(`${cname(e)} dibuang dari ${cname(m.card)}`)}}fx('sync')}
 /* akhir giliran: efek tertunda dari serangan lawan ("Pada akhir giliran lawan berikutnya, ...") */
-async function endTurnFx(sd){const S=G[sd];for(const m of[...inPlay(S)]){const q=m.x&&m.x.doom;if(!q||q.tn!==S.tn)continue;m.x.doom=null;
+async function endTurnFx(sd){const S=G[sd],es=S.discard.filter(x=>x.k==='energy');if(S.active&&es.length&&tOps(S.active,'endAtt').length){const r=await ask(sd,'cards',{title:`${cname(S.active.card)}: pilih 1 Energi Dasar dari Trash untuk dipasang`,cards:es,all:S.discard,max:1,card:S.active.tool,okTx:'Pasang',pref:()=>1,from:'discard'});r.forEach(e=>{rm(S.discard,e);S.active.en.push(e);fx('energy',S.active,e);log(`${who(sd)} memasang ${cname(e)} ke ${cname(S.active.card)}`)});fx('sync')}   // Jam Pasir Kekuatan
+ for(const m of[...inPlay(S)]){const q=m.x&&m.x.doom;if(!q||q.tn!==S.tn)continue;m.x.doom=null;
   if(q.kind==='ctr'){m.dmg+=10*q.n;fx('hit',m.id,10*q.n,null,1);log(`${cname(m.card)} menerima ${q.n} Token Kerusakan (efek serangan sebelumnya)`)}
   else if(q.kind==='ko'){m.dmg=Math.max(m.dmg,maxHp(m));log(`${cname(m.card)} KO (efek serangan sebelumnya)`)}
   else{const act=S.active===m;discardMon(sd,m);fx('sync');log(`${cname(m.card)} dan semua kartunya dibuang ke Trash (efek serangan sebelumnya)`);if(act){if(!S.bench.length)return endGame(opp(sd));swapActive(sd,await ask(sd,'mon',{title:'Pilih Pokémon Cadangan yang maju',mons:S.bench,ctx:'promote',sd}))}}}
@@ -629,13 +807,13 @@ async function afterAttach(sd,m){const S=G[sd],q=m.x&&m.x.enCtr;if(q&&q.tn===S.t
 /* Pokémon Basic masuk Cadangan di giliran sendiri (Reruntuhan Berbahaya) */
 function benchPlaced(sd,m){const s=stOp('stBenchCtr');if(s&&G.cur===sd&&m.card.type!==s.not&&isBasic(m.card)){m.dmg+=10*s.n;fx('hit',m.id,10*s.n,null,1);log(`${cname(m.card)} menerima ${s.n} Token Kerusakan (Stadium)`)}}
 /* pemicu saat Pokémon Bertarung terkena damage serangan lawan: Tool & Energi Spesial */
-async function onHitFx(def,defSd,att){const asd=opp(defSd),D=G[defSd],A=G[asd];
- for(const s of[...tOps(def,'onHit'),...enOps(def,'onHit')]){if(s.o&&!ownerIs(def.card,s.o))continue;if(s.weakMatch&&def.card.weak!==att.card.type)continue;
+async function onHitFx(def,defSd,att,d){const asd=opp(defSd),D=G[defSd],A=G[asd];
+ for(const s of[...tOps(def,'onHit'),...enOps(def,'onHit')]){if(s.o&&!ownerIs(def.card,s.o))continue;if(s.weakMatch&&!isT(att,def.card.weak)||s.minD&&d<s.minD||s.byMega&&!att.card.mega||s.notMega&&def.card.mega)continue;
   if(s.draw){const n=await drawShow(defSd,s.draw);log(`${cname(def.card)}: ${who(defSd)} mengambil ${n} kartu`)}
   if(s.ctr){await fx('pause');att.dmg+=10*s.ctr;fx('hit',att.id,10*s.ctr,null,1);log(`${cname(def.card)}: ${cname(att.card)} menerima ${s.ctr} Token Kerusakan`)}
   if(s.status){if(s.status==='poison')att.poison=1;else if(s.status==='burn')att.burn=1;else setSp(att,asd,s.status);fx('sync')}
   if(s.moveAtkEn&&att.en.length&&A.bench.length){const[e]=await chooseEn(defSd,att,1,`Pilih 1 Energi ${cname(att.card)} untuk dipindah`,def.tool),t=await ask(defSd,'mon',{title:'Pindahkan 1 Energi penyerang ke Pokémon Cadangan lawan',mons:A.bench,ctx:'target',sd:asd,pref:x=>-x.en.length});att.en.splice(att.en.indexOf(e),1);t.en.push(e);fx('sync');log(`Energi ${cname(att.card)} dipindah ke ${cname(t.card)}`)}
-  if(s.discard&&def.tool&&s.card===undefined){D.discard.push(def.tool);log(`${cname(def.tool)} dibuang ke Trash`);def.tool=null;fx('sync')}}}
+  if(s.discard&&s.tl){dropTool(defSd,def,s.tl);log(`${cname(s.tl)} dibuang ke Trash`);fx('sync')}}}
 /* pengurangan Kartu Point yang diambil lawan (Tool pemilik tertentu / Energi Legasi 1x per permainan) */
 function prizeCut(m,sd){let n=0;for(const s of tOps(m,'prizeMinus'))if(ownerIs(m.card,s.o))n++;
  for(const s of enOps(m,'prizeMinus'))if(!s.once||!G[sd].legacyUsed){n++;if(s.once)G[sd].legacyUsed=1}return Math.min(1,n)}
@@ -651,7 +829,7 @@ async function onAttachFx(sd,c,m){const S=G[sd];for(const s of c.g||[]){
 let FAMS=null,EVO=null;
 const hasEvo=n=>(EVO||(EVO=new Set(Object.values(CARDS).map(c=>c.from).filter(Boolean)))).has(n);   // nama ini masih punya evolusi di seluruh CARDS, termasuk kartu yang efeknya belum didukung
 function genFams(){if(FAMS)return FAMS;const P=Object.keys(CARDS).filter(k=>CARDS[k].k==='pokemon'&&!CARDS[k].hide),by={};P.forEach(k=>(by[CARDS[k].n]=by[CARDS[k].n]||[]).push(k));
- FAMS=[];for(const k of P){const c=CARDS[k];if(hasEvo(c.n)||c.stage===0&&!(c.prize>1||c.hp>=110))continue;const ch=[k];let cur=c,ok=1;   // lini utuh saja: Dreepy-Drakloak tanpa Dragapult bukan lini
+ FAMS=[];for(const k of P){const c=CARDS[k];if(c.only||hasEvo(c.n)||c.stage===0&&!(c.prize>1||c.hp>=110))continue;const ch=[k];let cur=c,ok=1;   // lini utuh saja: Dreepy-Drakloak tanpa Dragapult bukan lini
   while(cur.stage>0){const pre=by[cur.from];if(!pre){ok=0;break}const pk=pre.find(x=>CARDS[x].stage===cur.stage-1);if(!pk){ok=0;break}ch.unshift(pk);cur=CARDS[pk]}
   if(ok&&c.atk.some(a=>a.dmg>=60||a.g))FAMS.push(ch)}
  return FAMS}

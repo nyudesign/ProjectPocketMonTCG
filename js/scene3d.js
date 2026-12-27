@@ -347,8 +347,8 @@ function lay(){
    add(mon.id,mon.card,{sd,zone,mon,x,z,s,y,up:!hid,rz:spin(mon)});
    const n=mon.en.length,st=Math.min(.2,.5/Math.max(n,1))*s;
    mon.en.forEach((e,i)=>add(e.id,e,{sd,zone:'att',par:mon,x,z:z-m*(i+1)*st,s,y:.09-i*.011,up:!hid}));
-   if(mon.tool)add(mon.tool.id,mon.tool,{sd,zone:'att',par:mon,x:x+.14*s,z:z+m*.22*s,s,y:.08,up:!hid,lab:cname(mon.tool),labi:'tool',labc:'#0f766e',laby:-m*.63})}
-  S.prizes.forEach((c,i)=>add(c.id,c,{sd,zone:'pz',x:Z.pri(i,m)[0],z:Z.pri(i,m)[1],s:Z.pri(i,m)[2],up:0}));   // Prize di meja selalu tertutup
+   toolsOf(mon).forEach((t,i)=>add(t.id,t,{sd,zone:'att',par:mon,x:x+(.14+.12*i)*s,z:z+m*.22*s,s,y:.08-i*.01,up:!hid,lab:cname(t),labi:'tool',labc:'#0f766e',laby:-m*(.63+.2*i)}))}
+  S.prizes.forEach((c,i)=>add(c.id,c,{sd,zone:'pz',x:Z.pri(i,m)[0],z:Z.pri(i,m)[1],s:Z.pri(i,m)[2],up:c.up?1:0}));   // Prize tertutup, kecuali yang dibuka efek kartu (Cresselia, Robot Pengganggu)
   for(let i=0;i<Math.min(4,Math.ceil(S.deck.length/12));i++){const[x,z,s]=Z.dk(m);add('dk'+sd+i,null,{sd,zone:'dk',x,z,s,up:0,y:.06+i*.05})}
   const t=S.discard[S.discard.length-1];if(t){const[x,z,s]=Z.dis(m);add(t.id,t,{sd,zone:'dis',x,z,s})}
   const n=S.hand.length,D=UI.deal&&UI.deal[sd],MU=UI.mull&&UI.mull.sd===sd;
