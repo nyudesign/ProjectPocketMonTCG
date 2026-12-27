@@ -288,7 +288,7 @@ const badgeT=k=>BDT[k]||(BDT[k]=ctex(320,100,x=>{const[n,c,t]=BADGE[k];x.shadowC
 function statusCure(k,P,g){if(RMO)return;const[n,c]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp cure';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
  e.innerHTML=`<i>${ic(n)}</i><b>PULIH</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700);if(g)cleanseFx(g,parseInt(c.slice(1),16))}
 const ROTC=['asleep','confused','paralyzed'];
-function statusPop(k,P,i){if(RMO)return;const[n,c,t]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight+i*70}px;--c:${c}`;   // i: dua kondisi sekaligus bersusun, tidak bertumpuk
+function statusPop(k,P,i){if(RMO)return;if(UI.pan&&!UI.want)panTahan(1450);const[n,c,t]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight+i*70}px;--c:${c}`;   // i: dua kondisi sekaligus bersusun, tidak bertumpuk
  e.innerHTML=`<i>${ic(n)}</i><b>${t}</b>`;document.body.append(e);setTimeout(()=>e.remove(),2100)}
 function orbList(mon){if(mon.en.length<=4)return mon.en.map(e=>[orbKey(e),0]);const c=new Map();for(const e of mon.en){const k=orbKey(e);c.set(k,(c.get(k)||0)+1)}return[...c]}
 function ovBuild(o,mon){
@@ -302,7 +302,7 @@ function ovBuild(o,mon){
  const bd=[];if(mon.sp)bd.push(mon.sp);if(mon.poison)bd.push('poison');if(mon.burn)bd.push('burn');
  const bp=o.bpop||(o.bpop={}),cg=M.get(mon.id);
  const baru=o.bset?bd.filter(k=>!o.bset.includes(k)):[];if(baru.length)say(`${cname(mon.card)} ${baru.some(k=>ROTC.includes(k))?'sekarang':'terkena'} ${baru.map(k=>CONDN[k]).join(' dan ')}`,2600);
- for(const k of baru)if(!RMO){bp[k]=now;const c=parseInt(BADGE[k][1].slice(1),16),q=cg?cg.position:o.g.position;ring(q.x,q.z,c);burst(q.x,q.z,c,40,1.8,.18);for(const d of[450,900])setTimeout(()=>burst(q.x,q.z,c,26,1.1,.2),d);statusPop(k,q,baru.indexOf(k));if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, gelombang, kartu bergetar
+ for(const k of baru)if(!RMO){bp[k]=now;const c=parseInt(BADGE[k][1].slice(1),16),T=cg&&cg.userData.t,q=T?new THREE.Vector3(T.x,T.y,T.z):cg?cg.position:o.g.position;/* slot tujuan: kartu yang baru ditarik mungkin masih terbang */ring(q.x,q.z,c);burst(q.x,q.z,c,40,1.8,.18);for(const d of[450,900])setTimeout(()=>burst(q.x,q.z,c,26,1.1,.2),d);statusPop(k,q,baru.indexOf(k));if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, gelombang, kartu bergetar
  if(o.bset)for(const k of o.bset)if(!bd.includes(k)&&!(ROTC.includes(k)&&bd.some(x=>ROTC.includes(x))))statusCure(k,cg?cg.position:o.g.position,cg);   // pulih (bukan diganti kondisi rotasi lain)
  o.bset=bd;
  bd.forEach((k,i)=>{const b=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:badgeT(k),transparent:true,depthWrite:false})),W=.6,H=.1875;b.scale.set(W,H,1);b.position.set(-.18,.42-i*.22,.035);o.sub.add(b);
