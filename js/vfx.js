@@ -80,7 +80,7 @@ function dome(g){const m=new THREE.Mesh(DOMEG,new THREE.MeshBasicMaterial({color
  FXL.push({o:m,t0:performance.now(),dur:1500,upd(p){m.position.copy(g.position);m.scale.set(g.scale.x*.78,g.scale.x*.5,g.scale.x);m.rotation.y=p*1.6;m.material.opacity=Math.sin(Math.PI*p)*.9}})}
 /* ---------- gerak penyerang: panggung (samping, menjauhi celah pita), terjang, kembali ---------- */
 const setOff=(gs,x,z,o)=>gs.forEach(g=>{const u=g.userData;u.off.x=x;u.off.z=z;Object.assign(u,o)});
-function stageAtk(a,sd){const m=sd==='p'?1:-1,P=portrait(),st=[(P?1.55:1.95)*m,(P?.45:.65)*m,.16*m];monMeshes(a).forEach(g=>{const u=g.userData;u.stg=st;u.off.x=st[0];u.off.z=st[1];Object.assign(u,{lift:1.2,stz:st[2],dash:0})})}
+function stageAtk(a,sd){const m=sd==='p'?1:-1,P=portrait(),st=[(P?1.1:1.95)*m,(P?.45:.65)*m,.16*m];monMeshes(a).forEach(g=>{const u=g.userData;u.stg=st;u.off.x=st[0];u.off.z=st[1];Object.assign(u,{lift:1.2,stz:st[2],dash:0})})}
 const restage=c=>c.gs.forEach(g=>{const u=g.userData,s=u.stg;if(s){u.off.x=s[0];u.off.z=s[1];Object.assign(u,{lift:1.2,stz:s[2]})}});
 function homeAtk(c){c.gs.forEach(g=>{const u=g.userData;u.stg=null;u.off.x=u.off.z=0;Object.assign(u,{lift:0,stz:0,dash:1})});setTimeout(()=>c.gs.forEach(g=>g.userData.dash=0),450)}
 function dashAtk(c,f=.82,trail=1){const T=c.g.userData.t,tp=c.t.position,a=above(c.g,.3),b=above(c.t,.3);setOff(c.gs,(tp.x-T.x)*f,(tp.z-T.z)*f,{lift:.2,stz:0,dash:1});

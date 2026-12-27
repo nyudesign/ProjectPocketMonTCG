@@ -424,10 +424,10 @@ const PUTAR=[,[0,0],[0,-90],[90,0],[-90,0],[0,90],[0,180]],muka=(()=>{const U=[]
 /* tempo sama dengan lemparan jalan duluan (tossCoin): mendarat ±2,4 dtk, hasil terakhir ditahan 1,5 dtk */
 async function pocketFlips(sd,rs,why,tx){closeAm();await sleep(350);const dd=G.dadu,o=$('flp'),n=rs.length,W=innerWidth,H=innerHeight,D=Math.round(Math.min(W*.27,H*.2,190)),gp=Math.round(D*.18),A=(e,kf,ms,ez)=>e.animate(kf,{duration:ms,easing:ez||'ease-out',fill:'forwards'}).finished;
  o.innerHTML=`<div class="ftx"><small>${dd?'Dadu':'Koin'} ${sd==='p'?'kamu':'Bot'} · ${why}</small>${cardTx(tx)}</div><div class="fpill"><span>${dd?'Genap':`<img src="${coinUrl(1)}" alt="Sisi depan">`}<b class="fh">0</b></span><span>${dd?'Ganjil':`<img src="${coinUrl(0)}" alt="Sisi belakang">`}<b class="ft">0</b></span><em>Lempar <b>${n}</b> kali${dd?'. Genap = sisi depan':''}</em></div>`;
- o.className='on '+sd;let hN=0,tN=0;
- const slot=i=>n===1?[W/2,H*.5]:[W/2+(i%3-1)*(D+gp),H*.42+((i/3)|0)*(D+gp)],pos=(x,y,k=1)=>`translate(${x-D/2}px,${y-D/2}px) scale(${k})`,
+ o.className='on '+sd;let hN=0,tN=0;const y0a=Math.max(H*.42,o.querySelector('.fpill').getBoundingClientRect().bottom+D*.5+14);   // layar pendek: baris pertama tidak menutupi pil jumlah
+ const slot=i=>n===1?[W/2,Math.max(H*.5,y0a)]:[W/2+(i%3-1)*(D+gp),y0a+((i/3)|0)*(D+gp)],pos=(x,y,k=1)=>`translate(${x-D/2}px,${y-D/2}px) scale(${k})`,
   bump=(c,v)=>{const b=o.querySelector('.'+c);b.textContent=v;b.classList.remove('pu');void b.offsetWidth;b.classList.add('pu')};
- for(let i=0;i<n;i++){const h=rs[i],el=document.createElement('div'),[x1,y1]=i?slot(i):[W/2,H*.5],[x0,y0]=i?[x1,y1+D*.7]:[W/2,H*.86],end=(4+i%2)*360+(h?0:180);
+ for(let i=0;i<n;i++){const h=rs[i],el=document.createElement('div'),[x1,y1]=i?slot(i):[W/2,Math.max(H*.5,y0a)],[x0,y0]=i?[x1,y1+D*.7]:[W/2,H*.86],end=(4+i%2)*360+(h?0:180);
   el.className='fc';el.style.cssText=`width:${D}px;height:${D}px;--t:${Math.max(5,Math.round(D*.07))}px;transform:${pos(x0,y0,.75)}`;
   const mata=2*rnd(3)+(h?2:1),[px,py]=PUTAR[mata],pt=(p,q)=>`rotateX(-14deg) rotateY(16deg) rotateX(${p}deg) rotateY(${q}deg)`;   // sedikit miring supaya terlihat sebagai kubus
   el.innerHTML=dd?`<div class="fcn dd">${PUTAR.map(([p,q],i)=>`<i style="background-image:url(${muka(i)});transform:rotateY(${-q}deg) rotateX(${-p}deg) translateZ(${D*.36}px)"></i>`).join('')}</div><s class="fsh"></s>`:`<div class="fcn"><i class="fa" style="background-image:url(${coinUrl(1)})"></i>${'<i class="ed"></i>'.repeat(5)}<i class="fb" style="background-image:url(${coinUrl(0)})"></i></div><s class="fsh"></s>`;o.append(el);if(!i)await sleep(600);   // koin diam dulu di bawah, baru dilempar
