@@ -25,7 +25,6 @@ button,select,summary,label[for]{cursor:pointer}button:disabled,select:disabled{
 :focus-visible{outline:2px solid var(--yel);outline-offset:2px}
 h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:.01em}
 kbd{font:600 11px var(--fd)}
-.code{font:600 13px/1 var(--fb);color:var(--mute)}
 /* ---- tombol = keycap: muka lebih terang di atas, bibir gelap di bawah = bisa ditekan; ditekan = bibir menipis ---- */
 .b{--bg:var(--ink3);--fg:var(--paper);--lip:rgb(0 0 0/.34);border-radius:var(--rs);position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:0;background:none;color:var(--fg);padding:9px 14px 11px;font:600 14px/1.1 var(--fb);white-space:nowrap;touch-action:manipulation}
 .b::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(rgb(255 255 255/.07),transparent 55%),var(--bg);box-shadow:inset 0 1px 0 rgb(255 255 255/.17),inset 0 -3px 0 var(--lip),0 1px 3px rgb(0 0 0/.3);transition:filter .12s}
@@ -547,7 +546,7 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
 .dtog::after{content:'';display:inline-block;width:6px;height:6px;margin-left:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}#db-side.open .dtog::after{transform:translateY(1px) rotate(-135deg)}
 @media (max-width:1180px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (max-width:900px){.dbtop h2{display:none}}
 /* HP: dua baris ringkas di atas, grid mengisi layar, panel deck jadi bilah tipis di bawah (jumlah, sah/belum, Kelola) */
-@media (max-width:760px){.dbtop{padding:8px 12px}#db-n{display:none}#db-q{flex:1 1 calc(100% - 54px)}#db-t{flex:1 0 136px;padding-right:32px;background-position:right 10px center}.dbtop .seg{flex:2 1 180px;padding:3px}.dbtop .seg button{padding:8px 6px}#db-q,#db-t,.fld input,.fld select{font-size:16px}#db-q,#db-t,#db-back{min-height:44px}#db-back{min-width:44px}.dbtop .seg button{min-height:38px}   /* 16px: iOS tidak memperbesar halaman saat field difokus; kontrol baris atas setinggi 44px */
+@media (max-width:760px){.dbtop{padding:8px 12px}#db-q{flex:1 1 calc(100% - 54px)}#db-t{flex:1 0 136px;padding-right:32px;background-position:right 10px center}.dbtop .seg{flex:2 1 180px;padding:3px}.dbtop .seg button{padding:8px 6px}#db-q,#db-t,.fld input,.fld select{font-size:16px}#db-q,#db-t,#db-back{min-height:44px}#db-back{min-width:44px}.dbtop .seg button{min-height:38px}   /* 16px: iOS tidak memperbesar halaman saat field difokus; kontrol baris atas setinggi 44px */
  .dbmain{flex-direction:column;gap:12px;padding:8px 12px 0}#db-grid{padding-right:0}#db-grid h3 button{min-height:44px;padding:8px 12px}#db-grid{flex:1 1 auto;min-height:0}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  #db-side{width:100%;flex:none;max-height:70dvh;padding:12px;gap:8px}#db-sum .bar{margin:8px 0 0}#db-side.open .bar{margin-bottom:10px}#db-side .row .b{padding:9px 6px;font-size:12px}
  .dcount{justify-content:flex-start;align-items:center;gap:10px}.dcount b{font-size:24px}.dcount span{display:none}.dcount em{display:inline}.dtog{display:inline-flex;align-items:center}

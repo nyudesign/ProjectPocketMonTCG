@@ -241,7 +241,7 @@ function dbFilter(){const only=DB.only,q=only?'':$('db-q').value.trim().toLowerC
   for(const d of box.querySelectorAll('.tile')){const k=d.id.slice(2),c=CARDS[k],ok=(!q||srch(k).includes(q))&&(!t||(t==='T'?isTrainer(c):t==='E'?isEn(c):c.k==='pokemon'&&c.type===t))&&(!only||DB.list[k]>0);d.hidden=!ok;if(ok)v++}
   for(const s of box.querySelectorAll('.dbsub')){let e=s.nextElementSibling,any=false;while(e&&e.tagName!=='H4'){if(!e.hidden)any=true;e=e.nextElementSibling}s.hidden=!any}
   h.hidden=box.hidden=!v;n+=v}
- $('db-n').textContent=only?'':`${n} kartu`;const e=$('db-grid').querySelector('.dbempty');if(e){e.hidden=n>0;e.textContent=only?'Deck masih kosong. Buka Semua kartu, lalu tekan + pada kartu.':'Tidak ada kartu yang cocok. Ubah kata kunci atau filter.'}}
+ const e=$('db-grid').querySelector('.dbempty');if(e){e.hidden=n>0;e.textContent=only?'Deck masih kosong. Buka Semua kartu, lalu tekan + pada kartu.':'Tidak ada kartu yang cocok. Ubah kata kunci atau filter.'}}
 ['db-q','db-t'].forEach(i=>$(i).addEventListener('input',dbFilter));
 function dbView(only){DB.only=only;[...$('db-view').children].forEach((b,i)=>{b.className=!!i===only?'on':'';b.setAttribute('aria-pressed',!!i===only)});
  $('db').classList.toggle('only',only);$('db-q').disabled=$('db-t').disabled=only;
