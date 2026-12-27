@@ -24,7 +24,6 @@ body{margin:0;height:100%;position:relative;overflow:hidden;background:var(--ink
 button,select,summary,label[for]{cursor:pointer}button:disabled,select:disabled{cursor:not-allowed}
 :focus-visible{outline:2px solid var(--yel);outline-offset:2px}
 h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:.01em}
-kbd{font:600 11px var(--fd)}
 /* ---- tombol = keycap: muka lebih terang di atas, bibir gelap di bawah = bisa ditekan; ditekan = bibir menipis ---- */
 .b{--bg:var(--ink3);--fg:var(--paper);--lip:rgb(0 0 0/.34);border-radius:var(--rs);position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:0;background:none;color:var(--fg);padding:9px 14px 11px;font:600 14px/1.1 var(--fb);white-space:nowrap;touch-action:manipulation}
 .b::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(rgb(255 255 255/.07),transparent 55%),var(--bg);box-shadow:inset 0 1px 0 rgb(255 255 255/.17),inset 0 -3px 0 var(--lip),0 1px 3px rgb(0 0 0/.3);transition:filter .12s}
@@ -50,12 +49,11 @@ kbd{font:600 11px var(--fd)}
 .mnav{grid-area:nav;display:flex;flex-direction:column;gap:10px}
 .mb{--bg:var(--ink2);position:relative;isolation:isolate;display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px;border:0;border-radius:var(--r);background:none;color:var(--paper);text-align:left;touch-action:manipulation}
 .mb::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--bg);border-radius:inherit;transition:background .15s}
-.mb .ic{width:26px;height:26px;flex:none;color:var(--mute)}.mb span{flex:1;display:flex;flex-direction:column;gap:3px}
-.mb b{font:700 19px/1.1 var(--fd)}.mb small{font:500 13.5px var(--fb);color:var(--mute)}
+.mb .ic{width:26px;height:26px;flex:none;color:var(--mute)}
+.mb b{font:700 19px/1.1 var(--fd)}
 .b,.seg button,#pflt button,.mb b{text-transform:capitalize}   /* judul tombol: kapital di awal tiap kata (permintaan user) */
-.mb kbd{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--ink3);box-shadow:var(--cap);color:var(--paper);font-size:13px}
 .mb:hover::before{--bg:#27282c}.mb:active{transform:translateY(1px)}
-.mb.main{--bg:var(--redd)}.mb.main .ic,.mb.main small{color:#ffe1e2}.mb.main::before{box-shadow:inset 0 1px 0 rgb(255 255 255/.2),inset 0 -3px 0 rgb(0 0 0/.28)}.mb.main kbd{background:rgb(0 0 0/.24);color:#fff}.mb.main:hover::before{--bg:#d81e27}
+.mb.main{--bg:var(--redd)}.mb.main .ic{color:#ffe1e2}.mb.main::before{box-shadow:inset 0 1px 0 rgb(255 255 255/.2),inset 0 -3px 0 rgb(0 0 0/.28)}.mb.main:hover::before{--bg:#d81e27}
 /* deck bawaan berjajar, kartu tengah sedikit naik */
 .mshow{grid-area:show;align-self:center;display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,1.6vw,22px);padding-top:28px}
 .mshow:empty{display:none}
@@ -70,7 +68,7 @@ kbd{font:600 11px var(--fd)}
  #menu::after{left:50%;top:auto;bottom:clamp(250px,40vh,330px)}#menu::before{display:none}#menu:has(.mshow:empty)::after{display:none}
  .mwrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "show" "nav";padding:20px 16px 24px;row-gap:16px}
  .mshow{padding-top:16px}.qp{flex-basis:clamp(96px,28vw,150px)}.qp:nth-child(2){--y:-14px}.qp .tag{margin-top:6px;padding:6px 8px}.qp .tag b{font-size:12px}.qp .tag small{display:none}.qp .tag .ic{display:none}
- .mb{min-height:58px}.mb b{font-size:17px}.mb kbd{display:none}}
+ .mb{min-height:58px}.mb b{font-size:17px}}
 /* pilih deck */
 .mbox{width:100%;max-width:600px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:clamp(4px,3vw,24px) 0;max-height:none}
 .mtop{display:flex;align-items:center;gap:12px;padding-bottom:6px}.mtop h2{margin:0;flex:1;font-size:clamp(26px,4vw,34px);line-height:1.15}

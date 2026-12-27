@@ -15,8 +15,7 @@ function renderMenu(){const sh=$('m-show');if(sh.childElementCount)return;
   b.setAttribute('aria-label',`Main cepat dengan deck ${d.name}`);b.onclick=()=>startBattle(d.list,'std');sh.append(b)})}
 $('m-battle').onclick=()=>{PRE.fmt=PRE.fmt||'std';renderPre();showScr('pre')};$('m-deck').onclick=()=>{renderDB();showScr('db')};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
- if($('menu').classList.contains('on')&&!document.querySelector('.ov.on')){const b={1:'m-battle',2:'m-deck',3:'m-rules'}[e.key];if(b){e.preventDefault();$(b).click()}}
- else if(e.key==='Escape'&&!document.querySelector('.ov.on')&&($('pre').classList.contains('on')||$('db').classList.contains('on')))showScr('menu')});
+ if(e.key==='Escape'&&!document.querySelector('.ov.on')&&($('pre').classList.contains('on')||$('db').classList.contains('on')))showScr('menu')});
 /* ----- aturan main: satu gagasan per halaman. Teks = klip assets/aturan/<nama>.mp4, direkam dari permainannya sendiri (tools/anim/rekam-aturan.mjs; rekam ulang bila tampilan arena berubah); fungsi = gambar kartu ----- */
 const ATC={pika:'h18315',psy:'h16024',char:'h18294',mel:'h18295',bul:'h16488',squ:'h19149',en:'lenergy',item:'ultra',sup:'lillie',tool:'balloon',std:'h15809'};   // kartu contoh
 const akr=k=>{const d=CARDS[ATC[k]];return`<img class="kr" src="${imgOf(d)}" alt="${esc(d.ni||d.n)}" width="300" height="419">`},afg=(isi,l)=>`<figure>${isi}<figcaption>${l}</figcaption></figure>`,
