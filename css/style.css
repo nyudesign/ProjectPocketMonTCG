@@ -466,6 +466,7 @@ body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh){visibility:hidden}
 @media (max-width:560px){.box.mlw .mlg{grid-template-columns:repeat(3,1fr)}}
 /* ---- daftar & pilihan di dialog ---- */
 .pzg{--pw:min(calc((100vw - 64px)/3),calc(28dvh*.716),190px);display:grid;grid-template-columns:repeat(var(--pk),var(--pw));justify-content:center;gap:12px;width:100%}
+@media (max-height:520px) and (min-aspect-ratio:1/1){.pzg{--pw:min(calc((100vw - 150px)/6),calc(46dvh*.716),190px);grid-template-columns:repeat(auto-fit,var(--pw))}}   /* HP mendatar: satu baris, supaya tombol Ambil tetap di layar */
 #dlg.pzf{background:rgb(6 7 10/.86)}#dlg.pzf .box{max-width:none;background:none;box-shadow:none;animation:none;overflow:visible}#dlg.pzf .box p{color:var(--paper)}#dlg.pzf .pz{background:none}#dlg.pzf .box>.b{max-width:360px}
 /* lembar bawah: siapa jalan duluan */
 #dlg.low{align-items:flex-end;padding:0;background:linear-gradient(180deg,transparent 30%,rgb(6 7 10/.72))}#dlg.low .box{max-width:560px;border-radius:18px 18px 0 0;display:grid;grid-template-columns:1fr 1fr;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));animation:lembar .26s cubic-bezier(.2,.8,.2,1)}#dlg.low .box h2,#dlg.low .box p{grid-column:1/-1}
