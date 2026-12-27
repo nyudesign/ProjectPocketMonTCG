@@ -16,7 +16,7 @@ const GEO=new THREE.PlaneGeometry(1,1.4);
 let BENCHN={1:5,'-1':5};   // slot Cadangan per sisi (m=1 kamu, m=-1 Bot)
 /* HP: kamera miring ±54° ala TCG Pocket, Pokémon Bertarung paling besar. k = 0..1 dari fit(): makin tinggi layarnya makin besar kartunya */
 const L_PORT={k:0,as:()=>1.5+.35*L_PORT.k,az:()=>.745+.7*L_PORT.as(),act:m=>[0,L_PORT.az()*m,L_PORT.as()],ben:(i,m)=>{const n=BENCHN[m],big=n>5;return[(i-(n-1)/2)*(big?.74:1.2),(.745+1.4*L_PORT.as()+1.19)*m,big?.7:.98]},pri:(i,m)=>[-m*(2.43-i*.165),(L_PORT.az()+.2)*m,.7],dk:m=>[m*1.5,(L_PORT.az()+.2)*m,.7],dis:m=>[m*2.4,(L_PORT.az()+.2)*m,.7],stad:[-1.32,0,.55],
- W:6.3,Hg:10.9,elev:.95,tilt:Math.PI/2-.95,zc:.15,hs:1.3,ohs:.7,hvis:.9,hmin:.62,ovis:.45,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
+ W:6.3,Hg:10.9,elev:.95,tilt:Math.PI/2-.95,zc:.15,hs:1.3,ohs:1.15,hvis:.9,hmin:.62,ovis:.27,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
  labels:T=>{for(const m of[1,-1]){T('ACTIVE',0,.36*m,'center',11);T('BENCH',-2.25,2.68*m,'center',11);T('PRIZE',-2.05,.7*m,'center',10);T('DECK',1.5,2.15*m,'center',10);T('DISCARD',2.4,2.1*m,'center',9);T('TRASH',2.4,2.28*m,'center',9)}T('STADIUM',2.35,0,'center',10)}};
 const L_LAND={act:m=>[0,1.6*m,1.3],ben:(i,m)=>{const n=BENCHN[m],big=n>5;return[(i-(n-1)/2)*(big?.9:1.32),3.72*m,big?.82:1.06]},pri:(i,m)=>[-m*(4.58-i*.15),1.95*m,.8],dk:m=>[m*4.25,1.95*m,.8],dis:m=>[m*4.25,3.4*m,.8],stad:[-1.45,0,.7],   // Bench 8: lebih rapat
  W:10.6,Hg:10.5,elev:1.25,tilt:.15,zc:.15,hs:1.7,ohs:.8,hvis:.64,ovis:.5,hsp:1.3,

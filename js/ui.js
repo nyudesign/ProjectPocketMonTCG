@@ -85,6 +85,7 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;
  if(!G)return;
  if($('zoom').classList.contains('on'))return closeZoom();if($('disc').classList.contains('on'))return $('disc').classList.remove('on');
  if(UI.am===1)return closeAm();if(UI.amLook)return amLook(0);
+ if($('panel').classList.contains('look'))return $('pback').click();
  if($('panel').classList.contains('on')&&$('p-cancel').style.display!=='none')return $('p-cancel').click();
  if(UI.pkcb&&$('pk-x').style.display!=='none')$('pk-x').click()});
 function closeAll(){pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
@@ -169,7 +170,7 @@ function dlg(html,btns,rupa){return new Promise(res=>{dlgRupa(rupa);const b=$('d
  const h=b.querySelector('h2');$('dlg').setAttribute('aria-label',h?h.textContent.trim():'Dialog');(b.querySelector('.b')||b).focus({preventScroll:true})})}   // label tombol dari kode (boleh berisi ikon); esc = tombol untuk tombol Escape
 /* --- Panel pilih kartu ala PTCG Live: deretan kartu di atas, pita perintah, slot tujuan di bawah.
    Seret kartu ke slot atau ketuk; dari slot diseret/diketuk untuk dikembalikan. Kaca pembesar = baca kartunya. --- */
-function panelOpen(card,title){UI.panel=1;$('pflt').innerHTML=$('pcar').innerHTML=$('pslot').innerHTML='';$('pimg').src=card?imgOf(card):'';$('pimg').style.display=card?'':'none';$('ptitle').textContent=title;
+function panelOpen(card,title){UI.panel=1;$('pflt').innerHTML=$('pcar').innerHTML=$('pslot').innerHTML='';{const b=$('pimg');b.style.display=card?'':'none';if(card){b.firstChild.src=imgOf(card);b.setAttribute('aria-label','Perbesar '+cname(card));b.onclick=()=>zoomCard(card)}}$('ptitle').textContent=title;
  $('p-cancel').style.display='none';$('panel').classList.remove('look');$('pback').style.display='none';$('panel').classList.add('on');hud()}
 function panelClose(){pdOff();UI.panel=null;$('panel').classList.remove('on','look');$('pback').style.display='none';hud()}
 $('p-look').onclick=()=>{$('panel').classList.add('look');$('pback').style.display='block'};$('pback').onclick=()=>{if(UI.amLook)return amLook(0);$('panel').classList.remove('look');$('pback').style.display='none'};
@@ -624,6 +625,7 @@ function tap(id){
  if(UI.want){const m=it.mon||it.par;if(!UI.want.drag&&m&&UI.want.mons.includes(m))wantEnd(m);else say(UI.want.drag?'Seret Pokémon yang menyala ke Arena Bertarung':'Ketuk Pokémon yang menyala');return}
  if(UI.attach)return say('Seret Energi ke Pokémon tujuan');
  if(UI.candy&&it.zone!=='hand')return say('Seret kartu Stage 2 dari tangan ke Pokémon Basic yang menyala');
+ if(UI.panel&&$('panel').classList.contains('look')&&canPrev(it))return zoomCard(it.c);   // Lihat arena dari panel kartu: ketuk = zoom, pilihan tetap menunggu
  if(UI.panel||UI.stage||G.over)return;
  if(G.hidden&&it.sd==='o')return say('Pokémon Bot masih tertutup',1500);
  if(it.zone==='hand')return zoomCard(it.c);
