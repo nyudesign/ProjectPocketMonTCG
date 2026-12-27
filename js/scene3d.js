@@ -147,10 +147,11 @@ function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
   document.documentElement.style.setProperty('--hk',Math.min(1,(innerWidth*.35-22)/100).toFixed(2));   // layar sangat sempit atau halaman di-zoom: tombol, titik Kartu Point & petunjuk mengecil agar tidak menutupi Pokémon Bertarung (papan tidak ikut zoom). .35 = ruang di sisi kartu, 100 = lebar tombol/titik
  }
  /* posisi layar titik (x,0,z): garis tengah (--mid, untuk tombol & pita giliran) dan pil sisa Kartu Point, yang menempel di tepi dalam bingkai kipasnya */
- const pxAt=(x,z)=>{const ry=-sE*cdT,rz=z-cE*cdT-ctT,d=-ry*sE-rz*cE;return[(1+x/(d*f*a))*w/2,(1-(ry*cE-rz*sE)/(d*f))*h/2]};
+ const pxAt=(x,z,y=0)=>{const ry=y-sE*cdT,rz=z-cE*cdT-ctT,d=-ry*sE-rz*cE;return[(1+x/(d*f*a))*w/2,(1-(ry*cE-rz*sE)/(d*f))*h/2]};
  document.documentElement.style.setProperty('--mid',Math.round(pxAt(0,0)[1])+'px');
  for(const[id,m]of[['hudb',1],['hudt',-1]]){const g=prizeBox(m),z=m>0?g.t:g.b,[x,y]=pxAt(m>0?g.l:g.r,z),e=$(id).style;e.setProperty('--x',Math.round(m>0?x:w-x)+'px');e.setProperty('--y',Math.round(m>0?h-y:y)+'px')}
  const hd=f*cdT/sE,upx=h/(2*hd);LAY.ohandZ=Math.min(ctT-hd+(land?0:8/upx)+LAY.ovis*oh-oh/2,-(bb+.18+oh/2));LAY.oe=Math.atan2(sE*cdT-.4,cE*cdT+ctT-LAY.ohandZ);   // oe: arah dari kartu pegangan Bot ke mata
+ const bo=Z.ben(0,-1);document.documentElement.style.setProperty('--fan',Math.round(pxAt(0,LAY.ohandZ+.72*LAY.ohs,.4)[1])+'px');document.documentElement.style.setProperty('--cadb',Math.round(pxAt(0,bo[1]-.7*bo[2])[1]-10)+'px');   // HP: ruang kosong antara kipas Bot (--fan) dan Cadangan Bot (--cadb, termasuk angka HP): tempat petunjuk, pesan, Kembali ke kartu
  if(!cd){cd=cdT;ct=ctT}
  if(G&&G.p)sync()}
 /* kartu pegangan ke-n: e = maju ke arah mata, up = naik di layar. Di HP kartunya tegak lurus pandangan, jadi tumpukannya digeser searah pandangan supaya tepi atasnya tetap rata */
@@ -353,7 +354,7 @@ function sync(){
  hud()}
 const spin=mon=>mon.sp==='asleep'?Math.PI/2:mon.sp==='paralyzed'?-Math.PI/2:mon.sp==='confused'?Math.PI:0;
 /* kartu Trainer yang sedang dimainkan: melayang di antara Active & garis tengah, sisi kanan (ala PTCGL di samping Active) */
-const playSpot=sd=>{const m=sd==='p'?1:-1;return LAYMODE?[2.1,1,Z.act(m)[1]*.5,1.1]:[1.6,1,Z.act(m)[1]*.45,.95]};
+const playSpot=()=>LAYMODE?[-2.65,1,1/Math.tan(ELEV)-.3,1.1]:[-2.45,1,1/Math.tan(ELEV),.95];   // kartu Trainer kedua pihak: di garis tengah, kiri Stadium (kanan = tombol Akhiri di HP). z: kartu terangkat 1 tampak tepat di garis
 function lay(){
  const L=[],add=(id,c,o)=>L.push({id,c,up:1,y:.06,s:1,x:0,z:0,...o});
  for(const sd of['p','o']){

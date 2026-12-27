@@ -586,7 +586,12 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
  #b-end{order:1}#b-menu{order:2}
  #turn .tb{padding:6px 26px 7px}#turn .tb span{font-size:12px;max-width:80vw;text-align:center}
  #go{--gw:86vw}
- body:has(#pickbar.on:not(.near)) #msg{top:calc(env(safe-area-inset-top,0px) + 48px + var(--pkh,80px)*var(--hk,1))}}
+ /* petunjuk, pesan, Kembali ke kartu: di ruang kosong antara kipas Bot dan Cadangan Bot. Petunjuk tinggi naik lagi agar Cadangan tetap bisa diketuk */
+ :root{--ub:calc(max(var(--fan,38px),env(safe-area-inset-top,0px)) + 8px)}
+ /* pesan: di bawah petunjuk/tombol bila masih muat di atas Cadangan Bot (sisa ruang positif ×999 = besar), kalau tidak sebentar di tepi atas */
+ #msg{--x:var(--ub);top:max(env(safe-area-inset-top,0px) + 6px,min(var(--x),(var(--cadb,999px) - 40px*var(--hk,1) - var(--x))*999))}#pickbar{top:max(env(safe-area-inset-top,0px) + 6px,min(var(--ub),var(--cadb,999px) - var(--pkh,36px)*var(--hk,1)))}
+ #pback{top:var(--ub);left:0;right:0;margin-inline:auto;width:max-content}
+ body:has(#pickbar.on:not(.near)) #msg{--x:calc(var(--ub) + 6px + var(--pkh,36px)*var(--hk,1))}body:has(#panel.look,#am.look) #msg{--x:calc(var(--ub) + 46px)}}
 /* ---- gerak dikurangi ---- */
 @media (prefers-reduced-motion:reduce){
  .wm *{animation:none!important}

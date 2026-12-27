@@ -240,8 +240,9 @@ function lemahCek(){
 /* --- Pickbar (petunjuk + tombol Batal di dalam pop-up, bukan di arena) --- */
 const attachTxt=()=>{const a=UI.attach;if(a)pickShow(`${cname(a.card)}: seret Energi ke Pokémon yang menyala (${a.total-a.list.length}/${a.total})`,null)};   // penghitung pasang Energi dari efek
 function pickShow(t,cb,st){const mg=$('msg');if(!mg.classList.contains('warn'))mg.classList.remove('on');   // prompt jadi satu-satunya petunjuk; peringatan tetap tampil
- $('pk-ok').style.display='none';$('pk-t').textContent=t;$('pickbar').classList.add('on');document.documentElement.style.setProperty('--pkh',$('pickbar').offsetHeight+'px');/* HP: toast turun ke bawah petunjuk */$('pk-x').style.display=cb?'':'none';UI.pkcb=cb;const s=$('pk-st');
- if(st){s.style.display='inline-flex';let k=st.k;const upd=()=>{$('pk-k').textContent='×'+k;st.onK&&st.onK(k)};$('pk-m').onclick=()=>{if(k>1){k--;upd()}};$('pk-p').onclick=()=>{if(k<st.max){k++;upd()}};upd()}else s.style.display='none'}
+ $('pk-ok').style.display='none';$('pk-t').textContent=t;$('pickbar').classList.add('on');$('pk-x').style.display=cb?'':'none';UI.pkcb=cb;const s=$('pk-st');
+ if(st){s.style.display='inline-flex';let k=st.k;const upd=()=>{$('pk-k').textContent='×'+k;st.onK&&st.onK(k)};$('pk-m').onclick=()=>{if(k>1){k--;upd()}};$('pk-p').onclick=()=>{if(k<st.max){k++;upd()}};upd()}else s.style.display='none';
+ document.documentElement.style.setProperty('--pkh',$('pickbar').offsetHeight+'px')}   // HP: tinggi petunjuk (setelah tombolnya tampil) menentukan letaknya dan letak pesan
 function pickHide(){const pb=$('pickbar');pb.classList.remove('on','near');pb.style.left=pb.style.top='';$('pk-ok').style.display='none';UI.pkcb=null}
 $('pk-x').onclick=()=>{const cb=UI.pkcb;pickHide();if(cb)cb()};
 /* --- Keputusan pemain (dipanggil mesin) --- */
@@ -500,7 +501,7 @@ function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct
 const closeAm=(v=false)=>{if(UI.am===1)$('lmh').className='';$('am').classList.remove('on','ins','look');UI.am=0;if(UI.amLook)amLook(0);document.body.classList.remove('amq');const q=UI.abq;UI.abq=null;if(q)q(v)};   // jalur tutup lain (closeAll) = Lewati, agar mesin tidak menunggu selamanya
 /* Lihat arena saat konfirmasi Ability (pola panel Trainer): menu disembunyikan, papan & tangan terlihat, ketuk Pokémon = zoom; Kembali ke kartu / Escape = menu lagi */
 const amLook=on=>{const pb=$('pback');UI.amLook=on?1:0;$('am').classList.toggle('look',!!on);pb.style.display=on?'block':'none';
- if(on){const r=$('am').querySelector('[data-look]').getBoundingClientRect();pb.style.right='auto';pb.style.left=Math.max(8,Math.min(innerWidth-8-pb.offsetWidth,r.right-pb.offsetWidth))+'px';pb.style.top=Math.max(8,Math.min(innerHeight-8-pb.offsetHeight,r.top+r.height/2-pb.offsetHeight/2))+'px';pb.focus({preventScroll:true})}   // Kembali ke kartu di tempat Lihat arena (tidak menimpa HUD/tombol kanan)
+ if(on){const r=$('am').querySelector('[data-look]').getBoundingClientRect();if(LAYMODE){pb.style.right='auto';pb.style.left=Math.max(8,Math.min(innerWidth-8-pb.offsetWidth,r.right-pb.offsetWidth))+'px';pb.style.top=Math.max(8,Math.min(innerHeight-8-pb.offsetHeight,r.top+r.height/2-pb.offsetHeight/2))+'px'}pb.focus({preventScroll:true})}   // desktop: Kembali ke kartu di tempat Lihat arena; HP: di bawah kipas Bot (CSS)
  else{pb.style.left=pb.style.top=pb.style.right='';hideHv();$('tip').style.display='none';UI.hp=null;$('am').querySelector('[data-look]').focus({preventScroll:true})}};
 /* --- Drag & drop + tap + pratinjau --- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),PL=new THREE.Plane(new THREE.Vector3(0,1,0),-.9),PT=new THREE.Vector3();
