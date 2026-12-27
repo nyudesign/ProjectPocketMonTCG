@@ -468,7 +468,7 @@ const canPrev=it=>it&&it.c&&!it.hide&&(it.up||it.sd==='p')&&!(G.hidden&&it.sd===
 /* kartu yang boleh ditaruh saat persiapan (juga menentukan kartu tangan mana yang diredupkan) */
 const bolehTaruh=c=>(isBasic(c)||!!(c.ab&&c.ab.setup&&!G.p.active))&&(!UI.placeOnly||UI.placeOnly.has(c.id));
 /* Pokémon-mu yang sah menerima kartu ini: dihitung sekali saat kartu diangkat, semuanya menyala selama diseret */
-const sasaran=c=>G.phase!=='play'?null:isEn(c)?(whyEnergy('p')?[]:ownMons()):c.k==='tool'?ownMons().filter(q=>!whyTool('p',c,q.mon)):c.k==='pokemon'&&c.stage>0?ownMons().filter(q=>!whyEvolve('p',c,q.mon)):null;
+const sasaran=c=>G.phase!=='play'?null:isEn(c)?ownMons().filter(q=>!whyEnergy('p',q.mon)):c.k==='tool'?ownMons().filter(q=>!whyTool('p',c,q.mon)):c.k==='pokemon'&&c.stage>0?ownMons().filter(q=>!whyEvolve('p',c,q.mon)):null;
 function startDrag(it){
  if(it.zone==='hand'){const c=G.p.hand[it.idx];if(!c)return;if(!(UI.candy?UI.candy.cards.includes(c):G.phase==='setup'?UI.placing&&!UI.panel:canAct()))return;UI.drag={id:it.id,card:c,x:it.x,z:it.z,hi:null,txt:'',candy:!!UI.candy,tg:UI.candy?null:sasaran(c)};hov=null;if(it.n>1)sync()}
  else if(it.zone==='pend'&&UI.attach){UI.drag={id:it.id,card:UI.attach.list[it.idx],pend:1,x:it.x,z:it.z,hi:null,txt:''}}
@@ -488,9 +488,9 @@ function moveDrag(e){
    d.hi={x:sl[0],z:sl[1],s:sl[2],ok:elig};d.act=elig&&(wantAct?actZone:benZone)?1:0;
    txt=!elig?(UI.placeOnly?'Hanya Pokémon Basic dari kartu ekstra yang boleh ditaruh':'Hanya Pokémon Basic yang bisa ditaruh'):d.act?(wantAct?'Lepas di Arena Bertarung (tertutup)':'Lepas di Cadangan (tertutup)'):(wantAct?'Seret ke Arena Bertarung yang menyala':'Seret ke Cadangan yang menyala')}
   else if(c.k==='pokemon'&&c.stage>0&&(ov||!canBench('p',c))||isEn(c)||c.k==='tool'){
-   if(ov){const w=c.k==='pokemon'?whyEvolve('p',c,ov.mon):isEn(c)?whyEnergy('p'):whyTool('p',c,ov.mon);d.act=w?0:1;d.hi={x:ov.x,z:ov.z,s:ov.s,ok:!w};txt=w?'⛔ '+w:'Lepas: '+(c.k==='pokemon'?'evolusikan':isEn(c)?'pasang Energi ke':'pasang Tool ke')+' '+cname(ov.mon.card)}
+   if(ov){const w=c.k==='pokemon'?whyEvolve('p',c,ov.mon):isEn(c)?whyEnergy('p',ov.mon):whyTool('p',c,ov.mon);d.act=w?0:1;d.hi={x:ov.x,z:ov.z,s:ov.s,ok:!w};txt=w?'⛔ '+w:'Lepas: '+(c.k==='pokemon'?'evolusikan':isEn(c)?'pasang Energi ke':'pasang Tool ke')+' '+cname(ov.mon.card)}
    else if(d.tg&&d.tg.length)txt=c.k==='pokemon'?`Seret ke ${c.from} yang menyala`:'Seret ke Pokémon yang menyala';
-   else{const m=c.k==='pokemon'?mons.find(q=>q.mon.card.n===c.from):mons[0],w=isEn(c)?whyEnergy('p'):m?(c.k==='tool'?whyTool('p',c,m.mon):whyEvolve('p',c,m.mon)):`Tidak ada ${c.from} di Arena`;txt='⛔ '+w}}
+   else{const m=c.k==='pokemon'?mons.find(q=>q.mon.card.n===c.from):mons[0],w=isEn(c)?whyEnergy('p',m&&m.mon):m?(c.k==='tool'?whyTool('p',c,m.mon):whyEvolve('p',c,m.mon)):`Tidak ada ${c.from} di Arena`;txt='⛔ '+w}}
   else if(c.k==='pokemon'||c.fossil){const w=c.fossil?whyFossil('p',c):whyBasic('p',c);d.act=!w&&benZone?1:0;d.hi={x:slotBen[0],z:slotBen[1],s:slotBen[2],ok:!w};txt=w?'⛔ '+w:benZone?'Lepas di Cadangan':'Seret ke Cadangan yang menyala'}
   else{const w=whyTrainer('p',c),inZ=Math.abs(d.x)<2.3&&Math.abs(d.z)<.65;d.dz=1;d.act=!w&&inZ?1:0;d.dzc=w?0xff5a5a:inZ?0x4dff88:0xb6ffcc;txt=w?'⛔ '+w:inZ?'Lepas untuk memainkan kartu':'Seret ke kotak di tengah arena'}}
  if(txt!==d.txt){d.txt=txt;say(txt,6000)}}
