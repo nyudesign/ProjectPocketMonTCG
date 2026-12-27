@@ -391,7 +391,7 @@ body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh){visibility:hidden}
 #flp .ed{background:radial-gradient(circle,#6b4a10 60%,#b8860b 61%,#7a5510)}
 #flp .ed:nth-child(2){transform:translateZ(calc(var(--t)*-.4))}#flp .ed:nth-child(3){transform:translateZ(calc(var(--t)*-.2))}#flp .ed:nth-child(4){transform:translateZ(0)}#flp .ed:nth-child(5){transform:translateZ(calc(var(--t)*.2))}#flp .ed:nth-child(6){transform:translateZ(calc(var(--t)*.4))}
 #flp .fsh{position:absolute;left:12%;right:12%;bottom:-14%;height:16%;border-radius:50%;background:radial-gradient(rgb(0 0 0/.45),transparent 70%);transform:translateZ(-40px)}
-#res{position:fixed;left:50%;top:26%;z-index:33;display:none;transform:translate(-50%,-50%);padding:10px 28px 12px;background:var(--paper);color:var(--tx);font:italic 700 clamp(26px,6vw,46px)/1 var(--fd);letter-spacing:.04em;text-transform:uppercase;border-radius:var(--r);box-shadow:inset 0 -5px 0 var(--yel),0 10px 30px rgb(0 0 0/.5);pointer-events:none}
+#res{position:fixed;left:50%;top:26%;z-index:33;display:none;transform:translate(-50%,-50%);padding:10px 28px 12px;background:var(--paper);color:var(--tx);font:italic 700 clamp(26px,6vw,46px)/1 var(--fd);letter-spacing:.04em;text-transform:uppercase;border-radius:var(--r);box-shadow:0 10px 30px rgb(0 0 0/.5);pointer-events:none}
 #res.on{display:block;animation:res 1.7s ease-out forwards}@keyframes res{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}14%{transform:translate(-50%,-50%) scale(1.12);opacity:1}24%,80%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{opacity:0}}
 /* ---- menu Pokémon ala PTCGL (#am): kartu besar + tumpukan + panel serangan; aspect-ratio agar lebar kartu terhitung sebelum gambar termuat ---- */
 #am{position:fixed;inset:0;z-index:38;display:none;background:rgb(6 7 10/.45)}#am.on{display:block}
@@ -487,7 +487,7 @@ body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh){visibility:hidden}
 .dbtop h2{margin:0 6px 0 0;font-size:21px}
 .fld{display:flex;flex-direction:column;gap:3px;min-width:0}.fld>span{font:600 13px var(--fb);color:var(--mute)}
 .fld input,.fld select,#db-q,#db-t{min-height:40px;border:0;border-radius:var(--rs);padding:8px 12px;background:var(--ink3);color:var(--paper);font:600 14px var(--fb);box-shadow:inset 0 0 0 1px var(--line)}.fld input,.fld select{width:100%}
-.fld input::placeholder,#db-q::placeholder{color:#8a8f99}#db-q{flex:1 1 200px;min-width:0;-webkit-appearance:none;appearance:none}#db-t{flex:0 1 180px;min-width:0}#db-q:disabled,#db-t:disabled{opacity:.45}
+.fld input::placeholder,#db-q::placeholder{color:var(--mute);opacity:1}#db-q{flex:1 1 200px;min-width:0;-webkit-appearance:none;appearance:none}#db-t{flex:0 1 180px;min-width:0}#db-q:disabled,#db-t:disabled{opacity:.45}
 .dbtop .seg{flex:none}.dbtop .seg button{min-height:34px;white-space:nowrap}
 .dbempty{padding:24px 4px;color:var(--tx2)!important;text-align:left!important}[hidden]{display:none!important}
 .dbmain{flex:1;min-height:0;display:flex;gap:12px;padding:10px 12px 0;width:100%}
