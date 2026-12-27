@@ -163,7 +163,7 @@ function discIsi(sd,f){
 function openDisc(sd){discIsi(sd,0);$('disc-b').scrollTop=0;$('disc-x').focus({preventScroll:true})}
 $('disc-x').onclick=()=>$('disc').classList.remove('on');$('disc').onclick=e=>{if(e.target.id==='disc')$('disc').classList.remove('on')};
 /* --- Dialog --- */
-const dlgRupa=c=>{$('dlg').classList.remove('low','pzf');if(c)$('dlg').classList.add(c)};   // low = lembar bawah, pzf = layar penuh (Kartu Point)
+const dlgRupa=c=>{$('dlg').classList.remove('low','pzf','atl');if(c)$('dlg').classList.add(c)};   // low = lembar bawah, pzf = layar penuh (Kartu Point), atl = layar penuh (Aturan)
 function dlg(html,btns,rupa){return new Promise(res=>{dlgRupa(rupa);const b=$('dlg-b'),back=document.activeElement;b.innerHTML=html;btns.forEach(([l,v,cls,esc])=>{const e=document.createElement('button');e.className='b '+(cls||'go');e.innerHTML=l;if(esc)e.dataset.esc=1;e.onclick=()=>{$('dlg').classList.remove('on');if(back&&back.focus)back.focus({preventScroll:true});res(v)};b.append(e)});$('dlg').classList.add('on');
  const h=b.querySelector('h2');$('dlg').setAttribute('aria-label',h?h.textContent.trim():'Dialog');(b.querySelector('.b')||b).focus({preventScroll:true})})}   // label tombol dari kode (boleh berisi ikon); esc = tombol untuk tombol Escape
 /* --- Panel pilih kartu ala PTCG Live: deretan kartu di atas, pita perintah, slot tujuan di bawah.

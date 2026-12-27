@@ -7,7 +7,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url);
-  if (q.method !== 'GET') return;
+  if (q.method !== 'GET' || /\.mp4$/.test(u.pathname)) return;   // klip aturan: Safari meminta potongan (Range/206) yang tidak bisa disimpan di cache
   if (u.origin === location.origin && /\/assets\/(cards|icons)\//.test(u.pathname)) {
     e.respondWith(caches.open(CACHE).then(async c => {
       const hit = await c.match(q, {ignoreSearch: true});
