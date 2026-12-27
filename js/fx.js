@@ -285,7 +285,7 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
   case'peekTop':{const k=Math.min(s.n,S.deck.length);if(!k)break;const cs=S.deck.slice(-k).reverse();if(sd==='p')await fx('reveal',sd,cs,a.card);const r=await ask(sd,'choice',{title:`${k} kartu teratas Deck-mu`,tx:cs.map(cname).join(', '),opts:['Kembalikan ke posisi semula','Buang ke Trash'],pref:()=>0});
    if(r===1){cs.forEach(x=>S.deck.splice(S.deck.indexOf(x),1));S.discard.push(...cs);fx('sync');log(`${who(sd)} membuang ${k} kartu teratas Deck`)}break}
   case'evoSelf':{const ok=x=>isMon(x)&&x.from===a.card.n;if(!inPlay(S).includes(a)||!S.deck.some(ok)){await shuffleDeck(sd);break}const r=await pickDeck(sd,a.card,{title:`Pilih kartu evolusi untuk ${cname(a.card)}`,pred:ok,max:1,pref:x=>x.hp});
-   if(r.length){S.hand.push(r[0]);await evolveMon(sd,r[0],a)}await shuffleDeck(sd);break}   // evolveMon mengambil kartunya dari tangan
+   if(r.length){S.hand.push(r[0]);await evolveMon(sd,r[0],a,1)}await shuffleDeck(sd);break}   // evolveMon mengambil kartunya dari tangan
   case'optEnDeckSnipe':{if(a.en.length<s.k||!E.bench.length)break;const ok=DEC[sd].bot?E.bench.some(t=>hp(t)<=s.n)||Math.random()<.5:await ask(sd,'confirm',{title:`Kocok ${s.k} Energi ke Deck: ${s.n} kerusakan ke 1 Pokémon Cadangan lawan?`,tx:at.tx,card:a.card});if(!ok)break;
    const es=await chooseEn(sd,a,s.k,`Pilih ${s.k} Energi ${cname(a.card)} untuk dikocok ke Deck`,a.card);es.forEach(e=>{a.en.splice(a.en.indexOf(e),1);S.deck.push(e)});await shuffleDeck(sd);log(`${who(sd)} mengocok ${es.length} Energi ke Deck`);
    const t=await ask(sd,'mon',{title:`Pilih Pokémon Cadangan lawan yang terkena ${s.n} kerusakan`,mons:E.bench,ctx:'target',sd:o,pref:x=>hp(x)<=s.n?1000+(x.card.prize||1)*10:-hp(x)});await hitMon(a,t,o,s.n);break}
@@ -453,7 +453,7 @@ async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let la
    const g=await pickDeck(sd,c,{title:`Pilih s/d ${r.length} Pokémon untuk tangan`,pred:isMon,max:r.length,pref:wantPoke(sd)});await toHand(sd,c,g);await shuffleDeck(sd);break}
   case'evoDeck':{const ok=m=>x=>isMon(x)&&x.from===m.card.n&&!x.ab,ms=inPlay(S).filter(m=>S.deck.some(ok(m)));if(!ms.length){await shuffleDeck(sd);break}
    const m=ms.length>1?await ask(sd,'mon',{title:'Pilih Pokémon-mu yang berevolusi',mons:ms,ctx:'target',sd,pref:x=>(x===S.active?2:0)+x.card.hp/100}):ms[0],r=await pickDeck(sd,c,{title:`Pilih kartu evolusi untuk ${cname(m.card)}`,pred:ok(m),max:1,pref:x=>x.hp});
-   if(r.length){S.hand.push(r[0]);await evolveMon(sd,r[0],m)}await shuffleDeck(sd);break}   // evolveMon mengambil kartunya dari tangan
+   if(r.length){S.hand.push(r[0]);await evolveMon(sd,r[0],m,1)}await shuffleDeck(sd);break}   // evolveMon mengambil kartunya dari tangan
   case'heal2':{const el=heal2El(sd,s),amt=m=>s.full?m.dmg:s.alt&&ownerIs(m.card,s.alt.o)?s.alt.n:s.n;
    if(s.tgt==='all'){for(const x of s.both?[sd,o]:[sd])for(const m of inPlay(G[x]))if(el(m))heal(x,m,amt(m));break}
    const t=s.tgt==='active'?(S.active&&el(S.active)?S.active:null):await ask(sd,'mon',{title:`Pilih Pokémon-mu yang dipulihkan ${s.full?'sepenuhnya':s.n+' HP'}`,mons:inPlay(S).filter(el),ctx:'target',sd,cancel:!done,pref:m=>Math.min(amt(m),m.dmg)+(m===S.active?15:0)});
