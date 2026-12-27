@@ -178,9 +178,8 @@ $('p-look').onclick=()=>{$('panel').classList.add('look');$('pback').style.displ
 const pNav=()=>{const c=$('pcar'),m=c.scrollWidth-c.clientWidth;$('p-prev').disabled=c.scrollLeft<4;$('p-next').disabled=c.scrollLeft>m-4;c.parentNode.classList.toggle('muat',m<4)};
 $('pcar').onscroll=pNav;addEventListener('resize',pNav);
 [['p-prev',-1],['p-next',1]].forEach(([i,k])=>$(i).onclick=()=>$('pcar').scrollBy({left:k*$('pcar').clientWidth*.75,behavior:RMO?'auto':'smooth'}));
-$('pcar').addEventListener('wheel',e=>{if(!pkDatar.matches&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('pcar').scrollLeft+=e.deltaMode?e.deltaY*40:e.deltaY}},{passive:false});
-/* seret kartu di panel. Sentuh: usap searah deretan = gulir (touch-action), tarik ke arah slot = angkat kartu. HP mendatar: deretan ke bawah, slot di kanan */
-const pkDatar=matchMedia('(max-height:520px) and (min-aspect-ratio:1/1)');
+$('pcar').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('pcar').scrollLeft+=e.deltaMode?e.deltaY*40:e.deltaY}},{passive:false});
+/* seret kartu di panel. Sentuh: usap searah deretan = gulir (touch-action), tarik ke bawah/atas = angkat kartu */
 let PD=null,pdT=-1e9;const pdKlik=()=>performance.now()-pdT<120;   // klik susulan sesudah seret diabaikan
 const pkHantu=(src,r)=>{const g=new Image();g.src=src;g.alt='';g.className='pk-g';g.style.cssText=`left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px`;document.body.append(g);return g};
 const pkTerbang=(src,a,z)=>{if(RMO||!z||!z.width)return;const g=pkHantu(src,a);g.animate([{transform:'none'},{transform:`translate(${z.x-a.x}px,${z.y-a.y}px) scale(${z.width/a.width})`}],{duration:200,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>g.remove()};
@@ -188,7 +187,7 @@ function pdDown(e,el,done){if(PD||e.button)return;PD={id:e.pointerId,x:e.clientX
 function pdOff(){const d=PD;PD=null;if(d&&d.g){d.g.remove();d.el.classList.remove('ang');$('panel').classList.remove('srt','kena')}}
 const pdDi=(d,e)=>{const r=d.g.getBoundingClientRect(),di=(x,y)=>{const q=document.elementFromPoint(x,y);return q&&q.closest('.pk-bot')?q:null};return di(e.clientX,e.clientY)||di(r.x+r.width/2,r.y+r.height/2)};   // sasaran: seluruh baris slot, dari jari atau dari tengah kartu
 addEventListener('pointermove',e=>{const d=PD;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
- if(!d.g){if(Math.hypot(dx,dy)<8||e.pointerType==='touch'&&(pkDatar.matches?Math.abs(dx)<=Math.abs(dy):Math.abs(dy)<=Math.abs(dx)))return;d.g=pkHantu(d.el.querySelector('img').src,d.el.getBoundingClientRect());d.el.classList.add('ang');$('panel').classList.add('srt')}
+ if(!d.g){if(Math.hypot(dx,dy)<8||e.pointerType==='touch'&&Math.abs(dy)<=Math.abs(dx))return;d.g=pkHantu(d.el.querySelector('img').src,d.el.getBoundingClientRect());d.el.classList.add('ang');$('panel').classList.add('srt')}
  d.g.style.transform=`translate(${dx}px,${dy}px)`;$('panel').classList.toggle('kena',!!pdDi(d,e))});
 addEventListener('pointerup',e=>{const d=PD;if(!d||e.pointerId!==d.id)return;if(!d.g){PD=null;return}pdT=performance.now();const q=pdDi(d,e),r=d.g.getBoundingClientRect(),el=d.el;pdOff();if(!d.done(q,r))pkTerbang(el.querySelector('img').src,r,el.getBoundingClientRect())});   // done: true = kartu berpindah; selain itu terbang kembali
 addEventListener('pointercancel',e=>{if(PD&&e.pointerId===PD.id)pdOff()});
@@ -217,7 +216,7 @@ function panelPick(o){return new Promise(res=>{
    d.innerHTML=`<button class="ck" aria-label="${cname(c)}"${ok?'':' aria-disabled="true" title="Tidak bisa dipilih"'}><img class="sk" src="${imgOf(c)}" alt="" draggable="false"></button><button class="cz" aria-label="Perbesar ${cname(c)}">${ic('zoom')}</button>`;
    d.lastChild.onclick=()=>zoomCard(c);const b=d.firstChild;if(ok){b.onclick=()=>{if(!pdKlik())ambil(d,kotak(b))};b.onpointerdown=e=>pdDown(e,b,(q,r)=>!!q&&ambil(d,r,q))}
    car.append(d)}
-  car.classList.toggle('many',list.length>3);upd()};
+  upd()};
  if(all){fl.innerHTML=`<span>Filter</span><button class="on" data-m="">Sesuai <b>${valid.size}</b></button><button data-m="1">Semua <b>${all.length}</b></button>`;fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{fl.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q===b));render(b.dataset.m?all:urut)})}
  const urut=order?cards:[...cards].sort(byKind);render(urut);
  if(cost){cancel.style.display='';cancel.onclick=()=>{panelClose();res(null)}}
