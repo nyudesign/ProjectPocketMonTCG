@@ -524,7 +524,7 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
 #dhand .ic{width:100%;height:100%;vertical-align:top}#dhand .ic path{stroke-width:2.5}
 #dhint.on,#dhand.on{display:block}
 /* ---- layar sempit (lanskap kecil & potret) ---- */
-@media (max-width:760px),(max-aspect-ratio:23/20){#hudt{font-size:10px}#bbar .lg{display:none}#bbar .b{padding:6px 8px 8px;font-size:11.5px;min-width:0}
+@media (max-width:760px),(max-aspect-ratio:23/20){#hudt{font-size:11px}#bbar .lg{display:none}#bbar .b{padding:6px 8px 8px;font-size:11.5px;min-width:0}
  #pickbar{font-size:13px;padding:7px 10px;gap:6px;top:calc(40px + env(safe-area-inset-top,0px))}#pickbar .b{padding:5px 10px 7px}#msg{font-size:13px;padding:6px 12px 6px 6px}#msg>i{width:26px;height:26px}
  #hv{left:50%;right:auto;transform:translateX(-50%);top:18%}#hv img{height:min(54dvh,calc(80vw/.716))}}
 @media (max-width:380px){#bbar .b{padding:6px 6px 8px;font-size:11px}}
@@ -540,7 +540,7 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
 /* ---- HP (potret): kartu tangan menyembul di tepi bawah ala Pocket; info & tombol di kanan garis tengah (--mid dari fit()) ---- */
 @media (max-aspect-ratio:23/20){
  #tl::before,#tl::after{width:clamp(14px,4.5vw,36px)}
- #hudt,#hudb{left:auto;right:6px;bottom:auto;max-width:64vw;padding:4px 9px 4px 7px;font-size:10px}
+ #hudt,#hudb{left:auto;right:6px;bottom:auto;max-width:64vw;padding:4px 9px 4px 7px;font-size:11px}
  #hudt{top:calc(var(--mid,50dvh) - 48px)}#hudb{top:calc(var(--mid,50dvh) + 19px)}
  #bbar{top:calc(var(--mid,50dvh) - 17px);bottom:auto;right:6px;padding:0;background:none;clip-path:none;box-shadow:none}
  #bbar .b{min-height:34px}
