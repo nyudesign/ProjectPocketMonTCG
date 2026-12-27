@@ -1,7 +1,7 @@
 /* ===== IKON UI: SVG inline dari Iconify (https://icon-sets.iconify.design/), disimpan lokal (tak dimuat dari internet saat main) =====
    ic(n): <svg> berwarna currentColor untuk HTML; icDraw(): gambar ikon yang sama di kanvas (badge status & label Tool kartu 3D);
    iconize(t): escape HTML + ganti emoji di teks mesin (log, toast) dengan ikon; elemen [data-ic] di index.html diganti saat dimuat.
-   Sumber: lucide:swords, playing-cards, book-open, arrow-left, sparkles, save, bot, user, scroll-text, menu, x, eye, undo-2, lightbulb, octagon-x, play,
+   Sumber: lucide:swords, fast-forward, playing-cards, book-open, arrow-left, sparkles, save, bot, user, scroll-text, menu, x, eye, undo-2, lightbulb, octagon-x, play,
    square, timer, flag, trophy, skull, handshake, gift, dice-5, zap, flame, wrench, heart-crack, triangle-alert, check, minus, chevron-left, chevron-right, plus, pointer, shield; tabler:coin, zzz, mood-sad-dizzy.
 
    --- Lucide ---
@@ -64,6 +64,7 @@ const UIC={swords:'<path fill="none" stroke="currentColor" stroke-linecap="round
  warn:'<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 9l-6 6m-6.414 1.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586zM9 9l6 6"/>',
  play:'<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
  todo:'<rect width="18" height="18" x="3" y="3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" rx="2"/>',
+ ff:'<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m13 19l9-7l-9-7zM2 19l9-7l-9-7z"/>',
  speed:'<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10 2h4m-2 12l3-3"/><circle cx="12" cy="14" r="8"/></g>',
  flag:'<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
  win:'<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10 14.66V17a1 1 0 0 1-1 1a2 2 0 0 0-2 2v2m7-7.34V17a1 1 0 0 0 1 1a2 2 0 0 1 2 2v2m.916-12H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></g>',

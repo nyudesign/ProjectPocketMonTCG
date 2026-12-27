@@ -149,7 +149,11 @@ function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  if(G&&G.p)sync()}
 const setCam=()=>{};
 /* zoom sinematik sesaat (pita serangan ala Pocket) + guncangan benturan; sudut kamera tetap, selalu kembali ke 1x. Mati bila reduced-motion */
-const RMO=matchMedia('(prefers-reduced-motion: reduce)').matches;let czm=1,czmT=1,czo=0,czoT=0,CSH=0;
+/* RMO = efek ringkas: pilihan di Menu (ptcg.efek), kalau belum pernah dipilih mengikuti setelan sistem. Aturan CSS prefers-reduced-motion ikut dinyalakan/dimatikan */
+let RMO=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function efekRingkas(on){RMO=on;for(const s of document.styleSheets){let R=[];try{R=s.cssRules}catch(e){}for(const r of R)if(r.media&&(r.rm||/prefers-reduced-motion/.test(r.media.mediaText))){r.rm=1;r.media.mediaText=on?'all':'not all'}}}
+try{const v=localStorage.getItem('ptcg.efek');if(v)efekRingkas(v==='1')}catch(e){}
+let czm=1,czmT=1,czo=0,czoT=0,CSH=0;
 const camFx=(k=1,z=ctT)=>{if(RMO)return;czmT=1/k;czoT=z-ctT},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
 function camUpd(){cd+=(cdT-cd)*.1;ct+=(ctT-ct)*.1;czm+=(czmT-czm)*.08;czo+=(czoT-czo)*.08;const d=cd*czm,z=ct+czo;cam.position.set(0,Math.sin(ELEV)*d,Math.cos(ELEV)*d+z);cam.lookAt(0,0,z);
  if(CSH>.003){cam.position.x+=(Math.random()-.5)*CSH;cam.position.z+=(Math.random()-.5)*CSH;CSH*=.86}}
