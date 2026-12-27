@@ -192,12 +192,11 @@ addEventListener('pointerup',e=>{const d=PD;if(!d||e.pointerId!==d.id)return;if(
 addEventListener('pointercancel',e=>{if(PD&&e.pointerId===PD.id)pdOff()});
 function panelPick(o){return new Promise(res=>{
  const{cards,min=0,max,card,title,cost,order}=o,valid=new Set(cards.filter(o.pick||(()=>true))),nPick=valid.size,sel=new Set(),all=o.all&&o.all.length>cards.length?[...o.all].sort(byKind):null,
-  sama=!order&&['p','o'].flatMap(s=>[G[s].hand,G[s].deck,G[s].discard,...inPlay(G[s]).map(m=>m.en)]).some(P=>cards.every(c=>P.includes(c))),   // Energi/Trainer kembar ditumpuk (Pokémon selalu terpisah), hanya bila semuanya dari satu tempat: asal Energi/Tool yang menempel tetap bisa dibedakan
   slotMax=Math.min(max,nPick),laci=slotMax>6,jns=new Set([...valid].map(c=>KIND[c.k]||'Pokémon')),label=jns.size===1?[...jns][0]:[...valid].every(isEn)?'Energi':'Kartu';   // laci: pilihan sangat banyak, slot bertambah satu per satu
  panelOpen(card,title+(max>1&&min!==max&&!/s\/d /.test(title)?` (maks ${max})`:''));   // "s/d N" di judul sudah menyebut batasnya
- const car=$('pcar'),fl=$('pflt'),sl=$('pslot'),done=$('p-done'),cancel=$('p-cancel'),tile=c=>[...car.querySelectorAll('.cc')].find(d=>d._g.includes(c)),slot=c=>[...sl.children].find(e=>e._c===c),kotak=e=>e&&e.getBoundingClientRect();
+ const car=$('pcar'),fl=$('pflt'),sl=$('pslot'),done=$('p-done'),cancel=$('p-cancel'),tile=c=>[...car.querySelectorAll('.cc')].find(d=>d._c===c),slot=c=>[...sl.children].find(e=>e._c===c),kotak=e=>e&&e.getBoundingClientRect();
  const upd=()=>{
-  car.querySelectorAll('.cc').forEach(d=>{const n=d._g.filter(c=>!sel.has(c)).length;d.hidden=!n;d.querySelector('.cn').textContent=n>1?'×'+n:'';d.firstChild.setAttribute('aria-label',cname(d._g[0])+(n>1?`, ${n} lembar`:''))});
+  car.querySelectorAll('.cc').forEach(d=>d.hidden=sel.has(d._c));
   const ar=[...sel],n=laci?Math.min(slotMax,ar.length+1):slotMax;sl.innerHTML='';sl.style.setProperty('--n',n);sl.classList.toggle('laci',laci);sl.classList.toggle('penuh',ar.length>=max);
   for(let i=0;i<n;i++){const c=ar[i],e=document.createElement(c?'button':'div');e._c=c;e.className='sl'+(c?' isi':'');
    if(c){e.setAttribute('aria-label','Kembalikan '+cname(c));e.innerHTML=`<img src="${imgOf(c)}" alt="" draggable="false"><b>${order?i+1:ic('x')}</b>`;e.onclick=()=>{if(!pdKlik())balik(c)};e.onpointerdown=ev=>pdDown(ev,e,(q,r)=>!q&&(balik(c,r),true))}else e.innerHTML=`<span>${order?i+1:label}</span>`;
@@ -205,19 +204,18 @@ function panelPick(o){return new Promise(res=>{
   if(laci)sl.scrollLeft=1e6;const ok=sel.size>=min&&sel.size<=max;done.disabled=!ok;
   done.textContent=o.okTx?(min?`${o.okTx} ${sel.size}/${min}`:`${o.okTx} (${sel.size})`):cost?`Buang ${sel.size}/${min}`:(sel.size?(max>1?`Ambil ${sel.size}/${max}`:'Ambil 1 kartu'):(min?'Pilih kartu':'Selesai tanpa memilih'));pNav()};
  /* d: petak di deretan; r: posisi asal kartu di layar; q: elemen tempat dilepas. Slot penuh: kartu di slot itu ditukar, bila hanya diketuk tidak terjadi apa-apa (kecuali pilihan tunggal: diganti) */
- const ambil=(d,r,q)=>{const c=d._g.find(x=>!sel.has(x)),fok=d.contains(document.activeElement);if(!c)return false;let ar=[...sel];
+ const ambil=(d,r,q)=>{const c=d._c,fok=d.contains(document.activeElement);if(sel.has(c))return false;let ar=[...sel];
   if(ar.length>=max){const e=q&&q.closest('.sl'),g=max===1?ar[0]:e&&e._c;if(!g)return false;ar=ar.map(x=>x===g?c:x)}else ar.push(c);
   sel.clear();ar.forEach(x=>sel.add(x));getar(8);upd();const e=slot(c);pkTerbang(imgOf(c),r,kotak(e));if(e&&!RMO)e.classList.add('baru');
   if(fok&&d.hidden){const t=[...car.querySelectorAll('.cc:not(.no)')].filter(x=>!x.hidden),i=t.findIndex(x=>d.compareDocumentPosition(x)&4);(t.length?t[i<0?t.length-1:i].firstChild:done).focus({preventScroll:true})}return true},
   balik=(c,r)=>{r=r||kotak(slot(c));sel.delete(c);upd();const d=tile(c);if(d){pkTerbang(imgOf(c),r,kotak(d));d.firstChild.focus({preventScroll:true})}};
  /* filter ala PTCGL: "Sesuai" = kartu yang boleh dipilih, "Semua" = seluruh isi Deck/discard (yang tak sesuai diredupkan, tak bisa dipilih) */
- const render=list=>{car.innerHTML=list.length?'':'<div class="empty">Tidak ada kartu yang cocok.</div>';car.scrollLeft=0;const T=new Map();
-  list.forEach(c=>{const k=sama&&!isMon(c)?c.key+'|'+c.img+'|'+valid.has(c):c.id;T.has(k)?T.get(k).push(c):T.set(k,[c])});
-  for(const g of T.values()){const c=g[0],ok=valid.has(c),d=document.createElement('div');d.className='cc'+(ok?'':' no');d._g=g;
-   d.innerHTML=`<button class="ck"${ok?'':' aria-disabled="true" title="Tidak bisa dipilih"'}><img class="sk" src="${imgOf(c)}" alt="" draggable="false"></button><i class="cn"></i><button class="cz" aria-label="Perbesar ${cname(c)}">${ic('zoom')}</button>`;
+ const render=list=>{car.innerHTML=list.length?'':'<div class="empty">Tidak ada kartu yang cocok.</div>';car.scrollLeft=0;
+  for(const c of list){const ok=valid.has(c),d=document.createElement('div');d.className='cc'+(ok?'':' no');d._c=c;
+   d.innerHTML=`<button class="ck" aria-label="${cname(c)}"${ok?'':' aria-disabled="true" title="Tidak bisa dipilih"'}><img class="sk" src="${imgOf(c)}" alt="" draggable="false"></button><button class="cz" aria-label="Perbesar ${cname(c)}">${ic('zoom')}</button>`;
    d.lastChild.onclick=()=>zoomCard(c);const b=d.firstChild;if(ok){b.onclick=()=>{if(!pdKlik())ambil(d,kotak(b))};b.onpointerdown=e=>pdDown(e,b,(q,r)=>!!q&&ambil(d,r,q))}
    car.append(d)}
-  car.classList.toggle('many',T.size>3);upd()};
+  car.classList.toggle('many',list.length>3);upd()};
  if(all){fl.innerHTML=`<span>Filter</span><button class="on" data-m="">Sesuai <b>${valid.size}</b></button><button data-m="1">Semua <b>${all.length}</b></button>`;fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{fl.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q===b));render(b.dataset.m?all:urut)})}
  const urut=order?cards:[...cards].sort(byKind);render(urut);
  if(cost){cancel.style.display='';cancel.onclick=()=>{panelClose();res(null)}}
