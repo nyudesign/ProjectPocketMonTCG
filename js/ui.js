@@ -458,7 +458,7 @@ const amLook=on=>{const pb=$('pback');UI.amLook=on?1:0;$('am').classList.toggle(
 /* --- Drag & drop + tap + pratinjau --- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),PL=new THREE.Plane(new THREE.Vector3(0,1,0),-.9),PT=new THREE.Vector3();
 const aim=e=>{ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam)};
-function hitId(e){aim(e);const h=ray.intersectObjects([...PX.values()].filter(o=>{const it=LI.get(o.userData.id);return!it||it.zone!=='att'}),false)[0];if(h)return h.object.userData.id;   // Energi/Tool yang menempel tidak bisa diklik/di-hover: hanya Pokémon
+function hitId(e){aim(e);const h=ray.intersectObjects([...PX.values()].filter(o=>{const it=LI.get(o.userData.id);return!it||it.zone!=='att'}),false)[0];if(h){const id=h.object.userData.id,it=LI.get(id);return it&&it.top||id}/* tumpukan kartu kembar: selalu lembar teratas */   // Energi/Tool yang menempel tidak bisa diklik/di-hover: hanya Pokémon
  const gp=G&&G.p&&ray.ray.intersectPlane(PL0,PT),sl=gp&&slotAt(gp.x,gp.z),it=sl&&LI.get(sl.mon?sl.mon.id:sl.id);return it&&!it.hide?it.id:null}   // tepi kartu (masih di dalam slot) = kartu Pokémon/Stadium itu: pratinjau + klik detail, bukan tooltip/notif slot
 const hitCoin=e=>{if(!UI.stage||UI.stage.end)return -1;aim(e);const h=ray.intersectObjects(DCS.filter(m=>m.visible&&!m.userData.fl&&!m.userData.st),false)[0];return h?DCS.indexOf(h.object):-1};   // koin yang sedang terbang/menempel tak bisa diambil
 const ownMons=()=>[...LI.values()].filter(it=>it.sd==='p'&&(it.zone==='act'||it.zone==='ben'));
@@ -470,7 +470,7 @@ const bolehTaruh=c=>(isBasic(c)||!!(c.ab&&c.ab.setup&&!G.p.active))&&(!UI.placeO
 /* Pokémon-mu yang sah menerima kartu ini: dihitung sekali saat kartu diangkat, semuanya menyala selama diseret */
 const sasaran=c=>G.phase!=='play'?null:isEn(c)?(whyEnergy('p')?[]:ownMons()):c.k==='tool'?ownMons().filter(q=>!whyTool('p',c,q.mon)):c.k==='pokemon'&&c.stage>0?ownMons().filter(q=>!whyEvolve('p',c,q.mon)):null;
 function startDrag(it){
- if(it.zone==='hand'){const c=G.p.hand[it.idx];if(!c)return;if(!(UI.candy?UI.candy.cards.includes(c):G.phase==='setup'?UI.placing&&!UI.panel:canAct()))return;UI.drag={id:it.id,card:c,x:it.x,z:it.z,hi:null,txt:'',candy:!!UI.candy,tg:UI.candy?null:sasaran(c)};hov=null}
+ if(it.zone==='hand'){const c=G.p.hand[it.idx];if(!c)return;if(!(UI.candy?UI.candy.cards.includes(c):G.phase==='setup'?UI.placing&&!UI.panel:canAct()))return;UI.drag={id:it.id,card:c,x:it.x,z:it.z,hi:null,txt:'',candy:!!UI.candy,tg:UI.candy?null:sasaran(c)};hov=null;if(it.n>1)sync()}
  else if(it.zone==='pend'&&UI.attach){UI.drag={id:it.id,card:UI.attach.list[it.idx],pend:1,x:it.x,z:it.z,hi:null,txt:''}}
  else if(UI.want&&UI.want.drag&&it.mon&&UI.want.mons.includes(it.mon)){UI.drag={id:it.id,mon:it.mon,x:it.x,z:it.z,hi:null,txt:''}}
  if(UI.drag){cvs.style.cursor='grabbing';hideHv();UI.hp=null;UI.handUp=false;$('tip').style.display='none'}}

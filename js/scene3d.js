@@ -162,6 +162,8 @@ addEventListener('resize',fit);
 
 /* ---------- kartu ---------- */
 const M=new Map(),PX=new Map(),OV=new Map(),PXM=new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide});let LI=new Map(),hov=null;
+/* lencana jumlah kartu kembar di tangan, sudut kiri atas (bagian yang tidak tertutup kartu di kanannya) */
+const LCG=new THREE.PlaneGeometry(.31,.23),LCT={},lencana=n=>LCT[n]||(LCT[n]=ctex(128,96,(x,w,h)=>{x.beginPath();x.moveTo(4,4);x.lineTo(w-22,4);x.lineTo(w-4,22);x.lineTo(w-4,h-4);x.lineTo(4,h-4);x.closePath();x.fillStyle='#ffd21f';x.fill();x.lineWidth=6;x.strokeStyle='#0d0e12';x.stroke();x.fillStyle='#0d0e12';x.font='700 60px "Chakra Petch",'+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText('×'+n,w/2,h/2+4,w-20)}));
 function newCardMesh(){const bm=()=>new THREE.MeshBasicMaterial({map:BACKT,alphaTest:.5}),g=new THREE.Group(),f=new THREE.Mesh(GEO,bm()),b=new THREE.Mesh(GEO,bm());b.rotation.y=Math.PI;
  const lab=new THREE.Mesh(new THREE.PlaneGeometry(.92,.17),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));lab.position.z=.003;lab.visible=false;g.add(f,b,lab);g.userData={f,lab,off:{x:0,z:0},sh:0,fl:0,key:'',lk:'',t:null,pop:0};return g}
 const labCache={};const labTex=(t,c,i)=>labCache[t+c+i]||(labCache[t+c+i]=ctex(256,48,(x,w,h)=>{rr(x,2,2,w-4,h-4,12);x.fillStyle=c;x.fill();x.fillStyle='#fff';x.font='800 24px '+FONT;x.textAlign='center';x.textBaseline='middle';
@@ -328,6 +330,7 @@ function sync(){
   const sf=it.up&&it.c,key=sf?'f'+it.c.img:'b';
   if(d.key!==key&&!(d.evoT>now)){d.key=key;d.f.material.map=sf?cardTex(it.c):BACKT;d.f.material.needsUpdate=true}   // evoT: FX.evolve menahan kartu lama
   if(it.lab&&sf){const lk=it.lab+it.labc;if(d.lk!==lk){d.lk=lk;d.lab.material.map=labTex(it.lab,it.labc,it.labi)}d.lab.position.y=it.laby;d.lab.visible=true}else d.lab.visible=false;
+  if(it.n>1){if(!d.bd){d.bd=new THREE.Mesh(LCG,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));d.bd.position.set(-.4,.75,.03);g.add(d.bd)}if(d.bn!==it.n){d.bn=it.n;d.bd.material.map=lencana(it.n);d.bd.material.needsUpdate=true}d.bd.visible=true}else if(d.bd)d.bd.visible=false;
   let px=PX.get(it.id);if(!px){px=new THREE.Mesh(GEO,PXM);px.userData.id=it.id;PX.set(it.id,px);scene.add(px)}
   px.position.set(it.x,it.y,it.z);px.rotation.x=it.up?-Math.PI/2+(it.tilt||0):Math.PI/2;px.scale.setScalar(it.s);px.updateMatrixWorld();
   if(it.mon&&(it.zone==='act'||it.zone==='ben')&&it.up){let o=OV.get(it.id);if(!o){o={g:new THREE.Group(),key:''};o.g.rotation.x=-Math.PI/2;scene.add(o.g);OV.set(it.id,o)}
@@ -357,10 +360,17 @@ function lay(){
   for(let i=0;i<Math.min(4,Math.ceil(S.deck.length/12));i++){const[x,z,s]=Z.dk(m);add('dk'+sd+i,null,{sd,zone:'dk',x,z,s,up:0,y:.06+i*.05})}
   const t=S.discard[S.discard.length-1];if(t){const[x,z,s]=Z.dis(m);add(t.id,t,{sd,zone:'dis',x,z,s})}
   const n=S.hand.length,D=UI.deal&&UI.deal[sd],MU=UI.mull&&UI.mull.sd===sd;
-  S.hand.forEach((c,i)=>{
+  /* tangan pemain: kartu kembar (kartu & cetakan sama) ditumpuk di satu tempat dengan lencana ×N. Tiap lembar tetap punya posisi sendiri; top = lembar yang disentuh, n = jumlah yang tampak (yang sedang diseret/ditunjukkan tidak dihitung) */
+  if(sd==='p'){const T=new Map(),sp0=c=>UI.drag&&UI.drag.id===c.id||UI.handHide&&UI.handHide.has(c.id);
+   S.hand.forEach((c,i)=>{const k=D||UI.placeOnly?c.id:c.key+'|'+c.img;T.has(k)?T.get(k).push([c,i]):T.set(k,[[c,i]])});
+   const ng=T.size,sp=Math.min(LAY.hsp,LAY.handW/Math.max(ng-1,1));let gi=0;
+   for(const g of T.values()){const ada=g.filter(q=>!sp0(q[0])),top=ada[0]||g[0];let j=0;
+    for(const q of g){const[c,i]=q,b=q===top?0:Math.min(++j,2);   // b: lembar di bawahnya mengintip sedikit di kiri atas
+     add(c.id,c,{sd,zone:'hand',idx:i,top:top[0].id,n:q===top?ada.length:0,x:(gi-(ng-1)/2)*sp-b*.05,z:(LAY.handZ||5.6)-b*.05,s:LAY.hs,y:.95+gi*.03-b*.008,tilt:.15,dl:D?{t1:D.hold?1e15:D.t0+i*85}:null,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // hide: selama ditunjukkan menghadap layar (mulligan, handShow)
+    gi++}}
+  else S.hand.forEach((c,i)=>{
    const dl=D?{t1:D.hold?1e15:D.t0+i*85}:null;   // kartu Bot: tunggu di deck lalu keluar satu per satu
-   if(sd==='p'){const sp=Math.min(LAY.hsp,LAY.handW/Math.max(n-1,1));add(c.id,c,{sd,zone:'hand',idx:i,x:(i-(n-1)/2)*sp,z:LAY.handZ||5.6,s:LAY.hs,y:.95+i*.03,tilt:.15,dl,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // disembunyikan selama ditunjukkan menghadap layar (mulligan, handShow)
-   else add(c.id,c,{sd,zone:'ohand',up:0,x:(i-(n-1)/2)*Math.min(.62,(LAY.W-2)/Math.max(n,1)),z:LAY.ohandZ||-5,s:LAY.ohs,y:.4+i*.02,dl,hide:MU})})}
+   add(c.id,c,{sd,zone:'ohand',up:0,x:(i-(n-1)/2)*Math.min(.62,(LAY.W-2)/Math.max(n,1)),z:LAY.ohandZ||-5,s:LAY.ohs,y:.4+i*.02,dl,hide:MU})})}
  if(G.limbo&&UI.limbo&&UI.limbo.c===G.limbo){const l=UI.limbo,P=playSpot(l.sd);add(l.c.id,l.c,{sd:l.sd,zone:'limbo',x:P[0],y:P[1],z:P[2],s:P[3],up:1,hide:l.pos==='hidden'})}
  if(G.stadium){const[x,z,s]=LAY.stad;add(G.stadium.card.id,G.stadium.card,{sd:G.stadium.owner,zone:'stad',x,z,s,y:.1,up:1})}
  if(UI.attach){const ls=UI.attach.list,n=ls.length,[cx,cz,s,w]=LAYMODE?[2.02,2.15,.74,2.4]:[0,4.88,.7,3.2],sp=Math.min(s+.1,w/Math.max(n-1,1));   // Energi dari efek: di separuh pemain dekat tujuan (desktop: kanan Pokémon Bertarung, dekat Deck/Trash; ponsel: di atas Kartu Pegangan)
