@@ -529,18 +529,19 @@ body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh){visibility:hidden}
 /* ---- susun deck ---- */
 #db{flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;padding:0;gap:0;--tx:var(--paper);--tx2:#b7b9bf;--paper2:var(--ink3)}
 /* baris atas: kembali, judul, cari, tipe, jumlah hasil, pilihan tampilan (Semua kartu / Deck Anda). Nama deck dan Buka deck ada di panel deck */
-.dbtop{flex:none;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 12px;background:var(--ink2)}
+.dbtop{flex:none;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 20px;background:var(--ink2)}
 .dbtop h2{margin:0 6px 0 0;font-size:21px}
 .fld{display:flex;flex-direction:column;gap:3px;min-width:0}.fld>span{font:600 13px var(--fb);color:var(--mute)}
 .fld input,.fld select,#db-q,#db-t{min-height:40px;border:0;border-radius:var(--rs);padding:8px 12px;background:var(--ink3);color:var(--paper);font:600 14px var(--fb);box-shadow:inset 0 0 0 1px var(--line)}.fld input,.fld select{width:100%}
 .fld input::placeholder,#db-q::placeholder{color:var(--mute);opacity:1}#db-q{flex:1 1 200px;min-width:0;-webkit-appearance:none;appearance:none}#db-t{flex:0 1 180px;min-width:0}#db-q:disabled,#db-t:disabled{opacity:.45}
+#db select{-webkit-appearance:none;appearance:none;padding-right:38px;background:var(--ink3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0efec' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center/16px no-repeat;text-overflow:ellipsis}   /* panah sendiri: panah bawaan browser menempel di tepi kanan */
 .dbtop .seg{flex:none}.dbtop .seg button{min-height:34px;white-space:nowrap}
 .dbempty{padding:24px 4px;color:var(--tx2)!important;text-align:left!important}[hidden]{display:none!important}
-.dbmain{flex:1;min-height:0;display:flex;gap:12px;padding:10px 12px 0;width:100%}
+.dbmain{flex:1;min-height:0;display:flex;gap:16px;padding:12px 20px 0;width:100%}
 #db-grid{flex:1;min-width:0;overflow:auto;padding:0 4px 16px 0}
 /* judul kategori = tombol lipat (− terbuka, + dilipat); di tampilan Deck Anda lipatan diabaikan dan tombolnya mati */
 #db-grid h3{position:sticky;top:0;z-index:1;margin:0 0 8px;background:var(--ink);font-size:17px}
-#db-grid h3 button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 4px 6px 2px;border:0;border-radius:var(--rs);background:none;color:inherit;font:inherit;text-align:left}
+#db-grid h3 button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 20px;border:0;border-radius:var(--rs);background:var(--ink2);color:inherit;font:inherit;text-align:left}
 #db-grid h3 button:hover{background:var(--paper2)}#db-grid h3 button:focus-visible{outline-offset:-2px}
 #db-grid h3 span:first-child{flex:1}#db-grid h3 span+span{font:500 13.5px var(--fb);color:var(--tx2)}#db-grid h3 b{font:700 14px var(--fd);color:var(--tx)}
 #db-grid h3 .ic{width:20px;height:20px}#db-grid h3 .ic+.ic,#db-grid h3.shut .ic{display:none}#db-grid h3.shut .ic+.ic{display:inline-block}
@@ -559,9 +560,9 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
 .tile .ctl button .ic{width:16px;height:16px}
 .tile .skb{position:absolute;top:9px;right:9px;display:flex;align-items:center;gap:3px;height:28px;padding:0 8px;border:0;border-radius:8px;background:rgb(17 18 20/.88);color:var(--paper);font:700 12px var(--fd);cursor:pointer}   /* jumlah varian kartu; kuning bila deck memakai varian selain cetakan utama */
 .tile .skb .ic{width:14px;height:14px}.tile .skb.on{background:var(--yel);color:var(--ink)}.tile .skb:hover{filter:brightness(1.15)}.tile .skb:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
-#db-side{flex:none;width:310px;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:12px;margin-bottom:10px;background:var(--ink2);color:var(--paper);border-radius:var(--r)}
+#db-side{flex:none;width:326px;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:18px 20px 20px;margin-bottom:10px;background:var(--ink2);color:var(--paper);border-radius:var(--r)}
 .dcount{display:flex;align-items:baseline;justify-content:space-between}.dcount b{font:700 30px/1 var(--fd)}.dcount span{font:600 13px var(--fb);color:var(--mute)}
-.bar{height:8px;border-radius:99px;background:var(--ink3);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}.bar.full i{background:var(--grnl)}
+.bar{height:8px;border-radius:99px;background:var(--ink3);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}#db-sum .bar{margin:10px 0 12px}.bar.full i{background:var(--grnl)}
 .chk{font-size:13.5px;line-height:1.5}.chk .ok{color:var(--grnl);font-weight:700}.chk .no{color:#ff8a8f;font-weight:700}.chk .wn{color:#ffd76a}
 .kinds{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13.5px;color:#d5d8de}.kinds b{font-family:var(--fd);color:var(--paper)}
 .dcount em{display:none;font:700 13.5px var(--fb)}.dcount em.ok{color:var(--grnl)}.dcount em.no{color:#ff8a8f}
@@ -569,11 +570,12 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
 .dtog::after{content:'';display:inline-block;width:6px;height:6px;margin-left:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}#db-side.open .dtog::after{transform:translateY(1px) rotate(-135deg)}
 @media (max-width:1180px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (max-width:900px){.dbtop h2{display:none}}
 /* HP: dua baris ringkas di atas, grid mengisi layar, panel deck jadi bilah tipis di bawah (jumlah, sah/belum, Kelola) */
-@media (max-width:760px){.dbtop{padding:8px}#db-n{display:none}#db-q{flex:1 1 calc(100% - 54px)}#db-t{flex:1 1 110px}.dbtop .seg{flex:2 1 200px;padding:3px}.dbtop .seg button{padding:8px 6px}#db-q,#db-t,.fld input,.fld select{font-size:16px}#db-q,#db-t,#db-back{min-height:44px}#db-back{min-width:44px}.dbtop .seg button{min-height:38px}   /* 16px: iOS tidak memperbesar halaman saat field difokus; kontrol baris atas setinggi 44px */
- .dbmain{flex-direction:column;padding:8px 8px 0}#db-grid{flex:1 1 auto;min-height:0}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
- #db-side{width:100%;flex:none;max-height:70dvh;padding:10px;gap:8px}#db-side .row .b{padding:9px 6px;font-size:12px}
+@media (max-width:760px){.dbtop{padding:8px 12px}#db-n{display:none}#db-q{flex:1 1 calc(100% - 54px)}#db-t{flex:1 0 136px;padding-right:32px;background-position:right 10px center}.dbtop .seg{flex:2 1 180px;padding:3px}.dbtop .seg button{padding:8px 6px}#db-q,#db-t,.fld input,.fld select{font-size:16px}#db-q,#db-t,#db-back{min-height:44px}#db-back{min-width:44px}.dbtop .seg button{min-height:38px}   /* 16px: iOS tidak memperbesar halaman saat field difokus; kontrol baris atas setinggi 44px */
+ .dbmain{flex-direction:column;gap:12px;padding:8px 12px 0}#db-grid{padding-right:0}#db-grid h3 button{min-height:44px;padding:8px 12px}#db-grid{flex:1 1 auto;min-height:0}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #db-side{width:100%;flex:none;max-height:70dvh;padding:12px;gap:8px}#db-sum .bar{margin:8px 0 0}#db-side.open .bar{margin-bottom:10px}#db-side .row .b{padding:9px 6px;font-size:12px}
  .dcount{justify-content:flex-start;align-items:center;gap:10px}.dcount b{font-size:24px}.dcount span{display:none}.dcount em{display:inline}.dtog{display:inline-flex;align-items:center}
  #db-side:not(.open)>:not(#db-sum),#db-side:not(.open) .kinds{display:none}}
+@media (max-width:380px){#db-t{flex-grow:0}.dbtop .seg button{font-size:13px}}
 /* ikon UI (js/uiicons.js): SVG garis, warna ikut teks */
 .ic{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.24em;flex:none}
 .x .ic{width:18px;height:18px}
