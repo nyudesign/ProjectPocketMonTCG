@@ -244,12 +244,15 @@ body.bt .hud{display:flex}
 #pimg{height:min(46dvh,420px);border-radius:4.5%/3.2%;flex:none;box-shadow:0 12px 26px rgb(0 0 0/.55)}.pmain{flex:1;min-width:0;width:100%;display:flex;flex-direction:column;gap:10px}
 .pbanner{padding:10px 14px;background:var(--paper);color:var(--tx);font:700 16px/1.35 var(--fd);white-space:normal;word-break:break-word;clip-path:var(--notch-s)}
 #pcar{display:flex;gap:10px;overflow-x:auto;padding:8px 2px;min-height:60px;max-width:100%}#pcar .cc{position:relative;flex:none;cursor:pointer;border-radius:6px;outline:3px solid transparent;outline-offset:2px;transition:transform .15s}#pcar img{height:min(30dvh,250px);display:block;border-radius:4.5%/3.2%}
+/* petak: banyak kartu (cari dari Deck/Trash). Hanya petaknya yang bergulir */
+#panel.grid .pbox{overflow:hidden;display:flex}#panel.grid .ptop{flex:1;min-width:0}#panel.grid .pmain{max-height:calc(96dvh - 28px)}#panel.grid #pcar{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--kw,132px),1fr));align-content:start;overflow:hidden auto;overscroll-behavior:contain;padding:8px 6px}#panel.grid #pcar .cc.sel{transform:none}#panel.grid #pcar img{width:100%;height:auto;aspect-ratio:63/88}
 #pcar .cc.sel{outline-color:var(--yel);transform:translateY(-6px)}
 #pcar .cc.sel::after{content:"";position:absolute;top:6px;right:6px;width:24px;height:24px;background:var(--yel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%230d0e12' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/15px no-repeat}
 #pcar .cc.sel[data-n]::after{content:attr(data-n);background-image:none;color:#0d0e12;font-weight:700;font-size:14px;line-height:24px;text-align:center}   /* urutan pilihan (susun ulang Deck) */
 #pcar .cc[disabled]{opacity:.4;cursor:not-allowed}#pcar .cc.no{opacity:.35;cursor:not-allowed;filter:grayscale(.6)}
 .prow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.empty{color:var(--mute);font-size:14px;padding:14px}
-@media (max-width:760px){.ptop{flex-direction:column;align-items:center;width:100%}.pbox{padding:10px}#pimg{height:20dvh}#pcar img{height:23dvh}.prow .b{flex:1 1 auto}}
+@media (max-width:760px){.ptop{flex-direction:column;align-items:center;width:100%}.pbox{padding:10px}#pimg{height:20dvh}#pcar img{height:23dvh}.prow .b{flex:1 1 auto}
+ #panel.grid .ptop{position:relative}#panel.grid #pimg{position:absolute;left:0;top:0;height:64px}#panel.grid #pimg:not([style*=none])+.pmain .pbanner{margin-left:54px;min-height:64px;display:flex;align-items:center;font-size:15px;padding:8px 12px}#panel.grid #pcar{--kw:92px}#panel.grid .pmain{max-height:calc(96dvh - 20px)}}
 #pback{display:none;position:fixed;right:10px;top:50%;z-index:45}#panel.look{background:transparent;pointer-events:none}#panel.look .pbox{display:none}
 #pflt{display:flex;gap:4px;align-items:center;font:600 11px var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}#pflt:empty{display:none}
 #pflt button{border:0;background:transparent;color:var(--paper);font:700 13px var(--fd);padding:6px 10px;border-bottom:3px solid transparent;letter-spacing:.03em}#pflt button b{margin-left:4px;color:var(--yel)}
@@ -323,7 +326,7 @@ body.bt .hud{display:flex}
 /* garis putih ditarik balik dulu, ekor kuning lalu merah menyusul; harus selesai sebelum revealSetup menutup #go di 2,1 dtk */
 #go .gm path{stroke-dasharray:1 1;animation:gdraw .42s calc(var(--i)*45ms + var(--l)) cubic-bezier(.6,0,.2,1) both,gerase .3s calc(1540ms + var(--i)*20ms + var(--t)) cubic-bezier(.6,0,.4,1) forwards}
 #go .gm .r{stroke:var(--red);--l:0ms;--t:90ms}#go .gm .y{stroke:var(--yel);--l:50ms;--t:45ms}#go .gm .w{stroke:var(--paper);stroke-width:18;--l:100ms;--t:0ms}
-#go .gm .w path:nth-child(n+8){stroke:var(--yel)}
+#go .gm .w .x{stroke:var(--yel)}#go.kalah .gs{--c:var(--red)}#go.kalah .gm .y{stroke:var(--redd)}
 @keyframes gstreak{0%{opacity:1;clip-path:inset(0 100% 0 0)}45%{clip-path:inset(0)}100%{opacity:1;clip-path:inset(0 0 0 100%)}}
 @keyframes gband{0%{transform:scaleY(0)}12%,82%{transform:scaleY(1);opacity:1}100%{transform:scaleY(.2);opacity:0}}
 @keyframes grule{0%,12%{clip-path:inset(0 100% 0 0)}32%,80%{clip-path:inset(0)}96%,100%{clip-path:inset(0 0 0 100%)}}
@@ -444,9 +447,13 @@ body.bt .hud{display:flex}
 .box.mlw>.b{flex:none}
 @media (max-width:560px){.box.mlw .mlg{grid-template-columns:repeat(3,1fr)}}
 /* ---- daftar & pilihan di dialog ---- */
-.pzg{display:grid;gap:10px;width:100%}
+.pzg{--pw:min(calc((100vw - 64px)/3),calc(28dvh*.716),190px);display:grid;grid-template-columns:repeat(var(--pk),var(--pw));justify-content:center;gap:12px;width:100%}
+#dlg.pzf{background:rgb(6 7 10/.86)}#dlg.pzf .box{max-width:none;background:none;color:var(--paper);clip-path:none;box-shadow:none;border:0;animation:none;overflow:visible}#dlg.pzf .box p,#dlg.pzf .box p b{color:var(--paper)}#dlg.pzf .pz{background:none}#dlg.pzf .box>.b{max-width:360px}#dlg.pzf .box .b:disabled{--fg:var(--mute)}#dlg.pzf .box .b:disabled::before{background:var(--ink3);box-shadow:none}
+/* lembar bawah: siapa jalan duluan */
+#dlg.low{align-items:flex-end;padding:0;background:linear-gradient(180deg,transparent 30%,rgb(6 7 10/.72))}#dlg.low .box{max-width:560px;display:grid;grid-template-columns:1fr 1fr;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));animation:lembar .26s cubic-bezier(.2,.8,.2,1)}#dlg.low .box h2,#dlg.low .box p{grid-column:1/-1}
+@keyframes lembar{from{transform:translateY(100%)}}
 .pz{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:0;background:var(--ink2);color:var(--paper);font:700 12px var(--fd);letter-spacing:.04em;text-transform:uppercase;box-shadow:inset 0 0 0 3px transparent;transition:transform .15s}
-.pz img{width:100%;max-width:110px;border-radius:4.5%/3.2%}.pz.sel{box-shadow:inset 0 0 0 3px var(--yel);color:var(--yel);transform:translateY(-4px)}
+.pz img{width:100%;border-radius:4.5%/3.2%}.pz.sel{box-shadow:inset 0 0 0 3px var(--yel);color:var(--yel);transform:translateY(-4px)}
 .todo{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px;font-size:14px;text-align:left}.todo li{display:flex;gap:8px;align-items:flex-start;padding:9px 10px;background:#fff;box-shadow:inset 0 0 0 1px var(--paper3)}.todo span{color:#9a6b00}.todo span .ic{width:16px;height:16px}
 .skip{display:flex;gap:8px;align-items:center;width:100%;font-size:13.5px;color:var(--tx2)}.skip input{width:18px;height:18px;accent-color:var(--blued)}
 .rules{display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.55;text-align:left;color:var(--tx2)}.rules b{color:var(--tx)}.box .rules p{text-align:left;font-size:14.5px}

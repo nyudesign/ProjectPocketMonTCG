@@ -134,7 +134,7 @@ const vfxOf=(card,at)=>VFX_FX[at.fx]||(VFX_KW.find(([r])=>r.test(at.n.toLowerCas
 const ATK={hc:null},VHC={fire:0xff7a1a,explode:0xff3b1f,arrow:0x9333ea,ghost:0x9333ea,phantom:0x9333ea,crystal:0xe0f2fe,water:0x38bdf8,leaf:0x22c55e,zap:0xfacc15,bite:0xff4d6d};   // warna benturan FX.hit per resep
 async function atkIntro(o){const a=o.mon,c=a.card,g=M.get(a.id),b=$('atkb');b.innerHTML=`<b>${o.name}</b><small>${cname(c)}</small>`;tyVars(b,c.type);b.style.setProperty('--by',(o.sd==='p'?-2:2)+'vh');   // geser sedikit ke arah bek
  if(g){stageAtk(a,o.sd);gather(g,VC(c.type))}camFx(1.14,0);   // tanpa pelat aura di belakang kartu (user: tidak perlu)
- b.classList.remove('on');void b.offsetWidth;b.classList.add('on');await sleep(1500);b.classList.remove('on');camFx();await sleep(220)}
+ b.classList.remove('on');void b.offsetWidth;b.classList.add('on');/* pukulan mulai saat pita sedang keluar (85% animasinya), bukan sesudahnya */await sleep(1270);camFx();if(RMO)b.classList.remove('on');else b.onanimationend=()=>b.classList.remove('on');await sleep(60)}
 Object.assign(FX,{
  /* Pokémon Tool aktif (Helm Punk): setelah HP bek turun, kartu Tool keluar dari bawah Pokémon (terangkat, membesar, bercahaya) dengan label
     "Pokémon Tool | nama", lalu duri melesat ke penyerang. Mesin menerapkan damage balik sesudah ini (FX.hit) */

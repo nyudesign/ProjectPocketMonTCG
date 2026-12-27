@@ -29,7 +29,13 @@ const TRC={item:0x3b82f6,supporter:0xf97316,stadium:0x22c55e,tool:0xa855f7};
 /* kartu mendarat di tempat main: cincin + percikan warna jenis kartu (tanpa kilat layar: user, tidak enak di mata) */
 function playSplash(c,sd){const P=playSpot(sd),col=c.ace?0xec4899:TRC[c.k]||0x3b82f6;ring(P[0],P[2],col);burst(P[0],P[2],col,60,2.4,.2);burst(P[0],P[2],0xffffff,24,1.6)}
 /* MULAI! sebagai logo garis bersudut potong (selaras Chakra Petch), 3 lapis jalur yang sama: merah & kuning tipis memimpin, putih tebal menyusul ("!" putihnya kuning) */
-const GOSVG=(P=>`<svg class="gm" viewBox="0 0 610 100">${['r','y','w'].map(c=>`<g class="${c}">${P.map((d,i)=>`<path d="${d}" pathLength="1" style="--i:${i}"/>`).join('')}</g>`).join('')}</svg>`)(['M9 100V33L33 9H95L119 33V100','M64 9V100','M159 0V67L183 91H237L261 67V0','M301 0V67L325 91H388','M419 100V33L443 9H497L521 33V100','M419 60H521','M561 0V100','M601 0V68','M601 82V100']);
+/* logo garis (MULAI!, MENANG!, KALAH, SERI): tiap huruf = [lebar, goresan...], disusun berjarak 40 (31 setelah huruf yang terbuka di kanan) */
+const HURUF={M:[110,'M0 100V33L24 9H86L110 33V100','M55 9V100'],U:[102,'M0 0V67L24 91H78L102 67V0'],L:[87,'M0 0V67L24 91H87'],A:[102,'M0 100V33L24 9H78L102 33V100','M0 60H102'],I:[0,'M0 0V100'],'!':[0,'M0 0V68','M0 82V100'],
+ E:[87,'M87 9H24L0 33V67L24 91H87','M0 50H74'],N:[102,'M0 100V33L24 9H78L102 33V100'],G:[102,'M102 33L78 9H24L0 33V67L24 91H78L102 67V52H62'],K:[92,'M0 0V100','M0 50H30L92 0','M30 50L92 100'],H:[102,'M0 0V100','M102 0V100','M0 50H102'],S:[98,'M98 9H24L0 26V33L24 50H74L98 67V74L74 91H0'],R:[102,'M0 100V9H78L102 26V42L78 59H0','M54 59L102 100']},
+ goSvg=kata=>{let x=9;const P=[...kata].flatMap(h=>{const[w,...d]=HURUF[h],x0=x;x+=w+('LE'.includes(h)?31:40);return d.map(q=>[q,x0,h])});
+  return`<svg class="gm" viewBox="0 0 ${x-31} 100" role="img" aria-label="${kata}">${['r','y','w'].map(c=>`<g class="${c}">${P.map(([d,x0,h],i)=>`<path d="${d}" transform="translate(${x0} 0)" pathLength="1"${h==='!'?' class="x"':''} style="--i:${i}"/>`).join('')}</g>`).join('')}</svg>`},
+ goPita=(kata,ka,ki,bi,ba,cls='')=>{const go=$('go');go.innerHTML=`<i class="gs o"></i><i class="gs y"></i><i class="gs p"></i><div class="gw"><div class="gl"><span>${ka}</span><span>${ki}</span></div>${goSvg(kata)}<div class="gl"><span>${bi}</span><span>${ba}</span></div></div>`;go.className='';void go.offsetWidth;go.className='on '+cls},
+ GOVS='<i class="hz"></i><i class="sq p"></i>Kamu <em>vs</em> Bot<i class="sq o"></i>';
 /* pita judul di atas layar (mis. mulligan Bot): masuk dari kiri dgn kilau berjalan; fungsi kembalian mengeluarkannya ke kanan */
 function banner(html,sd='o'){const e=$('ban');e.innerHTML=`<div class="rb">${html}</div>`;e.className='';void e.offsetWidth;e.className='on '+sd;return()=>{e.classList.add('out');setTimeout(()=>{if(e.classList.contains('out'))e.className=''},380)}}
 /* kartu baru di tanganmu (awal, sesudah mulligan, Lillie, Iris, dll): tampil tegak menghadap layar, lalu turun tepat ke slot tangan.
@@ -160,22 +166,24 @@ function openDisc(sd){
  $('disc').classList.add('on');$('disc-x').focus({preventScroll:true})}
 $('disc-x').onclick=()=>$('disc').classList.remove('on');
 /* --- Dialog --- */
-function dlg(html,btns){return new Promise(res=>{const b=$('dlg-b'),back=document.activeElement;b.innerHTML=html;btns.forEach(([l,v,cls,esc])=>{const e=document.createElement('button');e.className='b '+(cls||'go');e.innerHTML=l;if(esc)e.dataset.esc=1;e.onclick=()=>{$('dlg').classList.remove('on');if(back&&back.focus)back.focus({preventScroll:true});res(v)};b.append(e)});$('dlg').classList.add('on');
+const dlgRupa=c=>{$('dlg').classList.remove('low','pzf');if(c)$('dlg').classList.add(c)};   // low = lembar bawah, pzf = layar penuh (Kartu Point)
+function dlg(html,btns,rupa){return new Promise(res=>{dlgRupa(rupa);const b=$('dlg-b'),back=document.activeElement;b.innerHTML=html;btns.forEach(([l,v,cls,esc])=>{const e=document.createElement('button');e.className='b '+(cls||'go');e.innerHTML=l;if(esc)e.dataset.esc=1;e.onclick=()=>{$('dlg').classList.remove('on');if(back&&back.focus)back.focus({preventScroll:true});res(v)};b.append(e)});$('dlg').classList.add('on');
  const h=b.querySelector('h2');$('dlg').setAttribute('aria-label',h?h.textContent.trim():'Dialog');(b.querySelector('.b')||b).focus({preventScroll:true})})}   // label tombol dari kode (boleh berisi ikon); esc = tombol untuk tombol Escape
 /* --- Panel efek Trainer & pilihan kartu --- */
 function panelOpen(card,title){UI.panel=1;$('pflt').innerHTML='';$('pimg').src=card?imgOf(card):'';$('pimg').style.display=card?'':'none';$('ptitle').textContent=title;$('pcar').innerHTML='';
- ['p-done','p-cancel'].forEach(i=>$(i).style.display='none');$('panel').classList.remove('look');$('pback').style.display='none';$('panel').classList.add('on');hud()}
+ ['p-done','p-cancel'].forEach(i=>$(i).style.display='none');$('panel').classList.remove('look','grid');$('pback').style.display='none';$('panel').classList.add('on');hud()}
 function panelClose(){UI.panel=null;$('panel').classList.remove('on','look');$('pback').style.display='none';hud()}
 $('p-look').onclick=()=>{$('panel').classList.add('look');$('pback').style.display='block'};$('pback').onclick=()=>{if(UI.amLook)return amLook(0);$('panel').classList.remove('look');$('pback').style.display='none'};
 function panelPick(o){return new Promise(res=>{
  const{cards,min=0,max,card,title,cost}=o,can=o.pick||(()=>true),nPick=cards.filter(can).length,sel=new Set(),valid=new Set(cards.filter(can)),all=o.all&&o.all.length>cards.length?[...o.all].sort(byKind):null;panelOpen(card,title+(max>1&&min!==max&&!/s\/d /.test(title)?` (maks ${max})`:''));   // "s/d N" di judul sudah menyebut batasnya
  const car=$('pcar'),fl=$('pflt');
  const done=$('p-done'),cancel=$('p-cancel');done.style.display='';const upd=()=>{const ok=sel.size>=min&&sel.size<=max;done.disabled=!ok;if(o.order){const ar=[...sel];car.querySelectorAll('.cc').forEach(x=>{const i=ar.indexOf(x._c);if(i>=0)x.dataset.n=i+1;else delete x.dataset.n})}   // order: nomor urut pilihan
- done.textContent=o.okTx?(min?`${o.okTx} ${sel.size}/${min}`:`${o.okTx} (${sel.size})`):cost?`Buang ${sel.size}/${min}`:(sel.size?`Ambil ${sel.size} kartu`:(min?'Pilih kartu':'Selesai tanpa memilih'))};
+ done.textContent=o.okTx?(min?`${o.okTx} ${sel.size}/${min}`:`${o.okTx} (${sel.size})`):cost?`Buang ${sel.size}/${min}`:(sel.size?(max>1?`Ambil ${sel.size}/${max}`:'Ambil 1 kartu'):(min?'Pilih kartu':'Selesai tanpa memilih'))};
  /* filter ala PTCGL: "Sesuai" = kartu yang boleh dipilih, "Semua" = seluruh isi Deck/discard (yang tak sesuai diredupkan, tak bisa dipilih) */
  const render=all_=>{car.innerHTML='';const list=all_?all:cards;if(!list.length){car.innerHTML='<div class="empty">Tidak ada kartu yang cocok.</div>';return}
   list.forEach(c=>{const d=document.createElement('div');d._c=c;d.className='cc'+(sel.has(c)?' sel':'');d.innerHTML=`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`;if(!valid.has(c)){d.classList.add('no');d.title='Tidak bisa dipilih';d.setAttribute('aria-disabled','true');car.append(d);return}d.onclick=()=>{if(sel.has(c)){sel.delete(c);d.classList.remove('sel')}else if(sel.size<max){sel.add(c);d.classList.add('sel')}else if(max===1){car.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));sel.clear();sel.add(c);d.classList.add('sel')}upd()};car.append(d)})};
  if(all){fl.innerHTML=`<span>Filter</span><button class="on" data-m="">Sesuai <b>${valid.size}</b></button><button data-m="1">Semua <b>${all.length}</b></button>`;fl.querySelectorAll('button').forEach(b=>b.onclick=()=>{fl.querySelectorAll('button').forEach(q=>q.classList.toggle('on',q===b));render(!!b.dataset.m);upd()})}
+ $('panel').classList.toggle('grid',(all||cards).length>4);   // banyak kartu: petak bergulir, tombol tetap terlihat
  render(false);upd();
  if(cost){cancel.style.display='';cancel.onclick=()=>{panelClose();res(null)}}
  done.onclick=async()=>{
@@ -222,10 +230,13 @@ const UIDEC={
   p.then(()=>res(v))}),
  prizes:o=>o.n>=o.prizes.length?Promise.resolve([...o.prizes]):   // sisa Kartu Point sama dgn jumlah yang diambil: langsung ambil semua, tanpa memilih
   new Promise(res=>{const n=o.prizes.length,k=o.n,back=BACKT.image.toDataURL?BACKT.image.toDataURL():'',b=$('dlg-b'),sel=[];
-  b.innerHTML=`<h2>${ic('gift')} Ambil Kartu Point</h2><p>Pilih <b>${k}</b> dari ${n} Kartu Point.</p><div class="pzg" style="grid-template-columns:repeat(${n>3?3:n},1fr)"></div>`;
+  b.innerHTML=`<h2>${ic('gift')} Ambil Kartu Point</h2><p>Pilih <b>${k}</b> dari ${n} Kartu Point.</p><div class="pzg" style="--pk:${n>3?3:n}"></div>`;
   const grid=b.querySelector('.pzg'),ok=document.createElement('button'),upd=()=>{ok.disabled=sel.length!==k;ok.textContent=sel.length===k?`Ambil ${k} kartu`:`Pilih ${k-sel.length} lagi`};ok.className='b go';
   o.prizes.forEach((c,i)=>{const e=document.createElement('button');e.className='pz';e.setAttribute('aria-pressed','false');e.innerHTML=`<img src="${c.up?imgOf(c):back}" alt=""><span>${c.up?cname(c):'Kartu '+(i+1)}</span>`;e.onclick=()=>{const j=sel.indexOf(c);if(j>=0){sel.splice(j,1);e.classList.remove('sel')}else if(sel.length<k){sel.push(c);e.classList.add('sel')}else if(k===1){grid.querySelectorAll('.pz').forEach(q=>{q.classList.remove('sel');q.setAttribute('aria-pressed','false')});sel.length=0;sel.push(c);e.classList.add('sel')}e.setAttribute('aria-pressed',e.classList.contains('sel'));upd()};grid.append(e)});
-  ok.onclick=()=>{$('dlg').classList.remove('on');res([...sel])};b.append(ok);upd();$('dlg').setAttribute('aria-label','Ambil Kartu Point');$('dlg').classList.add('on');grid.querySelector('.pz').focus({preventScroll:true})}),
+  ok.onclick=()=>{$('dlg').classList.remove('on');res([...sel])};b.append(ok);upd();$('dlg').setAttribute('aria-label','Ambil Kartu Point');dlgRupa('pzf');$('dlg').classList.add('on');
+  if(!RMO)grid.querySelectorAll('img').forEach((im,i)=>{const T=LI.get(o.prizes[i].id),R=im.getBoundingClientRect();if(!T||!R.width)return;const[x,y]=px2(T.x,T.y,T.z),k=Math.abs(px2(T.x+T.s/2,T.y,T.z)[0]-px2(T.x-T.s/2,T.y,T.z)[0])/R.width;   // terbang dari tempatnya di papan
+   im.animate([{transform:`translate(${x-R.x-R.width/2}px,${y-R.y-R.height/2}px) scale(${k})`},{transform:'none'}],{duration:420,delay:i*45,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'})});
+  grid.querySelector('.pz').focus({preventScroll:true})}),
  /* persiapan: petunjuk menetap (bukan toast yang hilang) sampai Siap ditekan */
  place:async()=>{UI.placing=null;pickShow(setupTxt(),null);await new Promise(r=>{UI.placing=r;hud()});pickHide();say('Menunggu Bot bersiap…',1400)},
  /* Basic dari kartu ekstra mulligan: boleh ke Cadangan (Pokémon Bertarung tetap), lalu Siap */
@@ -328,7 +339,7 @@ Object.assign(FX,{
  dealPrizes:async()=>{say(`Menaruh ${G.prizeN} Kartu Point…`,1500);await sleep(900)},
  /* pertandingan dimulai: logo garis MULAI! dirakit di pita HUD pada garis tengah + garis kecepatan + lampu samping dua warna (merah Bot, biru kamu); turnstart menggantinya */
  revealSetup:async()=>{const l=$('tl'),go=$('go');l.className='';void l.offsetWidth;l.className='start';
-  go.innerHTML=`<i class="gs o"></i><i class="gs y"></i><i class="gs p"></i><div class="gw"><div class="gl"><span><i class="hz"></i><i class="sq p"></i>Kamu <em>vs</em> Bot<i class="sq o"></i></span><span>${G.prizeN} Kartu Point</span></div>${GOSVG}<div class="gl"><span>${G.first==='o'?'Bot':'Kamu'} jalan duluan</span><span>Arena ${themeNow}</span></div></div>`;go.className='';void go.offsetWidth;go.className='on';
+  goPita('MULAI!',GOVS,`${G.prizeN} Kartu Point`,`${G.first==='o'?'Bot':'Kamu'} jalan duluan`,`Arena ${themeNow}`);
   for(const sd of['p','o']){const a=G[sd].active;if(a){const g=M.get(a.id);if(g)ring(g.position.x,g.position.z,0x7dd3fc)}}await sleep(RMO?700:2100);go.className=''},
  /* tunggu angka damage, HP turun, & kartu terbang selesai (efek serangan/Checkup) sebelum lanjut; ms = jeda tambahan */
  settle:async(ms=0)=>{for(let i=0;i<120;i++){const now=performance.now();let busy=!!document.querySelector('.dmg');for(const o of OV.values())if(o.a&&now<o.a.t0+o.a.D+120)busy=true;for(const g of M.values())if(g.userData.fly)busy=true;if(!busy)break;await sleep(50)}if(ms&&!RMO)await sleep(ms)},
@@ -338,16 +349,17 @@ Object.assign(FX,{
   t.innerHTML=`<div class="tb"><small>Giliran ke-${S.tn}</small><b>${sd==='p'?'Kamu':'Bot'}</b>${note?`<span>${note}</span>`:''}</div>`;t.className='on '+sd;
   if(first)say('Seret kartu dari tangan ke arena. Pokémon bertepi kuning punya Ability yang bisa dipakai.',5200,'good');
   await sleep(RMO?1200:1900);t.className='';UI.tfx=0},
- end:r=>{setTimeout(()=>showEnd(r),700)},
+ end:r=>{const g=G,masih=()=>G===g&&document.body.classList.contains('bt');setTimeout(async()=>{if(!masih())return;closeAm();hideHv();   // masih: pemain belum keluar atau mulai pertandingan lain
+  goPita(r==='p'?'MENANG!':r==='o'?'KALAH':'SERI',GOVS,`Giliran ke-${Math.max(G.p.tn,G.o.tn)}`,'Kartu Point tersisa',`Kamu ${G.p.prizes.length} · Bot ${G.o.prizes.length}`,r==='o'?'kalah':'');await sleep(RMO?900:2100);if(!masih())return;$('go').className='';showEnd(r)},700)},
  /* siapa jalan duluan: satu dialog (tebak sisi koin / ganjil-genap), lempar 3D, lalu pemenang memilih urutan */
  decideFirst:async()=>{
   const coin=Math.random()<.5;let win;
   const call=await dlg(coin?`<h2>${ic('coin')} Siapa jalan duluan?</h2><p>Lempar koin. Tebak sisinya; pemenangnya memilih jalan duluan atau kedua.</p>`:`<h2>${ic('dice')} Siapa jalan duluan?</h2><p>Lempar dadu. Tebak hasilnya ganjil atau genap; pemenangnya memilih jalan duluan atau kedua.</p>`,
-   coin?[[`<img class="ic" src="${coinUrl(1)}" alt=""> Sisi depan`,1],[`<img class="ic" src="${coinUrl(0)}" alt=""> Sisi belakang`,0]]:[['Ganjil',1],['Genap',0]]);
+   coin?[[`<img class="ic" src="${coinUrl(1)}" alt=""> Sisi depan`,1],[`<img class="ic" src="${coinUrl(0)}" alt=""> Sisi belakang`,0]]:[['Ganjil',1],['Genap',0]],'low');
   if(coin){const heads=Math.random()<.5;await tossCoin(heads);win=heads===!!call?'p':'o';say(`${heads?'Sisi depan':'Sisi belakang'}. ${win==='p'?'Kamu menang lemparan.':'Bot menang lemparan.'}`,2500)}
   else{const v=1+rnd(6);await rollDice(v);win=(v%2===1)===!!call?'p':'o';say(`Dadu ${v} (${v%2?'ganjil':'genap'}). ${win==='p'?'Kamu menang lemparan.':'Bot menang lemparan.'}`,2500)}
   await sleep(900);let first='o';
-  if(win==='p')first=await dlg('<h2>Kamu menang lemparan</h2><p>Pilih urutan. Pemain pertama tidak boleh menyerang atau memakai Supporter di giliran pertamanya.</p>',[['Jalan duluan','p','go'],['Jalan kedua','o','ghost']]);else say('Bot memilih jalan duluan',2000);
+  if(win==='p')first=await dlg('<h2>Kamu menang lemparan</h2><p>Pilih urutan. Pemain pertama tidak boleh menyerang atau memakai Supporter di giliran pertamanya.</p>',[['Jalan duluan','p','go'],['Jalan kedua','o','ghost']],'low');else say('Bot memilih jalan duluan',2000);
   return{first,msg:`${coin?'Koin':'Dadu'}: ${win==='p'?'kamu':'Bot'} menang, ${first==='p'?'kamu':'Bot'} jalan duluan`}}
 });
 const showRes=t=>{const e=$('res');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')};
