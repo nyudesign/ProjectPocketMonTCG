@@ -27,7 +27,7 @@ const Z={act:m=>LAY.act(m),ben:(i,m)=>LAY.ben(i,m),pri:(i,m)=>LAY.pri(i,m),dk:m=
 const LMC={};const LM=c=>LMC[c]||(LMC[c]=new THREE.MeshLambertMaterial({color:c}));
 scene.add(new THREE.AmbientLight(0xffffff,.85));{const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(4,10,6);scene.add(dl)}
 /* garis slot = geometri, bukan tekstur papan: tajam di semua layar (tekstur 50px/unit buram di HP) */
-const SLM=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));SLM.position.y=.004;scene.add(SLM);
+const SLM=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));SLM.position.y=.004;SLM.renderOrder=-2;scene.add(SLM);
 const SLC=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide}));SLC.position.y=.004;scene.add(SLC);   // garis tengah & cincin Poké Ball: tetap tegas, slot diredupkan (papan tidak sesak)
 function drawSlots(){
  const P=[],q=(a,b,c,d,e,f,g,h)=>P.push(a,0,b,c,0,d,e,0,f,a,0,b,e,0,f,g,0,h);
@@ -396,7 +396,7 @@ function burst(x,z,col,n=40,up=2.2,sz=.16){const geo=new THREE.BufferGeometry(),
 function ring(x,z,col,k=1){const r=new THREE.Mesh(new THREE.RingGeometry(.55,.7,40),new THREE.MeshBasicMaterial({color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(x,.2,z);scene.add(r);
  FXL.push({o:r,t0:performance.now(),dur:900,upd(p){r.scale.setScalar((.6+p*3.2)*k);r.material.opacity=1-p}})}
 const RG=(()=>{const t=ctex(128,180,(x)=>{x.shadowColor='#fff';x.shadowBlur=14;rr(x,12,12,104,156,12);x.lineWidth=9;x.strokeStyle='#fff';x.stroke()});
- return Array.from({length:14},()=>{const m=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,color:0xfcd34d}));m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);return m})})();
+ return Array.from({length:14},()=>{const m=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,color:0xfcd34d}));m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=-1;scene.add(m);return m})})();   // cincin sorot: di atas garis slot, di bawah panel HP, tanda kondisi, dan token
 /* muka koin (koin 3D penentu giliran & koin overlay ala Pocket): Kepala = bingkai emas, cincin gelap, muka krem + petir; Ekor = koin arang dgn lambang bola timbul */
 const coinArt=(h,S=256)=>{const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),r=S/2,k=S/256;let g=x.createLinearGradient(0,0,S,S);
  (h?[[0,'#fff2a6'],[.5,'#e3a21a'],[1,'#8c5a05']]:[[0,'#c7ccd4'],[.5,'#5d6573'],[1,'#22262d']]).forEach(([t,cl])=>g.addColorStop(t,cl));x.fillStyle=g;x.beginPath();x.arc(r,r,r-1,0,7);x.fill();
