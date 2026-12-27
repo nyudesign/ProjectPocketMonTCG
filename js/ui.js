@@ -47,6 +47,7 @@ const snapHand=cards=>{for(const c of cards){const g=M.get(c.id),T=LI.get(c.id);
 const UI={limbo:null,want:null,panel:null,drag:null,dn:null,last:null,stage:null,themeI:Math.random()*3|0,hp:null};
 const say=(t,ms=2600,kind)=>{const m=$('msg');kind=kind||'info';if(t.startsWith('⛔')){kind='warn';t=t.replace(/^⛔\s*/,'')}   // awalan ⛔ = peringatan
  m.className=kind;m.innerHTML=`<i>${ic({warn:'warn',bot:'bot',good:'spark'}[kind]||'info')}</i><span>${iconize(t)}</span>`;void m.offsetWidth;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),ms)};
+const tanganTurun=()=>UI.stage||UI.attach&&!LAYMODE||UI.am&&!UI.amLook;   // langkah koin, pasang Energi dari efek (HP), menu Pokémon: kartu pegangan dan area sentuhnya turun keluar layar
 const canAct=()=>G&&G.phase==='play'&&G.cur==='p'&&!G.busy&&!G.over&&!UI.want&&!UI.panel&&!UI.stage&&!UI.attach&&!UI.am&&!UI.tfx;   // tfx: pita giliran masih tampil, kartu awal giliran belum diambil
 const run=async fn=>{const r=await act(fn);if(typeof r==='string')say('⛔ '+r)};
 const imgOf=c=>IMG[c.img];
@@ -701,7 +702,7 @@ function loop(t){
    continue}
   if(d.fly){if(now>=d.fly.t0&&flyStep(g,d.fly,now,T.x,T.y,T.z,T.s,1))d.fly=null;continue}   // sedang terbang melengkung ke discard
   const dr=UI.drag&&UI.drag.id===id,hv=hov===id&&T.zone==='hand',ev=d.evo&&evoCurve((now-d.evo.t0)/1000),k=dr?.4:d.dash?.32:T.dl?.22:.17,ky=ev?1:k,lf=ev?ev[0]:d.lift||0;   // ev: timeline evolusi (tanpa lerp = tanpa jeda)
-  let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+((UI.stage||UI.am&&!UI.amLook)&&T.zone==='hand'?1.7*LAY.hs:0)/* langkah koin & menu Pokémon: tangan turun keluar layar */,ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv&&LAYMODE?.1:0):Math.PI/2;
+  let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(T.zone==='hand'&&tanganTurun()?1.7*LAY.hs:0),ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv&&LAYMODE?.1:0):Math.PI/2;
   if(T.zone==='dk'&&shufT[T.sd]>t){const i=+id.slice(3);tx+=Math.sin(t/60+i*2)*.5;tz+=Math.cos(t/55+i)*.18;ty+=.12*Math.abs(Math.sin(t/90+i))}
   if(UI.candy&&T.zone==='hand'&&!dr&&UI.candy.cards.includes(T.c)){ty+=.35;tz-=.3;ts*=1.04+Math.sin(s*6)*.025}   // Permen Langka: kartu Stage 2 yang bisa dipakai terangkat & berdenyut
   if(T.dl&&!dr&&now<T.dl.t1){const P=Z.dk(T.sd==='p'?1:-1);tx=P[0];tz=P[1];ty=.14;ts=P[2];rx=Math.PI/2}   // bagi kartu awal: tunggu di deck
@@ -712,7 +713,7 @@ function loop(t){
   g.scale.x+=(ts-g.scale.x)*ky;g.scale.y=g.scale.z=g.scale.x;g.rotation.x+=(rx-g.rotation.x)*(dr?.3:.14);d.rzb=(d.rzb??g.rotation.z)+((T.rz||0)-(d.rzb??g.rotation.z))*.12;d.st=(d.st||0)+((d.stz||0)-(d.st||0))*.12;g.rotation.z=d.rzb+d.st;
   d.sh*=.9;d.fl*=.92;d.pop*=.9;const c=d.fl>.02?1-d.fl*.7:1;if(d.fl>.02||d.glow){d.f.material.color.setRGB(1,d.glow?1:c,d.glow?Math.min(1,c+.2):c);if(d.fl<=.02)d.glow=0}else if(d.ko)d.f.material.color.setRGB(.6,.52,.56);else if(T.zone==='hand'&&UI.placing&&G&&G.phase==='setup'&&T.c&&!bolehTaruh(T.c))d.f.material.color.setRGB(.4,.41,.45);/* persiapan: kartu yang belum bisa ditaruh diredupkan */else d.f.material.color.setRGB(1,1,1);   // KO: meredup
   const o=OV.get(id);if(o){o.g.position.set(g.position.x,g.position.y+.045*g.scale.x,g.position.z);o.g.scale.setScalar(g.scale.x);o.g.rotation.x=g.rotation.x;o.g.rotation.z=d.st||0}   // ikut miring & skala kartu (stage ×1.5), kalau tidak panel HP tertutup kartu
-  if(T.zone==='hand'){const q=PX.get(id);if(q){q.position.z=T.z-((UI.handUp&&!UI.drag)?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(UI.stage||UI.am&&!UI.amLook?1.7*LAY.hs:0);q.updateMatrixWorld()}}}
+  if(T.zone==='hand'){const q=PX.get(id);if(q){q.position.z=T.z-((UI.handUp&&!UI.drag)?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(tanganTurun()?1.7*LAY.hs:0);q.updateMatrixWorld()}}}
  updHp();cfUpdate(s);
  for(const k in AURA_M)AURA_M[k].opacity=.55+Math.sin(s*3)*.2;glowUpd(s);
  ZH.visible=false;slbUpd();

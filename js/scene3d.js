@@ -382,7 +382,7 @@ function lay(){
    add(c.id,c,{sd,zone:'ohand',up:0,x:(i-(n-1)/2)*Math.min(.62,(LAY.W-2)/Math.max(n,1)),z:LAY.ohandZ||-5,s:LAY.ohs,y:.4+i*.02,dl,hide:MU})})}
  if(G.limbo&&UI.limbo&&UI.limbo.c===G.limbo){const l=UI.limbo,P=playSpot(l.sd);add(l.c.id,l.c,{sd:l.sd,zone:'limbo',x:P[0],y:P[1],z:P[2],s:P[3],up:1,hide:l.pos==='hidden'})}
  if(G.stadium){const[x,z,s]=LAY.stad;add(G.stadium.card.id,G.stadium.card,{sd:G.stadium.owner,zone:'stad',x,z,s,y:.1,up:1})}
- if(UI.attach){const ls=UI.attach.list,n=ls.length,[cx,cz,s,w]=LAYMODE?[2.02,2.15,.74,2.4]:[0,4.88,.7,3.2],sp=Math.min(s+.1,w/Math.max(n-1,1));   // Energi dari efek: di separuh pemain dekat tujuan (desktop: kanan Pokémon Bertarung, dekat Deck/Trash; ponsel: di atas Kartu Pegangan)
+ if(UI.attach){const ls=UI.attach.list,n=ls.length,[cx,cz,s,w]=LAYMODE?[2.02,2.15,.74,2.4]:[0,Z.ben(0,1)[1]+1.38+.9/Math.tan(ELEV),.8,4],sp=Math.min(s+.1,w/Math.max(n-1,1));   // Energi dari efek: di separuh pemain dekat tujuan (desktop: kanan Pokémon Bertarung, dekat Deck/Trash; ponsel: di bawah Cadangan, Kartu Pegangan turun; suku terakhir = angkatan y .9 yang tampak naik di kamera miring)
   ls.forEach((c,i)=>add(c.id,c,{sd:'p',zone:'pend',idx:i,x:cx+(i-(n-1)/2)*sp,z:cz,s,y:.9,up:1}))}
  return L}
 /* ---------- VFX ---------- */
