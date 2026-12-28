@@ -39,13 +39,8 @@ function drawSlots(){
  const F=m=>{const g=prizeBox(m);dashEdge(g.l,g.t,g.r,g.t);dashEdge(g.r,g.t,g.r,g.b);dashEdge(g.r,g.b,g.l,g.b);dashEdge(g.l,g.b,g.l,g.t)};   // Kartu Point = kipas ala PTCGL: satu bingkai selebar 6 kartu, kosong dari sisi tengah saat berkurang
  for(const m of[1,-1]){R(Z.act(m));for(let i=0;i<BENCHN[m];i++)R(Z.ben(i,m));R(Z.dk(m));R(Z.dis(m));F(m)}R(LAY.stad);
  const n0=P.length,hw=LAY.W/2+3,[sx,,ss]=LAY.stad,[,az,as]=LAY.act(1),br=az-.7*as-.22;seg(-hw,0,sx-ss/2,0,.045);seg(sx+ss/2,0,-br-.02,0,.045);seg(br+.02,0,hw,0,.045);ring(br,.045);ring(br*.3,.045);   // garis tengah terputus di kotak Stadium supaya tidak menimpa tulisannya; bola berjarak .2 dari kotak Bertarung
- for(const[M,A]of[[SLM,P.slice(0,n0)],[SLC,P.slice(n0)]]){M.geometry.dispose();M.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(A,3))}drawLabels();drawZona()}
+ for(const[M,A]of[[SLM,P.slice(0,n0)],[SLC,P.slice(n0)]]){M.geometry.dispose();M.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(A,3))}drawLabels()}
 let propsG=null,themeCur=0;
-/* HP: dua sisi arena seperti TCG Pocket. Alas Bot merah, alasmu biru, dan piringan tengah yang tenang, semuanya di bawah garis slot. Sisi yang sedang jalan lebih terang */
-const ZNC={1:[0x1b3247,0x265470],'-1':[0x552630,0x853642]},_zc=new THREE.Color(),ZN=[1,-1,0].map(m=>{const o=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:m?ZNC[m][0]:0xffffff,transparent:true,opacity:m?.86:.08,depthWrite:false}));o.rotation.x=-Math.PI/2;o.position.y=.003;o.renderOrder=m?-4:-3;o.userData.m=m;scene.add(o);return o});
-function drawZona(){for(const o of ZN){const m=o.userData.m;o.visible=!LAYMODE;if(LAYMODE)continue;o.geometry.dispose();if(!m){o.geometry=new THREE.CircleGeometry(1.7,64);continue}
- const t=THEMES[themeCur].zt||8.6;o.geometry=new THREE.PlaneGeometry(13.2,t).translate(0,-m*t/2,0)}}   // sampai tepi matras temanya, lebarnya melewati layar
-function zonaUpd(){if(LAYMODE)return;const j=G&&G.phase==='play'&&!G.over?G.cur==='p'?1:-1:0;for(const o of ZN){const m=o.userData.m;if(m)o.material.color.lerp(_zc.setHex(ZNC[m][j===m?1:0]),RMO?1:.08)}}
 /* nama slot kosong (istilah kartu Indonesia), rata di meja tepat di bawah posisi kartu: tertutup kartu begitu slot terisi.
    Teks putih dengan garis gelap tipis agar terbaca di arena terang maupun gelap */
 const SLB=new THREE.Group();SLB.position.y=.005;scene.add(SLB);const SLT={};
@@ -58,7 +53,7 @@ function drawLabels(){for(const c of[...SLB.children]){c.geometry.dispose();c.ma
   const g=prizeBox(m),w=g.r-g.l;L('KARTU POINT',[(g.l+g.r)/2,m>0?g.b+w*.13:g.t-w*.13,w],.8)}   // di luar bingkai: sisi luar meja, tak tertutup kartu
  L('STADIUM',LAY.stad,.96)}
 /* label slot kosong: tampil saat setup; saat main hanya slot sasaran drag (papan tidak sesak). Dipanggil tiap frame */
-function slbUpd(){zonaUpd();const all=!G||!G.p||G.phase==='setup',H=UI.drag?[UI.drag.hi,...(UI.drag.ks||[])].filter(Boolean):[];
+function slbUpd(){const all=!G||!G.p||G.phase==='setup',H=UI.drag?[UI.drag.hi,...(UI.drag.ks||[])].filter(Boolean):[];
  for(const c of SLB.children){const u=c.userData,t=all||H.some(h=>Math.abs(u.x-h.x)<.01&&Math.abs(u.z-h.z)<.01)?1:0;u.o+=(t-u.o)*.15;c.material.opacity=u.o;c.visible=u.o>.01}}
 if(document.fonts)document.fonts.load('700 50px "Chakra Petch"').then(()=>{for(const k in SLT){SLT[k].dispose();delete SLT[k]}if(LAYMODE!==null)drawLabels()});   // gambar ulang setelah font termuat
 /* ---- arena: tiap tema punya alas main yang tenang & cukup gelap (garis slot putih & kartu tetap kontras); ciri tema hanya di tepi.
@@ -89,7 +84,7 @@ const THEMES=[
    x.strokeStyle='rgba(30,14,4,.4)';x.lineWidth=7;for(const[cx,cy,s]of[[1290,300,56],[1255,965,48],[235,985,52]]){x.beginPath();x.arc(cx,cy,s,.3,5.6);x.stroke()}   // bekas gelas kopi
    x.save();rr(x,750-345,600-450,690,900,30);x.fillStyle='#2c2f31';x.fill();x.clip();x.fillStyle='rgba(255,255,255,.025)';for(let i=400;i<1100;i+=4)x.fillRect(i,150,1,900);for(let j=150;j<1050;j+=4)x.fillRect(400,j,700,1);x.restore();   // tatakan linen arang
    stitch(x,14,'rgba(240,225,200,.45)');glowC(x,'255,214,160',.1);vign(x,w,h,.5)}},
- {n:'Meja Biliar',clear:0x150d08,zt:7.08,draw:(x,w,h)=>{x.fillStyle='#150d08';x.fillRect(0,0,w,h);const wd=x.createLinearGradient(0,0,w,0);wd.addColorStop(0,'#5a3418');wd.addColorStop(.5,'#3d220f');wd.addColorStop(1,'#5a3418');x.fillStyle=wd;rr(x,750-470,600-420,940,840,44);x.fill();
+ {n:'Meja Biliar',clear:0x150d08,draw:(x,w,h)=>{x.fillStyle='#150d08';x.fillRect(0,0,w,h);const wd=x.createLinearGradient(0,0,w,0);wd.addColorStop(0,'#5a3418');wd.addColorStop(.5,'#3d220f');wd.addColorStop(1,'#5a3418');x.fillStyle=wd;rr(x,750-470,600-420,940,840,44);x.fill();
    const g=x.createRadialGradient(750,600,140,750,600,560);g.addColorStop(0,'#17605f');g.addColorStop(1,'#0a3133');x.fillStyle=g;x.fillRect(750-412,600-362,824,724);const r=rng(31);
    for(let i=0;i<7000;i++){x.fillStyle=r()<.5?'rgba(0,0,0,.07)':'rgba(255,255,255,.035)';x.fillRect(750-412+r()*822,600-362+r()*722,2,2)}
    x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=12;x.strokeRect(750-406,600-356,812,712);x.fillStyle='#050505';for(const a of[-1,0,1])for(const b of[-1,1]){x.beginPath();x.arc(750+a*408,600+b*358,25,0,7);x.fill()}
@@ -133,7 +128,7 @@ function buildProps(k,seed){
 let themeNow='';
 function setTheme(i){themeCur=i%THEMES.length;const T=THEMES[themeCur];themeNow=T.n;
  const k=ren.capabilities.maxTextureSize>=3000?2:1,old=mat.material.map;mat.material.map=ctex(1500*k,1200*k,x=>{x.scale(k,k);T.draw(x,1500,1200)});mat.material.needsUpdate=true;if(old)old.dispose();ren.setClearColor(T.clear);   // 2x (100px/unit) agar latar tak buram di HP
- if(propsG)scene.remove(propsG);propsG=buildProps(T.n,i*977+Date.now()%1000);scene.add(propsG);drawZona();return T.n}
+ if(propsG)scene.remove(propsG);propsG=buildProps(T.n,i*977+Date.now()%1000);scene.add(propsG);return T.n}
 /* ---------- kamera tetap (satu sudut, tanpa zoom; HP miring seperti Pocket) ---------- */
 let pxDiam=null,ELEV=.95,cd=0,ct=0,cdT=0,ctT=0,camMode='all';
 const portrait=()=>innerWidth/innerHeight<1.15;
