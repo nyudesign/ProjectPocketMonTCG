@@ -91,7 +91,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:.01em}
 /* sisa Kartu Point: menempel di tepi dalam bingkai kipasnya (--x, --y dari fit()), sisi luar rata dengan bingkai */
 .hud{position:fixed;display:none;width:fit-content;padding:5px 8px 5px 6px;background:var(--ink-a);border-radius:var(--rs);z-index:5}.hud:has(.pips:empty){visibility:hidden}
 body.bt .hud{display:flex}
-#hudt{top:calc(var(--y) + 4px);right:var(--x)}#hudb{bottom:calc(var(--y) + 4px);left:var(--x)}
+#hudt{top:calc(var(--y) + 4px);left:var(--x)}#hudb{bottom:calc(var(--y) + 4px);right:var(--x)}
 #hudt .ic{color:#ff6b70}#hudb .ic{color:#7da2ff}
 .hud .nm{display:flex;align-items:center;gap:6px}.hud .ic{width:14px;height:14px}
 .pips{display:flex;gap:3px}.pips i{width:8px;height:8px;border-radius:2.5px;border:1px solid #6b6d75;background:transparent}.pips i.on{background:var(--yel);border-color:var(--yel)}
@@ -435,7 +435,8 @@ body:has(#flp.dadu.on) :is(.hud,#bbar,#lmh,#msg){visibility:hidden}#flp.dadu{bac
 #am .am3 .amt i.kira s{font-size:.68em}
 #am .am3 .amr>p{padding:calc(.1*var(--s)) calc(.25*var(--s)) calc(.14*var(--s));color:#191919;font-size:max(12.5px,calc(.25*var(--s)));line-height:1.35}#am .am3 .amr>small{padding:0 calc(.25*var(--s)) calc(.14*var(--s))}#am .am3 .amr>.amt+small{padding-top:calc(.1*var(--s))}
 #am .am3 .amt em{grid-area:2/1;justify-self:start;padding:.22em 1.5em .22em 1.1em;transform:none;border-radius:99px 40% 99px 60%/99px 100% 99px 100%;background:linear-gradient(#d3161c 45%,#a50d13 55%);font:italic 700 max(11px,calc(.24*var(--s)))/1.1 var(--fd);letter-spacing:.02em;text-transform:none}#am .am3 .off .amt em{background:#8a8d94}
-#am .am3 .amtl .amt,#am .rapat .amt{display:flex;min-height:max(34px,calc(.72*var(--s)))}#am .am3 .amtl .amt{min-height:max(30px,calc(.6*var(--s)));padding-right:14px}#am .rapat .amt .cost{order:-1}#am .rapat .amt b{align-self:center!important}#am .rapat .amt em{order:-1}#am .am3 .amt .amtg{position:relative}
+#am .am3 .amtl .amt,#am .rapat .amt{display:flex;min-height:max(34px,calc(.72*var(--s)))}#am .amp.pas:not(:has(.buka)){overflow:clip}   /* isi pas: sisa pembulatan 1 px tidak boleh membuat pelat bergulir; penjelasan Tool dibuka = bisa digulir lagi */
+#am .am3 .amtl .amt{min-height:max(30px,calc(.6*var(--s)));padding-right:14px}#am .rapat .amt .cost{order:-1}#am .rapat .amt b{align-self:center!important}#am .rapat .amt em{order:-1}#am .am3 .amt .amtg{position:relative}
 #am .am3 .amt:has(>.cost)::after{content:'';position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(circle,rgb(0 0 0/.13) 32%,transparent 40%) 0 0/calc(.075*var(--s)) calc(.075*var(--s));mask:radial-gradient(ellipse 52% 62% at 48% 52%,#000 25%,transparent)}   /* titik raster di pita judul */
 #am .amf{position:sticky;bottom:0;z-index:1;display:grid;grid-template:1fr 1fr/minmax(0,.84fr) minmax(0,1fr);align-items:center;gap:0 calc(.2*var(--s));min-height:max(38px,calc(.7*var(--s)));margin-top:calc(-.02*var(--s));padding:calc(.06*var(--s)) calc(.12*var(--s)) calc(.06*var(--s)) calc(.24*var(--s));background:linear-gradient(#fff,#fff) 0 0/100% 51%,linear-gradient(45deg,#0000 calc(.71*var(--o)),#fff 0) 0 100%/51% 51%,linear-gradient(315deg,#0000 calc(.71*var(--o)),#fff 0) 100% 100%/51% 51%;background-repeat:no-repeat;color:#191919;font:500 max(11px,calc(.2*var(--s)))/1.1 var(--fb);letter-spacing:0}
 #am .amf>span{justify-content:space-between;gap:4px;padding:0;background:none;box-shadow:none}#am .amf u{display:flex;align-items:center;gap:3px;font-weight:600;text-decoration:none}#am .amf .ci{width:max(13px,calc(.27*var(--s)));height:max(13px,calc(.27*var(--s)))}#am .amf .amri{grid-area:1/2/-1/-1;justify-self:end}
@@ -632,12 +633,14 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
  #msg{top:calc(12px + env(safe-area-inset-top,0px));left:12px;transform:translate(0,-10px);max-width:min(360px,27vw);font-size:13.5px}
  #msg.on{transform:translate(0,0)}
  #hv{left:clamp(110px,15vw,270px);right:auto;top:calc(70px + env(safe-area-inset-top,0px))}#hv img{height:min(62dvh,560px,calc(24vw/.716))}}
-/* ---- HP (potret): kartu tangan menyembul di tepi bawah ala Pocket; info & tombol di kanan garis tengah (--mid dari fit()) ---- */
+/* ---- HP (potret): kartu tangan menyembul di tepi bawah ala Pocket; tombol di garis tengah (--mid dari fit()): Akhiri di pojok kiri, Menu di pojok kanan ---- */
 @media (max-aspect-ratio:23/20){
  #tl::before,#tl::after{width:clamp(14px,4.5vw,36px)}
- #bbar{top:calc(var(--mid,50dvh) - 17px);bottom:auto;right:6px;padding:0;background:none}
- #bbar .b{min-height:34px}
- #bbar,#pickbar,#msg{scale:var(--hk,1)}.hud{scale:min(var(--hk,1),var(--hp,1))}#hudt{transform-origin:100% 0}#hudb{transform-origin:0 100%}#bbar{transform-origin:100% 50%}#pickbar,#msg{transform-origin:0 0;max-width:calc(94vw/var(--hk,1))}
+ #bbar{top:calc(var(--mid,50dvh) - 17px);bottom:auto;left:6px;right:6px;padding:0;background:none;pointer-events:none}
+ #bbar .b{min-height:34px;pointer-events:auto;transform-origin:0 50%}#bbar #b-menu,#bbar #b-end[data-s=true]{margin-left:auto;transform-origin:100% 50%}#bbar #b-end[data-s=true]:not([hidden])~#b-menu{margin-left:0}   /* data-s=true: tombolnya sedang Siap (persiapan), tetap di kanan di samping Menu */
+ #bbar .b,#pickbar,#msg{scale:var(--hk,1)}.hud{scale:min(var(--hk,1),var(--hp,1))}
+ .hud .nm,.pips{flex-direction:column}.hud{padding:5px 4px 6px}#hudt .nm,#hudt .pips{flex-direction:column-reverse}#hudb{top:var(--y);bottom:auto;left:calc(var(--x) + 2px);right:auto;transform-origin:0 0}#hudt{bottom:var(--y);top:auto;right:calc(var(--x) + 2px);left:auto;transform-origin:100% 100%}   /* titik Kartu Point: tegak, urutannya sama dengan kolom kartunya */
+ #pickbar,#msg{transform-origin:0 0;max-width:calc(94vw/var(--hk,1))}
  #turn .tb{padding:6px 26px 7px}#turn .tb span{font-size:12px;max-width:80vw;text-align:center}
  #go{--gw:86vw}
  /* petunjuk, pesan, Kembali ke kartu: di tepi atas, kipas Bot tepat di atas Cadangan Bot. Di HP pendek sebentar menutupi ujung atas kipas */
