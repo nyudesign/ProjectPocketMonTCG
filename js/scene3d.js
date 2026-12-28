@@ -14,13 +14,13 @@ const BACKT=ctex(252,352,(x,w,h)=>{rr(x,0,0,w,h,16);const g=x.createLinearGradie
 const GEO=new THREE.PlaneGeometry(1,1.4);
 /* ---------- tata letak: HP (portrait, ala Pocket) & desktop (landscape) dipisah ---------- */
 let BENCHN={1:5,'-1':5};   // slot Cadangan per sisi (m=1 kamu, m=-1 Bot)
-/* HP: kamera miring ±54° ala TCG Pocket, Pokémon Bertarung paling besar. k = 0..1 dari fit(): makin tinggi layarnya makin besar kartunya */
+/* HP: kamera TCG Pocket, diukur dari tangkapan layar resminya (App Store): miring 71°, bidang pandang ±46°; di layar pendek lebih miring supaya ruang pesan di atas Cadangan Bot tetap ada. Pokémon Bertarung paling besar. k = 0..1 dari fit(): makin tinggi layarnya makin besar kartunya */
 const L_PORT={k:0,q:1.2,   // q: Cadangan Bot digambar lebih besar karena lebih jauh dari kamera, sehingga di layar selebar Cadanganmu
  as:()=>1.5+.6*L_PORT.k,az:()=>.745+.7*L_PORT.as(),act:m=>[0,L_PORT.az()*m,L_PORT.as()],ben:(i,m)=>{const n=BENCHN[m],big=n>5,q=m<0?L_PORT.q:1;return[(i-(n-1)/2)*(big?.74:1.2)*q,(.745+1.4*L_PORT.as()+.504+.686*q)*m,(big?.7:.98)*q]},pri:(i,m)=>[-m*(2.43-i*.165),(L_PORT.az()+.2)*m,.7],dk:m=>[m*1.5,(L_PORT.az()+.2)*m,.7],dis:m=>[m*2.4,(L_PORT.az()+.2)*m,.7],stad:[-1.32,0,.8],
- W:6.3,Hg:10.9,elev:.95,tilt:Math.PI/2-.95,zc:.15,hs:1.3,ohs:1.15,hvis:.9,hmin:.62,ovis:.27,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
+ W:6.3,Hg:10.9,get elev(){return 1+.24*L_PORT.k},get tilt(){return Math.PI/2-L_PORT.elev},get fov(){return 32+14*L_PORT.k},zc:.15,hs:1.3,ohs:1.15,hvis:.9,hmin:.62,ovis:.27,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
  labels:T=>{for(const m of[1,-1]){T('ACTIVE',0,.36*m,'center',11);T('BENCH',-2.25,2.68*m,'center',11);T('PRIZE',-2.05,.7*m,'center',10);T('DECK',1.5,2.15*m,'center',10);T('DISCARD',2.4,2.1*m,'center',9);T('TRASH',2.4,2.28*m,'center',9)}T('STADIUM',2.35,0,'center',10)}};
 const L_LAND={act:m=>[0,1.6*m,1.3],ben:(i,m)=>{const n=BENCHN[m],big=n>5;return[(i-(n-1)/2)*(big?.9:1.32),3.72*m,big?.82:1.06]},pri:(i,m)=>[-m*(4.58-i*.15),1.95*m,.8],dk:m=>[m*4.25,1.95*m,.8],dis:m=>[m*4.25,3.4*m,.8],stad:[-1.45,0,1.06],   // Bench 8: lebih rapat
- W:10.6,Hg:10.5,elev:1.25,tilt:.15,zc:.15,hs:1.7,ohs:.8,hvis:.64,ovis:.5,hsp:1.3,
+ W:10.6,Hg:10.5,elev:1.25,tilt:.15,fov:32,zc:.15,hs:1.7,ohs:.8,hvis:.64,ovis:.5,hsp:1.3,
  labels:T=>{for(const m of[1,-1]){T('ACTIVE',-1.2,1.6*m,'right',13);T('BENCH',-3.75,3.72*m,'center',13);T('PRIZE',-4.05,.5*m,'center',12);T('DECK',4.25,1.28*m,'center',12);T('DISCARD',4.25,4.12*m,'center',11);T('TRASH',4.25,4.32*m,'center',11)}T('STADIUM',4.1,0,'center',12)}};
 let LAY=L_PORT,LAYMODE=null;
 const Z={act:m=>LAY.act(m),ben:(i,m)=>LAY.ben(i,m),pri:(i,m)=>LAY.pri(i,m),dk:m=>LAY.dk(m),dis:m=>LAY.dis(m)};
@@ -133,7 +133,7 @@ function setTheme(i){themeCur=i%THEMES.length;const T=THEMES[themeCur];themeNow=
 let pxDiam=null,ELEV=.95,cd=0,ct=0,cdT=0,ctT=0,camMode='all';
 const portrait=()=>innerWidth/innerHeight<1.15;
 function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
- const k=Math.max(0,Math.min(1,(h/w-1.78)/.38));if(land!==LAYMODE||!land&&k!==LAY.k){L_PORT.k=k;LAYMODE=land;LAY=land?L_LAND:L_PORT;ELEV=LAY.elev;drawSlots();if(G&&G.p)sync()}
+ const k=Math.max(0,Math.min(1,(h/w-1.78)/.38));if(land!==LAYMODE||!land&&k!==LAY.k){L_PORT.k=k;LAYMODE=land;LAY=land?L_LAND:L_PORT;ELEV=LAY.elev;cam.fov=LAY.fov;drawSlots();if(G&&G.p)sync()}
  const f=Math.tan(cam.fov*Math.PI/360),sE=Math.sin(ELEV),cE=Math.cos(ELEV);ren.setPixelRatio(Math.min(devicePixelRatio||1,Math.max(3,Math.sqrt(3.6e6/(w*h)))));ren.setSize(w,h,false);cam.aspect=a;cam.updateProjectionMatrix();   // batas = anggaran piksel (±1290×2796), bukan rasio 3: zoom halaman Chrome HP menaikkan devicePixelRatio, cap 3 membuat kanvas blur
  const hh=1.4*LAY.hs,oh=1.4*LAY.ohs,tepi=m=>Math.abs(LAY.ben(0,m)[1])+.7*LAY.ben(0,m)[2],bb=tepi(1),bo=tepi(-1),cs=getComputedStyle(document.documentElement),sb=land?0:parseFloat(cs.paddingBottom)||0;   // HP: tanpa strip HUD bawah (info & tombol pindah ke kanan garis tengah), hanya safe-area
  cdT=Math.max(land?LAY.W/(2*f*a):3/(f*a)+(Z.ben(0,1)[1]+.69)*cE,LAY.Hg*sE/(2*f),land?0:(bb+bo+LAY.hvis*hh)/(1-(sb+10)/h)*sE/(2*f));ctT=LAY.zc;   // HP: papan + tangan menyembul di tepi bawah harus muat (10px cadangan atas)
@@ -143,6 +143,7 @@ function fit(){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
   const pz=(n,v)=>zAt(n,1)+v*hh/(sE-cE*f*n),nc=()=>ndc(0,bb)-12/h;   // tangan tegak lurus pandangan (LAY.tilt), sisinya lurus: pz = letak tengah kartu bila titik v×tinggi di atas tengahnya ada di NDC n; nc = 6px di bawah Cadangan
   const sh=Math.max(0,Math.min(pz(nc(),.5)-pz(2*sb/h-1,.5-LAY.hmin),((1-ndc(0,-bo))*h/2-10)*2*f*cdT/(sE*h)));
   ctT+=sh;LAY.handZ=Math.max(pz(2*(sb+20)/h-1,.5-LAY.hvis),pz(nc(),.5));LAY.handW=2*((cy-1)*sE+(cE*cdT+ctT-LAY.handZ)*cE)*f*(a-12/h)-LAY.hs;   // lebar layar pada kedalaman tangan, margin 6px   // tangan naik 20px dari tepi bawah (zona usap Home sistem) bila ada ruang; papan tetap
+  const b0=zAt(nc(),.9),b1=zAt(2*(sb+8)/h-1,.9);LAY.bs=Math.min(.8,(b1-b0)/1.4);LAY.bz=b0+.7*LAY.bs;   // baki Energi dari efek (kartu terangkat .9): pas di antara Cadangan dan tepi bawah layar
   document.documentElement.style.setProperty('--hk',Math.min(1,(innerWidth*.35-22)/100).toFixed(2));   // layar sangat sempit atau halaman di-zoom: tombol, titik Kartu Point & petunjuk mengecil agar tidak menutupi Pokémon Bertarung (papan tidak ikut zoom). .35 = ruang di sisi kartu, 100 = lebar tombol/titik
  }
  /* posisi layar titik (x,0,z): garis tengah (--mid, untuk tombol & pita giliran) dan pil sisa Kartu Point, yang menempel di tepi dalam bingkai kipasnya */
@@ -172,7 +173,7 @@ function bingkai(){const f=Math.tan(cam.fov*Math.PI/360),w=innerWidth,h=innerHei
 /* camFx(k,z) = zoom sesaat; camFx() = kembali ke posisi diam: papan utuh, atau sisi Bot selama UI.pan (js/ui.js) */
 const camFx=(k,z=ctT)=>{if(RMO&&k)return;const B=!k&&UI.pan&&bingkai();czk=k;czmT=B?B.d/cdT:1/(k||1);czoT=(B?B.z:z)-ctT;czxT=B?B.x:0;cevT=B?TEGAK-ELEV:0},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
 let camT=0;
-function camUpd(){const now=performance.now(),p=RMO?1:1-Math.exp(-Math.min(100,now-camT)/200);camT=now;   // menurut waktu, bukan jumlah frame: sama cepatnya di layar 60 dan 120 Hz
+function camUpd(){const now=performance.now(),p=RMO?1:1-Math.exp(-Math.min(100,now-camT)/70);camT=now;   // 95% dalam ±0,2 dtk, sama dengan perpindahan kamera TCG Pocket (MainCameraBlends: EaseOut .2). Menurut waktu, bukan jumlah frame: sama cepatnya di layar 60 dan 120 Hz
  cd+=(cdT-cd)*.1;ct+=(ctT-ct)*.1;czm+=(czmT-czm)*p;czo+=(czoT-czo)*p;czx+=(czxT-czx)*p;cev+=(cevT-cev)*p;const d=cd*czm,z=ct+czo,el=ELEV+cev;cam.position.set(czx,Math.sin(el)*d,Math.cos(el)*d+z);cam.lookAt(czx,0,z);   // Efek Ringkas: langsung pindah, tanpa gerakan
  if(CSH>.003){cam.position.x+=(Math.random()-.5)*CSH;cam.position.z+=(Math.random()-.5)*CSH;CSH*=.86}}
 addEventListener('resize',fit);
@@ -425,7 +426,7 @@ function lay(){
    add(c.id,c,{sd,zone:'ohand',up:0,x:R*Math.sin(a),z:(LAY.ohandZ||-5)-R*(1-Math.cos(a))+e*Math.cos(LAY.oe),s:LAY.ohs,y:.4+e*Math.sin(LAY.oe),rz:-a,dl,hide:MU})})}}
  if(G.limbo&&UI.limbo&&UI.limbo.c===G.limbo){const l=UI.limbo,P=playSpot(l.sd);add(l.c.id,l.c,{sd:l.sd,zone:'limbo',x:P[0],y:P[1],z:P[2],s:P[3],up:1,hide:l.pos==='hidden'})}
  if(G.stadium){const[x,z,s]=LAY.stad;add(G.stadium.card.id,G.stadium.card,{sd:G.stadium.owner,zone:'stad',x,z,s,y:.1,up:1})}
- if(UI.attach){const ls=UI.attach.list,n=ls.length,[cx,cz,s,w]=LAYMODE?[2.02,2.15,.74,2.4]:[0,Z.ben(0,1)[1]+1.38+.9/Math.tan(ELEV),.8,4],sp=Math.min(s+.1,w/Math.max(n-1,1));   // Energi dari efek: di separuh pemain dekat tujuan (desktop: kanan Pokémon Bertarung, dekat Deck/Trash; ponsel: di bawah Cadangan, Kartu Pegangan turun; suku terakhir = angkatan y .9 yang tampak naik di kamera miring)
+ if(UI.attach){const ls=UI.attach.list,n=ls.length,[cx,cz,s,w]=LAYMODE?[2.02,2.15,.74,2.4]:[0,LAY.bz,LAY.bs,4],sp=Math.min(s+.1,w/Math.max(n-1,1));   // Energi dari efek: di separuh pemain dekat tujuan (desktop: kanan Pokémon Bertarung, dekat Deck/Trash; ponsel: di bawah Cadangan, Kartu Pegangan turun)
   ls.forEach((c,i)=>add(c.id,c,{sd:'p',zone:'pend',idx:i,x:cx+(i-(n-1)/2)*sp,z:cz,s,y:.9,up:1}))}
  return L}
 /* ---------- VFX ---------- */

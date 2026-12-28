@@ -389,12 +389,13 @@ Object.assign(FX,{
  deal:async sides=>{const t0=performance.now()+150,me=sides.includes('p');UI.deal=UI.deal||{};sides.forEach(sd=>{if(sd!=='p')UI.deal[sd]={t0};else delete UI.deal.p});sync();
   const w=sleep(RMO?300:150+7*85+600);if(me)await handShow([...G.p.hand]);await w;sides.forEach(sd=>delete UI.deal[sd]);sync()},
  /* kartu dari efek (Lillie, Iris, Taring Rakus, kartu ekstra mulligan, Kartu Merah dari Bot): punyamu ditunjukkan menghadap layar dulu */
- drawn:async(sd,cards)=>{if(sd==='p')await handShow(cards);else sync()},
- mullExtra:async(sd,n)=>{say(sd==='o'?`Bot mengambil ${n} kartu ekstra karena kamu mulligan`:`Kamu mengambil ${n} kartu ekstra karena Bot mulligan`,3600,sd==='o'?'bot':'info');if(sd==='o')await sleep(1100)},
+ drawn:async(sd,cards)=>{if(sd==='p')await handShow(cards);else{sync();if(G.phase==='setup')await sleep(900)}},
+ mullExtra:async(sd,n)=>{if(sd==='o')await sleep(1000);say(sd==='o'?`Bot mengambil ${n} kartu ekstra karena kamu mulligan`:`Kamu mengambil ${n} kartu ekstra karena Bot mulligan`,3600,sd==='o'?'bot':'info');if(sd==='o')await sleep(1100)},
  mullWait:async sd=>{say(sd==='o'?'Bot tidak punya Pokémon Basic. Kamu bersiap dulu, sesudah itu Bot mulligan.':'Kamu tidak punya Pokémon Basic. Bot bersiap dulu, sesudah itu kamu mulligan.',3600,sd==='o'?'bot':'info');await sleep(900)},
  /* mulligan: tangan dibuka berjajar di tengah, lalu terbang kembali ke deck (mesin) dan dikocok; kartu baru ditahan di deck sampai dibagi */
  /* mulligan (kamu & Bot sama): pita MULLIGAN! (biru = kamu, merah = Bot) + tangan ditunjukkan lurus menghadap layar, lalu masuk ke deck */
- mullShow:async(sd,k)=>{const me=sd==='p',m=me?1:-1,dk=Z.dk(m),D=px2(dk[0],.1,dk[1]);UI.mull={sd};sync();   // kartu 3D tangan disembunyikan selama ditunjukkan
+ mullShow:async(sd,k)=>{if(sd==='o')await sleep(1500);   // Bot menunggu: kartu barumu selesai dibagi dan sempat kamu pegang dulu
+  const me=sd==='p',m=me?1:-1,dk=Z.dk(m),D=px2(dk[0],.1,dk[1]);UI.mull={sd};sync();   // kartu 3D tangan disembunyikan selama ditunjukkan
   const hb=banner(`<i>${ic(me?'user':'bot')}</i><span><b>MULLIGAN!</b><small>${me?'Kamu':'Bot'} tidak punya Pokémon Basic${k>1?` · ke-${k}`:''}</small></span>`,sd);
   await cardShow(G[sd].hand,me?px2(0,.95,LAY.handZ||5):px2(0,.4,LAY.ohandZ||-5),D,1700,{dy:innerHeight*.06,hk:.7});hb();UI.mull=null},
  mulligan:async(sd,hands)=>{const me=sd==='p',bx=$('dlg-b');bx.classList.add('mlw');   // panel lebar; daftar kartu bergulir sendiri, tombol Selesai selalu terlihat
@@ -549,7 +550,7 @@ function startDrag(it){
  else if(UI.want&&!UI.wl&&UI.want.drag&&it.mon&&UI.want.mons.includes(it.mon)){UI.drag={id:it.id,mon:it.mon,x:it.x,z:it.z,hi:null,txt:''}}
  if(UI.drag){cvs.style.cursor='grabbing';hideHv();UI.hp=null;UI.handUp=false;$('tip').style.display='none'}}
 function moveDrag(e){
- aim(e);const p=ray.ray.intersectPlane(PL,PT);if(!p)return;const d=UI.drag;d.x=p.x;d.z=p.z-(e.pointerType==='touch'?1.1:.2);d.hi=null;d.zone=null;let txt='';
+ aim(e);const p=ray.ray.intersectPlane(PL,PT);if(!p)return;const d=UI.drag;d.x=p.x;d.z=p.z-(e.pointerType==='touch'?.55+.75/Math.tan(ELEV):.2);d.hi=null;d.zone=null;let txt='';
  if(d.coin){const opp=[...LI.values()].filter(it=>it.sd==='o'&&(it.zone==='act'||it.zone==='ben')&&UI.stage.tgts.includes(it.mon)&&(!UI.stage.tgt||it.mon===UI.stage.tgt)),ov=overMon(d.x,d.z,opp);d.tgt=ov?ov.mon:null;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: 1 Token Kerusakan ke ${cname(ov.mon.card)}`:'Seret token ke Pokémon lawan yang menyala'}
  else if(d.pend){const tg=[...LI.values()].filter(q=>q.sd==='p'&&(q.zone==='ben'||q.zone==='act')&&UI.attach.tgts.includes(q.mon)),ov=overMon(d.x,d.z,tg);d.ov=ov;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: pasang ${cname(d.card)} ke ${cname(ov.mon.card)}`:'Seret Energi ke Pokémon yang menyala'}
  else if(d.candy){const tg=ownMons().filter(q=>UI.candy.mons.includes(q.mon)&&UI.candy.ok(d.card,q.mon)),ov=overMon(d.x,d.z,tg);d.ov=ov;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;
