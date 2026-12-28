@@ -5,11 +5,14 @@ let UID=0,G=null;const FX={},DEC={p:null,o:null};
 const fx=async(k,...a)=>FX[k]?FX[k](...a):undefined,ask=(sd,k,o)=>DEC[sd][k](o);
 const mk=key=>({...CARDS[key],key,id:++UID}),rm=(a,x)=>{const i=a.indexOf(x);if(i>=0)a.splice(i,1)};
 const isMon=c=>c.k==='pokemon',isBasic=c=>c.k==='pokemon'&&c.stage===0,isEn=c=>c.k==='energy'||c.k==='senergy',rule=c=>(c.prize||1)>1;
-const inPlay=S=>[S.active,...S.bench].filter(Boolean),hp=m=>maxHp(m)-m.dmg,cname=c=>c.ni||c.n;   // maxHp (js/fx.js): HP cetak + bonus Tool/Energi/Stadium
+const inPlay=S=>[S.active,...S.bench].filter(Boolean),hp=m=>maxHp(m)-m.dmg,NC=[],cname=c=>{NC.push(c);if(NC.length>64)NC.splice(0,32);return c.ni||c.n};   // maxHp (js/fx.js): HP cetak + bonus Tool/Energi/Stadium
 const mkMon=(card,sd)=>({id:card.id,card,under:[],dmg:0,en:[],tool:null,sp:null,poison:0,burn:0,x:{},t:G[sd].tn,evo:-1,used:{},paraTn:0});
-const log=t=>{G.log.push(t);fx('log',t)};
+/* catatan: kalimat (G.log) dan baris Battle Log (G.lg): t = potongan teks & objek kartu berselang-seling; kartunya diambil dari cname (NC) yang baru dipanggil saat kalimat disusun, dibaca dari belakang.
+   k: 0 rincian aksi sebelumnya, 1 aksi, 2 serangan, 3 kepala giliran. q: tanpa pesan di arena */
+const log=(t,k=0,q)=>{const P=[];let r=t;for(let i=NC.length;i--&&r;){const n=NC[i].id&&(NC[i].ni||NC[i].n),j=n?r.lastIndexOf(n):-1;if(j<0)continue;P.unshift(NC[i],r.slice(j+n.length));r=r.slice(0,j)}
+ NC.length=0;(G.lg=G.lg||[]).push({k,t:[r,...P]});G.log.push(t);fx('log',t,q)};
 const who=sd=>sd==='p'?'Kamu':'Bot';
-function newSide(sd,list,art){/*S.stad: Stadium sudah dimainkan giliran ini; art: kunci kartu -> {id gambar varian: jumlah salinan}, sisa salinan memakai cetakan utama*/const deck=shuf(Object.entries(list).flatMap(([k,q])=>{const im=Object.entries((art||{})[k]||{}).flatMap(([id,n])=>Array(n).fill(+id));return Array.from({length:q},(_,i)=>{const c=mk(k);if(im[i])c.img=im[i];return c})}));
+function newSide(sd,list,art){/*S.stad: Stadium sudah dimainkan giliran ini; art: kunci kartu -> {id gambar varian: jumlah salinan}, sisa salinan memakai cetakan utama*/const deck=shuf(Object.entries(list).flatMap(([k,q])=>{const im=Object.entries((art||{})[k]||{}).flatMap(([id,n])=>Array(n).fill(+id));return Array.from({length:q},(_,i)=>{const c=mk(k);c.own=sd;if(im[i])c.img=im[i];return c})}));
  return{sd,deck,hand:[],prizes:[],discard:[],active:null,bench:[],tn:0,en:0,sup:0,ret:0,used:{},koMark:0,koFlag:0,mull:0,ready:0,stad:0}}
 /* ---------- energi & biaya ---------- */
 /* token Energi: huruf tipe, '*' = semua tipe, 'P|D' = salah satu dari tipe itu (Energi Spesial umum: senProv di js/fx.js) */
@@ -109,7 +112,7 @@ async function resolveKO(){
  if(!kos.length)return await fixTools()?resolveKO():undefined;
  const byAtk=k=>!!(G.atk&&G.atk.sd!==k.sd&&k.m.koByAtk);   // KO karena kerusakan serangan lawan (hitMon); bukan Token Kerusakan yang ditaruh, Checkup, atau efek sendiri
  const A=G.atk&&G.atk.a;for(const k of kos)Object.assign(k,koCount(k,byAtk(k),A));   // potongan & tambahan Kartu Point dihitung sebelum ada yang dibuang
- for(const k of kos){const{sd,m}=k;log(`💥 ${cname(m.card)} (${who(sd)}) KO!`);await fx('ko',m.id);if(byAtk(k))await koPre(k);discardMon(sd,m,k.hand);if(sd!==G.cur&&!G.inCheck){G[sd].koMark=1;(G[sd].koCards=G[sd].koCards||[]).push(m.card);if(byAtk(k)){G[sd].koMarkAtk=1;(G[sd].koAtkCards=G[sd].koAtkCards||[]).push(m.card)}}/* KO saat Checkup = di antara giliran, bukan di giliran lawan */fx('sync');if(byAtk(k)){await onKOFx(m,sd);await koAfter(k,A);if(A&&hp(A)<=0&&inPlay(G[G.atk.sd]).includes(A)&&!kos.some(q=>q.m===A))kos.push({sd:G.atk.sd,m:A,act:G[G.atk.sd].active===A,cut:0})}}   // penyerang ikut KO karena Ability Pokémon yang KO
+ for(const k of kos){const{sd,m}=k;log(`💥 ${cname(m.card)} (${who(sd)}) KO!`,1);await fx('ko',m.id);if(byAtk(k))await koPre(k);discardMon(sd,m,k.hand);if(sd!==G.cur&&!G.inCheck){G[sd].koMark=1;(G[sd].koCards=G[sd].koCards||[]).push(m.card);if(byAtk(k)){G[sd].koMarkAtk=1;(G[sd].koAtkCards=G[sd].koAtkCards||[]).push(m.card)}}/* KO saat Checkup = di antara giliran, bukan di giliran lawan */fx('sync');if(byAtk(k)){await onKOFx(m,sd);await koAfter(k,A);if(A&&hp(A)<=0&&inPlay(G[G.atk.sd]).includes(A)&&!kos.some(q=>q.m===A))kos.push({sd:G.atk.sd,m:A,act:G[G.atk.sd].active===A,cut:0})}}   // penyerang ikut KO karena Ability Pokémon yang KO
  await sleep(0);
  for(const sd of[G.cur,opp(G.cur)]){let n=kos.filter(k=>k.sd===opp(sd)).reduce((a,k)=>a+Math.max(0,(k.m.card.prize||1)-k.cut)+((b=>b&&b.sd===sd&&b.tn===G[sd].tn?b.n:0)(k.m.x&&k.m.x.bounty)),0);
   if(n&&G.atk&&G.atk.sd===sd&&G.atk.tera&&G[sd].briar===G[sd].tn&&kos.some(k=>k.m===G.atk.act&&byAtk(k))){n++;log('Briar: +1 Kartu Point')}
@@ -118,23 +121,23 @@ async function resolveKO(){
   if(n)await takePrizes(sd,n)}
  const w=winnersNow();if(w.length)return endGame(w.length>1?'tie':w[0]);
  for(const sd of[G.cur,opp(G.cur)]){const S=G[sd];if(!S.active&&S.bench.length){
-   const m=await ask(sd,'mon',{title:'Pokémon Bertarung-mu KO. Majukan pengganti dari Cadangan',mons:S.bench,ctx:'promote',sd});swapActive(sd,m);log(`${who(sd)} memajukan ${cname(m.card)}`)}}
+   const m=await ask(sd,'mon',{title:'Pokémon Bertarung-mu KO. Majukan pengganti dari Cadangan',mons:S.bench,ctx:'promote',sd});swapActive(sd,m);log(`${who(sd)} memajukan ${cname(m.card)}`,1)}}
  await enforceBoth();fx('sync');if(await fixTools())await resolveKO()}   // Tool kedua yang hilang bisa menurunkan HP maksimum
 async function takePrizes(sd,n){const S=G[sd],k=Math.min(n,S.prizes.length);if(!k)return;if(G.cur===sd&&!G.inCheck)S.tookNow=(S.tookNow||0)+k;   // Kartu Point yang diambil di giliran sendiri (dibaca lawan di giliran berikutnya)
  const ch=await ask(sd,'prizes',{prizes:S.prizes,n:k});
  await fx('revealPrizes',sd,ch);
- for(const c of ch){S.prizes.splice(S.prizes.indexOf(c),1);delete c.up;S.hand.push(c);log(`${who(sd)} mengambil 1 Kartu Point (${S.prizes.length} tersisa)`)}fx('sync')}
-function endGame(r){if(G.over)return;G.over=r;log(r==='tie'?'Seri!':`🏆 ${who(r)} menang!`);fx('end',r);if(G.turnResolve)G.turnResolve()}
+ for(const c of ch){S.prizes.splice(S.prizes.indexOf(c),1);delete c.up;S.hand.push(c);log(`${who(sd)} mengambil 1 Kartu Point (${S.prizes.length} tersisa)`,1);log(sd==='p'?`${cname(c)} masuk ke tanganmu`:'1 kartu masuk ke tangan Bot',1,1)}fx('sync')}
+function endGame(r){if(G.over)return;G.over=r;log(r==='tie'?'Seri!':`🏆 ${who(r)} menang!`,1);fx('end',r);if(G.turnResolve)G.turnResolve()}
 /* ---------- Pokémon Checkup ---------- */
 async function checkup(){
  const sides=['p','o'];let any=0;await fx('settle');   // efek serangan selesai terlihat dulu
  if(stOp('stNoCondEn'))for(const sd of sides)for(const m of inPlay(G[sd]))if(condBlocked(m)&&conds(m).length){m.sp=null;m.poison=0;m.burn=0;log(`${cname(m.card)} pulih dari semua Kondisi Khusus (Stadium)`)}
  const sp=stOp('stPoison');
- for(const sd of sides){const m=G[sd].active;if(m&&m.poison){const n=10*m.poison+(sp&&m.card.type!==sp.not?10*sp.n:0)+10*((pab(G[opp(sd)].active,'pPoisonUp')||{}).n||0);m.dmg+=n;any=1;fx('hit',m.id,n,null,0,'poison');log(`☠️ ${cname(m.card)} terkena Racun (+${n})`)}}   // m.poison = jumlah Token Kerusakan per Checkup (biasanya 1); pPoisonUp: Pecharunt lawan di Arena Bertarung
+ for(const sd of sides){const m=G[sd].active;if(m&&m.poison){const n=10*m.poison+(sp&&m.card.type!==sp.not?10*sp.n:0)+10*((pab(G[opp(sd)].active,'pPoisonUp')||{}).n||0);m.dmg+=n;any=1;fx('hit',m.id,n,null,0,'poison');log(`☠️ ${cname(m.card)} terkena Racun (+${n})`,1)}}   // m.poison = jumlah Token Kerusakan per Checkup (biasanya 1); pPoisonUp: Pecharunt lawan di Arena Bertarung
  if(any)await fx('settle');   // HP turun karena Racun dulu, baru Luka Bakar & lempar koin
- for(const sd of sides){const m=G[sd].active;if(m&&m.burn){const n=20+(pab(m,'pNoAbEff')?0:10*inPlay(G[opp(sd)]).reduce((k,x)=>k+(pab(x,'pBurnUp')||{n:0}).n,0));m.dmg+=n;any=1;fx('hit',m.id,n,null,0,'burn');log(`🔥 ${cname(m.card)} terkena Luka Bakar (+${n})`);await fx('settle');if(await flip(sd,'Luka Bakar','Pemeriksaan Pokémon: Luka Bakar. Sisi depan = pulih.')){m.burn=0;log(`${cname(m.card)} pulih dari Luka Bakar`)}}}
- for(const sd of sides){const m=G[sd].active;if(m&&m.sp==='asleep'){if(await flip(sd,'Tidur','Pemeriksaan Pokémon: Tidur. Sisi depan = bangun.')){m.sp=null;log(`${cname(m.card)} bangun`)}else if(pab(m,'pSleepHeal'))heal(sd,m,m.dmg)}}
- for(const sd of sides){const m=G[sd].active;if(m&&m.sp==='paralyzed'&&sd===G.cur&&G[sd].tn>m.paraTn){m.sp=null;log(`${cname(m.card)} pulih dari Lumpuh`)}}
+ for(const sd of sides){const m=G[sd].active;if(m&&m.burn){const n=20+(pab(m,'pNoAbEff')?0:10*inPlay(G[opp(sd)]).reduce((k,x)=>k+(pab(x,'pBurnUp')||{n:0}).n,0));m.dmg+=n;any=1;fx('hit',m.id,n,null,0,'burn');log(`🔥 ${cname(m.card)} terkena Luka Bakar (+${n})`,1);await fx('settle');if(await flip(sd,'Luka Bakar','Pemeriksaan Pokémon: Luka Bakar. Sisi depan = pulih.')){m.burn=0;log(`${cname(m.card)} pulih dari Luka Bakar`)}}}
+ for(const sd of sides){const m=G[sd].active;if(m&&m.sp==='asleep'){if(await flip(sd,'Tidur','Pemeriksaan Pokémon: Tidur. Sisi depan = bangun.')){m.sp=null;log(`${cname(m.card)} bangun`,1)}else if(pab(m,'pSleepHeal'))heal(sd,m,m.dmg)}}
+ for(const sd of sides){const m=G[sd].active;if(m&&m.sp==='paralyzed'&&sd===G.cur&&G[sd].tn>m.paraTn){m.sp=null;log(`${cname(m.card)} pulih dari Lumpuh`,1)}}
  checkCtr();fx('sync');G.inCheck=1;try{await resolveKO()}finally{G.inCheck=0}void any}
 /* pulihkan HP (Obat Luka, Lumiose Galette): fx 'heal' = angka hijau & cahaya ala Pocket; kembalikan jumlah yang benar-benar dipulihkan */
 function heal(sd,m,n){if(m.dmg>0&&G[sd].active===m&&!pab(m,'pNoAbEff')&&inPlay(G[opp(sd)]).some(x=>pab(x,'pNoHeal'))){log(`${cname(m.card)} tidak bisa dipulihkan (Ability lawan)`);return 0}   // Yveltal
@@ -264,46 +267,46 @@ const rmHand=(S,c)=>S.hand.splice(S.hand.indexOf(c),1);
 const toBench=(sd,c)=>{const m=mkMon(c,sd);G[sd].bench.push(m);benchPlaced(sd,m);return m};   // semua jalur masuk Cadangan (Stadium Reruntuhan)
 /* fosil (Item): dimainkan ke Cadangan sebagai Pokémon Basic; boleh dibuang dari Arena di giliran sendiri (tanpa Kartu Point untuk lawan) */
 const whyFossil=(sd,c)=>G.cur!==sd?'Bukan giliranmu':G[sd].noItem===G[sd].tn||locked(sd,'item')?'Item tidak bisa dimainkan giliran ini':whyBasic(sd);
-function actFossil(sd,c){const w=whyFossil(sd,c);if(w)return w;const S=G[sd];rmHand(S,c);toBench(sd,c);log(`${who(sd)} memainkan ${cname(c)} sebagai Pokémon Basic`);fx('sync')}
+function actFossil(sd,c){const w=whyFossil(sd,c);if(w)return w;const S=G[sd];rmHand(S,c);toBench(sd,c);log(`${who(sd)} memainkan ${cname(c)} sebagai Pokémon Basic`,1);fx('sync')}
 const whyFossilOut=(sd,m)=>G.cur!==sd?'Bukan giliranmu':!m.card.fossil?'Bukan fosil':G[sd].active===m&&!G[sd].bench.length?'Butuh Pokémon Cadangan sebagai pengganti':'';
-async function actFossilOut(sd,m){const w=whyFossilOut(sd,m);if(w)return w;const S=G[sd],wasAct=S.active===m;discardMon(sd,m);log(`${who(sd)} membuang ${cname(m.card)} dari Arena`);fx('sync');
+async function actFossilOut(sd,m){const w=whyFossilOut(sd,m);if(w)return w;const S=G[sd],wasAct=S.active===m;discardMon(sd,m);log(`${who(sd)} membuang ${cname(m.card)} dari Arena`,1);fx('sync');
  if(wasAct){const t=await ask(sd,'mon',{title:'Pilih Pokémon Cadangan yang maju',mons:S.bench,ctx:'promote',sd});swapActive(sd,t)}await moveFx();await resolveKO()}
 /* Ability yang terpicu (masuk dari tangan, evolusi, masuk/kembali dari Arena Bertarung): ditawarkan saat itu juga */
-async function trigAb(sd,m){const c=m.card;if(!await ask(sd,'abNow',{mon:m}))return;log(`${who(sd)} memakai Ability ${c.ab.n} (${cname(c)})`);await fx('announce',{mon:m,name:c.ab.n,tx:c.ab.tx,sd,kind:'Ability'});await AB[c.ab.key].run(sd,m);fx('abend')}
+async function trigAb(sd,m){const c=m.card;if(!await ask(sd,'abNow',{mon:m}))return;log(`${who(sd)} memakai Ability ${c.ab.n} (${cname(c)})`,1);await fx('announce',{mon:m,name:c.ab.n,tx:c.ab.tx,sd,kind:'Ability'});await AB[c.ab.key].run(sd,m);fx('abend')}
 async function moveFx(){while(G.moved&&G.moved.length&&!G.over){const{sd,out,in:m}=G.moved.shift(),S=G[sd];if(G.cur!==sd)continue;
  for(const[x,k]of[[m,'onIn'],[out,'onOut'],...inPlay(S).filter(x=>x.card.ab&&x.card.ab.onMate===m.card.n).map(x=>[x,'onMate'])])if(x&&x.card.ab&&x.card.ab[k]&&inPlay(S).includes(x)&&(k==='onIn'?S.active===x:k==='onOut'?S.active!==x:S.active===m)&&!AB.gen.why(sd,x))await trigAb(sd,x)}}
-async function actBasic(sd,c){const w=canBench(sd,c)?whyBasic(sd,c):'Hanya Pokémon Basic';if(w)return w;const S=G[sd];rmHand(S,c);const m=toBench(sd,c);log(`${who(sd)} menaruh ${cname(c)} ke Cadangan`);fx('sync');
+async function actBasic(sd,c){const w=canBench(sd,c)?whyBasic(sd,c):'Hanya Pokémon Basic';if(w)return w;const S=G[sd];rmHand(S,c);const m=toBench(sd,c);log(`${who(sd)} menaruh ${cname(c)} ke Cadangan`,1);fx('sync');
  if(c.ab&&c.ab.onBench&&!AB.gen.why(sd,m,1)){await trigAb(sd,m);await moveFx();await resolveKO()}}   // Ability saat masuk Cadangan dari tangan
-async function actEnergy(sd,c,m){const w=whyEnergy(sd,m);if(w)return w;const S=G[sd];rmHand(S,c);m.en.push(c);S.en=1;log(`${who(sd)} memasang ${cname(c)} ke ${cname(m.card)}`);fx('sync');fx('energy',m,c);await handAtt(sd,m,c);await afterAttach(sd,m);await resolveKO()}
-function actTool(sd,c,m){const w=whyTool(sd,c,m);if(w)return w;const S=G[sd],pas=()=>{m[m.tool?'tool2':'tool']=c;log(`${who(sd)} memasang ${cname(c)} ke ${cname(m.card)}`);fx('sync')};rmHand(S,c);if(S.trFlip!==S.tn)return pas();return trOk(sd,c).then(ok=>{if(ok)pas()})}
+async function actEnergy(sd,c,m){const w=whyEnergy(sd,m);if(w)return w;const S=G[sd];rmHand(S,c);m.en.push(c);S.en=1;log(`${who(sd)} memasang ${cname(c)} ke ${cname(m.card)}`,1);fx('sync');fx('energy',m,c);await handAtt(sd,m,c);await afterAttach(sd,m);await resolveKO()}
+function actTool(sd,c,m){const w=whyTool(sd,c,m);if(w)return w;const S=G[sd],pas=()=>{m[m.tool?'tool2':'tool']=c;log(`${who(sd)} memasang ${cname(c)} ke ${cname(m.card)}`,1);fx('sync')};rmHand(S,c);if(S.trFlip!==S.tn)return pas();return trOk(sd,c).then(ok=>{if(ok)pas()})}
 /* Seismitoad: tiap Trainer dari tangan butuh koin sisi depan, kalau tidak kartunya langsung dibuang dan dianggap tidak dimainkan */
 async function trOk(sd,c){const S=G[sd];if(S.trFlip!==S.tn||await flip(sd,'Tinju Mengguncang','Efek serangan lawan: sisi belakang = kartu ini tidak dipakai dan langsung dibuang.'))return true;S.discard.push(c);log(`${cname(c)} dibuang tanpa dipakai`);fx('sync');return false}
 async function actEvolve(sd,c,m){const w=whyEvolve(sd,c,m);if(w)return w;await evolveMon(sd,c,m);await moveFx();await resolveKO()}
-async function evolveMon(sd,c,m,dek){/*dek: kartu dari Deck, jadi Ability "saat dimainkan dari tangan" tidak jalan*/const S=G[sd];rmHand(S,c);m.under.push(m.card);m.card=c;m.evo=S.tn;if(!(stOp('stKeepConf')&&m.sp==='confused'))m.sp=null;m.poison=0;m.burn=0;m.x={};log(`✨ ${who(sd)} mengevolusikan ke ${cname(c)}`);const ev=fx('evolve',m.id);fx('sync');await ev;   // FX.evolve dulu: menahan HP & kartu lama sebelum sync
+async function evolveMon(sd,c,m,dek){/*dek: kartu dari Deck, jadi Ability "saat dimainkan dari tangan" tidak jalan*/const S=G[sd];rmHand(S,c);m.under.push(m.card);m.card=c;m.evo=S.tn;if(!(stOp('stKeepConf')&&m.sp==='confused'))m.sp=null;m.poison=0;m.burn=0;m.x={};log(`✨ ${who(sd)} mengevolusikan ${cname(m.under[m.under.length-1])} menjadi ${cname(c)}`,dek||G.limbo?0:1);const ev=fx('evolve',m.id);fx('sync');await ev;   // FX.evolve dulu: menahan HP & kartu lama sebelum sync
  if(!dek&&c.ab&&c.ab.key==='jewel'&&!abOff({card:c})&&inPlay(S).some(x=>x.card.tera))await trigAb(sd,m);
  if(!dek&&c.ab&&c.ab.onEvo&&!AB.gen.why(sd,m,1))await trigAb(sd,m);   // Ability umum "saat berevolusi dari tangan"
  const q=!dek&&inPlay(G[opp(sd)]).map(x=>pab(x,'pEvoCtr')).find(Boolean);if(q&&inPlay(S).includes(m)&&!pab(m,'pNoAbEff')){m.dmg+=10*q.n;fx('hit',m.id,10*q.n,null,1);log(`${cname(m.card)} menerima ${q.n} Token Kerusakan (Ability lawan)`)}}   // Ampharos Tim Roket
 async function actTrainer(sd,c){const w=whyTrainer(sd,c);if(w)return w;const S=G[sd];rmHand(S,c);G.limbo=c;fx('sync');
- log(`${who(sd)} memakai ${cname(c)}`);await fx('playcard',c,sd);if(S.trFlip===S.tn&&!await trOk(sd,c)){G.limbo=null;return await fx('endcard',c,sd,false)}
+ log(`${who(sd)} memakai ${cname(c)}`,1);await fx('playcard',c,sd);if(S.trFlip===S.tn&&!await trOk(sd,c)){G.limbo=null;return await fx('endcard',c,sd,false)}
  const r=await(EFF[c.key]||(c.g&&c.k!=='stadium'?genTrainer:EFF[c.k]))(sd,c);G.limbo=null;
  if(r==='cancel'){S.hand.push(c);log('Dibatalkan');await fx('endcard',c,sd,true);return}
  if(c.k==='supporter'){S.sup=1;S.supPlayed=c}const back=c.g&&c.g.find(s=>s.op==='selfDeckIf');   // "tidak dibuang, dikocok kembali ke Deck" bila Stadium tertentu ada
  if(back&&G.stadium&&cname(G.stadium.card)===back.name){S.deck.push(c);shuf(S.deck);log(`${cname(c)} dikocok kembali ke Deck`)}else if(c.k!=='stadium')S.discard.push(c);await fx('endcard',c,sd,false);
  if(c.k==='stadium')await enforceBoth(G.stadOld);await moveFx();await resolveKO();if(S.endNow&&!DEC[sd].bot&&!G.over){log('Giliran berakhir karena efek kartu');finishTurn()}}   // resolveKO: HP maksimum bisa turun, Token Kerusakan bisa terpasang
-async function actAbility(sd,m){const w=abWhy(sd,m);if(w)return w;log(`${who(sd)} memakai Ability ${m.card.ab.n} (${cname(m.card)})`);await fx('announce',{mon:m,name:m.card.ab.n,tx:m.card.ab.tx,sd,kind:'Ability'});const rr_=await AB[m.card.ab.key].run(sd,m);fx('abend');if(rr_==='cancel')return log('Ability dibatalkan');await moveFx();await resolveKO()}
+async function actAbility(sd,m){const w=abWhy(sd,m);if(w)return w;log(`${who(sd)} memakai Ability ${m.card.ab.n} (${cname(m.card)})`,1);await fx('announce',{mon:m,name:m.card.ab.n,tx:m.card.ab.tx,sd,kind:'Ability'});const rr_=await AB[m.card.ab.key].run(sd,m);fx('abend');if(rr_==='cancel')return log('Ability dibatalkan');await moveFx();await resolveKO()}
 async function actRetreat(sd){const w=whyRetreat(sd);if(w)return w;const S=G[sd],a=S.active,gd=!pab(a,'pNoAbEff')&&inPlay(G[opp(sd)]).find(x=>pab(x,'pRetFlip'));   // Goodra
  const m=await ask(sd,'mon',{title:'Mundur: pilih Pokémon Cadangan yang maju',mons:S.bench,ctx:'retreat',sd,cancel:true,pref:x=>atkList(x).some(at=>afford(x,at.cost))?100+hp(x):hp(x)});if(!m)return;
  const cost=rcost(a);let pay=[];
  if(cost>0){pay=await ask(sd,'pay',{mon:a,cost,to:m,cancel:true});if(!pay)return}
- if(gd&&!await flip(sd,gd.card.ab.n,gd.card.ab.tx)){S.ret=1;log(`${cname(a.card)} gagal mundur`);return}
- pay.forEach(c=>{a.en.splice(a.en.indexOf(c),1);S.discard.push(c)});swapActive(sd,m);S.ret=1;log(`${who(sd)} mundur: ${cname(a.card)} → ${cname(m.card)}`);await moveFx();await resolveKO()}
+ if(gd&&!await flip(sd,gd.card.ab.n,gd.card.ab.tx)){S.ret=1;log(`${cname(a.card)} gagal mundur`,1);return}
+ pay.forEach(c=>{a.en.splice(a.en.indexOf(c),1);S.discard.push(c)});swapActive(sd,m);S.ret=1;log(`${who(sd)} mundur: ${cname(a.card)} → ${cname(m.card)}`,1);await moveFx();await resolveKO()}
 const bestTarget=(sd,pref)=>{const l=sideMons(sd);return l.sort((a,b)=>pref(b)-pref(a))[0]};
 /* kerusakan dasar sebelum langkah efek umum (genPre); juga dipakai kiraDmg */
 function dasarSerang(sd,a,at){const S=G[sd],bn=a.x&&a.x.boostN;let b=at.dmg;if(bn&&bn.tn===S.tn&&bn.name===at.n)b=bn.set?bn.n:b+bn.n;   // efek giliran sebelumnya: kerusakan serangan ini bertambah/menjadi N
  return at.fx==='ledak'?60*(G.prizeN-G[opp(sd)].prizes.length):at.fx==='en40'?40*a.en.length:at.fx==='union'?30*S.bench.length:at.fx==='jaw'&&a.dmg>0?b+150:at.fx==='landing'&&!G.stadium?0:b}
 async function actAttack(sd,k,second){const w=whyAttack(sd,k);if(w)return w;   // second: serangan kedua Orkes Festival
  const S=G[sd],E=G[opp(sd)],a=S.active,o=opp(sd);let at=atkList(a)[k];
- log(`⚔️ ${cname(a.card)} memakai ${at.n}`);await fx('announce',{mon:a,name:at.n,tx:at.tx,sd,kind:'Jurus'});
+ log(`⚔️ ${cname(a.card)} memakai ${at.n}`,2);await fx('announce',{mon:a,name:at.n,tx:at.tx,sd,kind:'Jurus'});
  if(a.sp==='confused'){const h=await flip(sd,'Pusing','Pusing: sisi belakang = serangan gagal dan Pokémon ini menerima 3 Token Kerusakan.');if(!h){await fx('strike',{a,at,sd,fail:1});const cn=10*(a.confN||3);a.dmg+=cn;fx('hit',a.id,cn);log(`${cname(a.card)} melukai dirinya sendiri (${cn})`);await resolveKO();return finishTurn()}}
  if(a.x&&a.x.atkFlip===S.tn&&!(await flips(sd,a.x.atkFlipK||1,'Efek serangan lawan','Sisi belakang = serangan gagal.')).every(Boolean)){await fx('strike',{a,at,sd,fail:1});log('Serangan gagal');return finishTurn()}   // efek serangan lawan sebelumnya
  const cp=(at.g||[]).find(s=>s.op==='copyAtk');   // Slowking, Mimikyu Tim Roket: serangan kartu lain dipakai sebagai serangan ini
@@ -424,34 +427,35 @@ async function setup(deckP,deckO,opt={}){
  G={p:newSide('p',deckP,opt.art),o:newSide('o',deckO),cur:null,first:null,phase:'setup',over:0,log:[],limbo:null,stadium:null,busy:0,prizeN:opt.prizes||6,hidden:1};fx('sync');
  const g=G,X={},chk=()=>{if(G!==g||g.over)throw X};   // pertandingan ini: persiapan berhenti bila pemain menyerah atau pertandingan baru dimulai saat masih menunggu (tanpa ini alur lama ikut membagi kartu ke pertandingan baru)
  try{
- const d=await fx('decideFirst')||{first:Math.random()<.5?'p':'o'};chk();G.first=d.first;log(d.msg||`${who(G.first)} jalan duluan`);
+ const d=await fx('decideFirst')||{first:Math.random()<.5?'p':'o'};chk();G.first=d.first;log(d.msg||`${who(G.first)} jalan duluan`,1);
  const mull={p:0,o:0},mh={p:[],o:[]},hasB=sd=>G[sd].hand.some(isBasic);
  for(const sd of['p','o'])for(let i=0;i<7;i++)G[sd].hand.push(G[sd].deck.pop());
+ for(const sd of['p','o']){log(`${who(sd)} mengambil 7 kartu pembuka`,1,1);if(sd==='p')log(G.p.hand.map(cname).join(', '),0,1)}   // isi tangan Bot tidak dibuka
  await fx('deal',['p','o']);chk();
  /* mulligan (rulebook, Advanced Rules "Full details of taking a mulligan"): bila keduanya tanpa Basic, keduanya membuka tangan & mulai ulang;
     bila hanya satu, pemain itu menunggu lawannya selesai bersiap, baru membuka tangan & mengulang sampai dapat Basic */
- const redo=async sd=>{const S=G[sd];mull[sd]++;mh[sd].push([...S.hand]);log(`⚠️ ${who(sd)} mulligan #${mull[sd]} (tidak ada Pokémon Basic)`);
+ const redo=async sd=>{const S=G[sd];mull[sd]++;mh[sd].push([...S.hand]);log(`⚠️ ${who(sd)} mulligan #${mull[sd]} (tidak ada Pokémon Basic)`,1);
   await fx('mullShow',sd,mull[sd]);chk();S.deck.push(...S.hand.splice(0));shuf(S.deck);fx('sync');await fx('shuffle',sd);chk();for(let i=0;i<7;i++)S.hand.push(S.deck.pop());await fx('deal',[sd]);chk()};
  while(!hasB('p')&&!hasB('o')){await redo('p');await redo('o')}
  const late=['p','o'].find(sd=>!hasB(sd)),order=late?[opp(late),late]:['o','p'];
- if(late){log(`${who(late)} tidak punya Pokémon Basic: menunggu ${who(opp(late))} selesai bersiap`);await fx('mullWait',late);chk()}
+ if(late){log(`${who(late)} tidak punya Pokémon Basic: menunggu ${who(opp(late))} selesai bersiap`,1);await fx('mullWait',late);chk()}
  for(const sd of order){while(!hasB(sd))await redo(sd);if(mull[sd]){await fx('mulligan',sd,mh[sd]);chk()}fx('sync');await ask(sd,'place',sd);chk()}
  /* kartu ekstra (Tournament Handbook 7.4.1): baru boleh diambil sesudah pemain yang mulligan menaruh Active, jumlahnya diumumkan dulu,
     Active pengambil tidak berubah, dan Pokémon Basic yang terambil boleh ditaruh ke Bench */
  for(const sd of order){const ex=mull[opp(sd)]-mull[sd];if(ex>0){const n=await ask(sd,'mullDraw',{max:ex,opp:opp(sd),mine:mull[sd],theirs:mull[opp(sd)]});chk();
-  if(n>0){await fx('mullExtra',sd,Math.min(n,G[sd].deck.length));const S=G[sd],k=await drawShow(sd,n);chk();log(`${who(sd)} mengambil ${k} kartu ekstra karena mulligan lawan`);const bs=S.hand.slice(-k).filter(isBasic);
+  if(n>0){await fx('mullExtra',sd,Math.min(n,G[sd].deck.length));const S=G[sd],k=await drawShow(sd,n);chk();log(`${who(sd)} mengambil ${k} kartu ekstra karena mulligan lawan`,1);const bs=S.hand.slice(-k).filter(isBasic);
    if(bs.length&&S.bench.length<bmax(sd)){await ask(sd,'benchExtra',{cards:bs,sd});chk()}}}}
  for(const sd of['p','o']){G[sd].prizes=G[sd].deck.splice(-G.prizeN)}fx('sync');await fx('dealPrizes');chk();
- G.hidden=0;G.phase='play';log('Semua Pokémon dibuka. Pertandingan dimulai!');fx('sync');await fx('revealSetup');chk();
+ G.hidden=0;G.phase='play';for(const sd of order){log(`${who(sd)} menaruh ${cname(G[sd].active.card)} ke Arena Bertarung`,1,1);for(const m of G[sd].bench)log(`${who(sd)} menaruh ${cname(m.card)} ke Cadangan`,1,1)}log('Semua Pokémon dibuka. Pertandingan dimulai!',1);fx('sync');await fx('revealSetup');chk();
  }catch(e){if(e===X)return g.over;throw e}
  G.cur=G.first;   // perulangan berhenti bila pertandingan baru dimulai (G diganti)
  while(G===g&&!G.over){const sd=G.cur,S=G[sd];S.tn++;S.en=S.sup=S.ret=S.stad=S.tookNow=0;S.stadN='';G.moved=[];S.used={};S.koFlag=S.koMark;S.koMark=0;S.koLastC=S.koCards||[];S.koCards=[];S.koAtk=S.koMarkAtk;S.koMarkAtk=0;S.koLastAtkC=S.koAtkCards||[];S.koAtkCards=[];S.endNow=0;S.supPlayed=null;inPlay(S).forEach(m=>m.used={});
   await fx('turnstart',sd);if(G!==g)return;
   if(!S.deck.length){endGame(opp(sd));break}
-  S.hand.push(S.deck.pop());log(`Giliran ${S.tn} · ${who(sd)}`);fx('sync');await sleep(0);   // format ini dikenali FX.log di UI (TURNHDR)
-  await new Promise(async res=>{G.turnResolve=res;try{await DEC[sd].turn(sd);if(DEC[sd].bot)finishTurn()}catch(e){console.error(e);res()}});if(G!==g)return;
-  if(S.endHand&&S.endHand.tn===S.tn&&S.hand.length>=S.endHand.n){S.discard.push(...S.hand.splice(0));log(`${who(sd)} membuang semua Kartu Pegangan (efek Supporter)`);fx('sync')}
-  for(const m of inPlay(S))for(const e of[...m.en])if(e.g&&e.g.some(s=>s.op==='endDisc')){m.en.splice(m.en.indexOf(e),1);S.discard.push(e);log(`${cname(e)} dibuang di akhir giliran`);fx('sync')}for(const m of inPlay(S))for(const s of tOps(m,'endDisc')){dropTool(sd,m,s.tl);log(`${cname(s.tl)} dibuang di akhir giliran`);fx('sync')}   // Energi Penyulut, MJ Fluorite
+  S.hand.push(S.deck.pop());log(`Giliran ${S.tn} · ${who(sd)}`,3);const l0=G.lg.length;log(sd==='p'?`Kamu mengambil ${cname(S.hand[S.hand.length-1])}`:'Bot mengambil 1 kartu',1,1);fx('sync');await sleep(0);   // format ini dikenali FX.log di UI (TURNHDR)
+  await new Promise(async res=>{G.turnResolve=res;try{await DEC[sd].turn(sd);if(DEC[sd].bot)finishTurn()}catch(e){console.error(e);res()}});if(G!==g)return;if(!G.over&&!G.lg.slice(l0).some(e=>e.k===2))log(`${who(sd)} mengakhiri giliran`,1,1);
+  if(S.endHand&&S.endHand.tn===S.tn&&S.hand.length>=S.endHand.n){S.discard.push(...S.hand.splice(0));log(`${who(sd)} membuang semua Kartu Pegangan (efek Supporter)`,1);fx('sync')}
+  for(const m of inPlay(S))for(const e of[...m.en])if(e.g&&e.g.some(s=>s.op==='endDisc')){m.en.splice(m.en.indexOf(e),1);S.discard.push(e);log(`${cname(e)} dibuang di akhir giliran`,1);fx('sync')}for(const m of inPlay(S))for(const s of tOps(m,'endDisc')){dropTool(sd,m,s.tl);log(`${cname(s.tl)} dibuang di akhir giliran`,1);fx('sync')}   // Energi Penyulut, MJ Fluorite
   if(G.over)break;await fx('settle');await endTurnFx(sd);if(G!==g)return;if(G.over)break;await checkup();if(G!==g)return;if(G.over)break;S.koFlag=S.koAtk=0;G.cur=opp(sd)}   // efek serangan selesai dulu, lalu Checkup, baru giliran berikutnya (turnstart menunggu lagi)
  return g.over}
 /* ---------- deck: validasi, rekomendasi, acak ---------- */
@@ -509,7 +513,7 @@ function botDeck(fmt='std',recent=[]){const r=Math.random(),ra=recent.map(archOf
   if(!ra.includes(archOf(d.name)))return d}
  const d=buildGenDeck(fmt)||buildDeck(fmt);return{L:d.L,name:d.name+' (acak)'}}
 
-function concede(sd){if(!G||G.over)return;log(`🏳️ ${who(sd)} menyerah`);G.why='menyerah';endGame(opp(sd))}
+function concede(sd){if(!G||G.over)return;log(`🏳️ ${who(sd)} menyerah`,1);G.why='menyerah';endGame(opp(sd))}
 
 /* pertanyaan "Akhiri giliran?": hanya tiga hal utama (permintaan user) */
 function pendingActions(sd){const S=G[sd],L=[];

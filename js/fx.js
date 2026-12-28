@@ -755,13 +755,13 @@ function efekMon(m){const sd=ownerOf(m),o=opp(sd),x=m.x||{},L=[],add=(ic,t,s,tn)
 /* efek untuk seluruh sisi: Stadium yang mengenai Pokémon sisi itu, dan efek pada pemainnya */
 function efekSisi(sd){const S=G[sd],o=opp(sd),P=inPlay(S),L=[],st=G.stadium&&G.stadium.card,tp=t=>'Pokémon '+tipeN(t),
  add=(ic,t,s,tn)=>{const k=s?kapanEf(s,tn):'';if(k!==null)L.push({ic,t,k})},S1=(ic,t,kena)=>{if(typeof kena==='function'?P.some(kena):kena)L.push({ic,t,k:'',st:cname(st)})},pn=s=>s.t?tp(s.t):`Pokémon ${s.o}`,STG=['Basic','Stage 1','Stage 2'];
- if(st&&bmax(sd)===8)S1('naik','Cadangan muat 8 Pokémon',true);
+ if(st&&bmax(sd)===8)S1('baik','Cadangan muat 8 Pokémon',true);
  for(const s of st&&st.g||[])switch(s.op){
   case'stHp':S1(s.n>0?'naik':'turun',`HP maksimal ${s.name||'Pokémon '+STG[s.stage]} ${s.n>0?'+':''}${s.n}`,m=>s.name?m.card.n===s.name:m.card.stage===s.stage);break;
   case'stBoost':S1('naik',`Kerusakan serangan ${pn(s)} +${s.n}`,m=>ownerIs(m.card,s.o));break;
-  case'stFreeRet':S1('naik',`${pn(s)} mundur tanpa Energi`,m=>ownerIs(m.card,s.o));break;
-  case'stRetDown':S1('naik',`${s.name} mundur dengan Energi -${s.n}`,m=>m.card.n===s.name);break;
-  case'stEvoNew':S1('naik',`${tp(s.t)} boleh berevolusi di giliran masuknya`,m=>isT(m,s.t));break;
+  case'stFreeRet':S1('baik',`${pn(s)} mundur tanpa Energi`,m=>ownerIs(m.card,s.o));break;
+  case'stRetDown':S1('baik',`${s.name} mundur dengan Energi -${s.n}`,m=>m.card.n===s.name);break;
+  case'stEvoNew':S1('baik',`${tp(s.t)} boleh berevolusi di giliran masuknya`,m=>isT(m,s.t));break;
   case'stRed':S1('lindung',`Kerusakan serangan ke ${pn(s)} -${s.n}`,m=>s.t?isT(m,s.t):ownerIs(m.card,s.o));break;
   case'stNeutral':S1('lindung','Pokémon tanpa Peraturan tidak menerima kerusakan dari Pokémon ex',m=>!rule(m.card));break;
   case'stBenchSafe':S1('lindung','Cadangan tidak menerima Token Kerusakan dari efek lawan',S.bench.length>0);break;
@@ -784,7 +784,7 @@ const efTeks=(L,p='\n')=>L.map(e=>`${e.st?e.st+': ':''}${e.t}${e.k?` (${e.k})`:'
 const stUseOf=()=>G&&G.stadium&&(G.stadium.card.g||[]).find(s=>s.op==='stUse');
 function whyStadium(sd){const u=stUseOf(),S=G[sd];if(!u)return'Stadium ini tidak punya efek yang bisa dipakai';if(G.cur!==sd)return'Bukan giliranmu';if(S.used.stad)return'Efek Stadium sudah dipakai giliran ini';
  if(u.sup&&!(S.supPlayed&&(!u.supName||cname(S.supPlayed).includes(u.supName))))return u.supName?`Mainkan Supporter ${u.supName} dulu giliran ini`:'Mainkan Supporter dulu giliran ini';return genWhy(sd,{g:u.g})}
-async function actStadium(sd){const w=whyStadium(sd);if(w)return w;const S=G[sd],c=G.stadium.card;log(`${who(sd)} memakai efek Stadium ${cname(c)}`);
+async function actStadium(sd){const w=whyStadium(sd);if(w)return w;const S=G[sd],c=G.stadium.card;log(`${who(sd)} memakai efek Stadium ${cname(c)}`,1);
  const r=await genTrainer(sd,c,stUseOf().g);if(r==='cancel'){log('Dibatalkan');return}S.used.stad=1;fx('sync');await moveFx();await resolveKO();if(G.over)return;if(S.endNow&&!DEC[sd].bot){log('Giliran berakhir karena efek Stadium');finishTurn()}}
 /* Bot: Trainer umum dipakai bila masuk akal */
 function genUseful(sd,c){const S=G[sd],E=G[opp(sd)],a=S.active,canHit=()=>a&&a.card.atk.some((_,k)=>!whyAttack(sd,k)),me=c.m;for(const s of c.g){

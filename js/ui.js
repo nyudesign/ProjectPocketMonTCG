@@ -75,24 +75,35 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!G.ove
 const TEMPO={angka:1000,langkah:650,bot:1400,giliran:700};let TENANG=-1e9;FX.pause=()=>sleep(TEMPO.bot);   // langkah: jeda antar langkah; bot: jeda antar tindakan Bot; TENANG: saat animasi terakhir selesai
 /* Menu: pengaturan berubah langsung di tempat (tanpa menutup dialog); aksi di bawahnya */
 $('b-menu').onclick=async()=>{if(!G)return;const on=lsGet('ptcg.confirmEnd','1')==='1';
- const p=dlg(`<h2>Menu</h2><div class="set"><span>Efek animasi</span><div class="seg" id="mn-fx"></div></div>${bisaPenuh()?`<label class="tgl">Layar penuh<input type="checkbox" id="mn-fs"${document.fullscreenElement?' checked':''}></label>`:''}<label class="tgl">Tanya dulu sebelum akhiri giliran<input type="checkbox" id="mn-ce"${on?' checked':''}></label>`,[[`${ic('log')} Catatan pertandingan`,'log','ghost'],[`${ic('rules')} Aturan main`,'rules','ghost'],[`${ic('flag')} Menyerah`,'conc','atk'],['Tutup',0,'go',1]]);
+ const p=dlg(`<h2>Menu</h2><div class="set"><span>Efek animasi</span><div class="seg" id="mn-fx"></div></div>${bisaPenuh()?`<label class="tgl">Layar penuh<input type="checkbox" id="mn-fs"${document.fullscreenElement?' checked':''}></label>`:''}<label class="tgl">Tanya dulu sebelum akhiri giliran<input type="checkbox" id="mn-ce"${on?' checked':''}></label>`,[[`${ic('log')} Battle Log`,'log','ghost'],[`${ic('rules')} Aturan main`,'rules','ghost'],[`${ic('flag')} Menyerah`,'conc','atk'],['Tutup',0,'go',1]]);
  const ef=()=>seg($('mn-fx'),[[0,'Penuh'],[1,'Ringkas']],+RMO,k=>{lsSet('ptcg.efek',String(k));efekRingkas(!!k);ef()});ef();if($('mn-fs'))$('mn-fs').onchange=e=>layarPenuh(e.target.checked);$('mn-ce').onchange=e=>lsSet('ptcg.confirmEnd',e.target.checked?'1':'0');
  const v=await p;if(v==='log')showLog();else if(v==='rules')showRules();else if(v==='conc')askConcede()};
-/* catatan pertandingan: hanya dari Menu (user); baris giliran jadi judul, digulir ke yang terbaru, ikut bertambah selama terbuka */
-const logRow=t=>`<div${/^Giliran \d+ · /.test(t)?' class="t"':''}>${iconize(t)}</div>`;
-function showLog(){dlg(`<h2>Catatan Pertandingan</h2><div class="lgb" id="lgb" role="log" aria-label="Catatan pertandingan" tabindex="0">${G.log.map(logRow).join('')}</div>`,[['Tutup',0,'go',1]]);$('lgb').scrollTop=1e9}
+/* --- Battle Log ala PTCG Live, dibuka dari Menu saja (user): giliran dan aksi terbaru di atas, biru = kamu, merah = Bot; panah membuka rincian aksi, gambar kartu membuka zoom --- */
+let LGA=[],LGC=[];
+const lgPem=e=>(/^\P{L}*(Kamu|Bot)\b/u.exec(e.t[0])||[])[1],lgWho=e=>{const w=lgPem(e);return w?w==='Bot'?'o':'p':/^1 kartu/.test(e.t[0])?'o':(e.t.find(x=>x.id)||{}).own||''},   // pelaku: awal kalimat, kalau tidak ada pemilik kartu pertama
+ lgTx=t=>t.map((x,i)=>x.id?`<b class="${x.own||''}">${cname(x)}</b>`:iconize(i?x:x.replace(/^[^\p{L}\d]+/u,'')).replace(/\b(Kamu|Bot)\b/g,(w)=>`<b class="${w==='Bot'?'o':'p'}">${w}</b>`)).join(''),
+ lgIm=c=>`<button class="lgc" data-z="${LGC.push(c)-1}" aria-label="Perbesar ${cname(c)}"><img class="sk" src="${imgOf(c)}" alt=""></button>`;
+function lgIsi(){const T=[];LGA=[];LGC=[];
+ for(const e of G.lg||[]){if(e.k===3||!T.length)T.push({h:e.k===3?e:null,a:[]});if(e.k===3)continue;const A=T[T.length-1].a;if(e.k||!A.length)A.push({e,s:[]});else A[A.length-1].s.push(e)}
+ $('lg-b').innerHTML=T.map((g,i)=>{const o=g.h&&/Bot$/.test(g.h.t[0]);return`<section class="lgg ${g.h?o?'o':'p':''}"><h3><span>${g.h?i+(T[0].h?1:0):''}</span>${g.h?o?'Giliran Bot':'Giliranmu':'Persiapan'}</h3>${g.a.reverse().map(({e,s})=>{
+  let t=e.t;const k=e.k===2?s.findIndex(x=>x.t.length===3&&/^ menerima \d+ kerusakan$/.test(x.t[2])):-1;if(k>=0){t=[...t,' ke ',s[k].t[1],` (${parseInt(s[k].t[2].slice(10))} kerusakan)`];s=s.filter((_,j)=>j!==k)}   // serangan: sasaran dan kerusakannya sebaris
+  const c=t.find(x=>x.id),n=LGA.push(e)-1,gb=c?lgIm(c):/^(Bot mengambil 1 kartu|1 kartu masuk)/.test(t[0])?`<img class="lgc" src="${backUrl()}" alt="">`:'';
+  return`<div class="lga ${lgWho(e)}">${gb}${s.length?`<button class="lgt" data-a="${n}" aria-expanded="${!!e.x}"><span>${lgTx(t)}</span><i></i></button>`:`<p class="lgt"><span>${lgTx(t)}</span></p>`}${s.length&&e.x?`<div class="lgs">${s.map(q=>{const C=q.t.filter(x=>x.id);return`<p>${lgTx(q.t)}</p>${C.length?`<div>${C.map(lgIm).join('')}</div>`:''}`}).join('')}</div>`:''}</div>`}).join('')}</section>`}).reverse().join('')||'<p class="empty">Belum ada aksi di pertandingan ini.</p>'}
+function showLog(){lgIsi();$('lg').classList.add('on');$('lg-b').scrollTop=0;$('lg-x').focus({preventScroll:true})}
+const lgTutup=()=>{$('lg').classList.remove('on');$('b-menu').focus({preventScroll:true})};
+$('lg').onclick=e=>{const z=e.target.closest('[data-z]'),a=e.target.closest('[data-a]');if(z)zoomCard(LGC[z.dataset.z]);else if(a){const n=a.dataset.a;LGA[n].x=!LGA[n].x;lgIsi();$('lg-b').querySelector(`[data-a="${n}"]`).focus({preventScroll:true})}else if(e.target.id==='lg'||e.target.closest('#lg-x'))lgTutup()};
 async function askConcede(){const v=await dlg(`<h2>Menyerah?</h2><p>Pertandingan ini akan dihitung <b>kalah</b>.</p>`,[['Menyerah','y','atk'],['Lanjut main','n','ghost',1]]);if(v==='y'&&G&&!G.over){closeAll();concede('p')}}
 /* Escape: tutup lapisan teratas; dialog hanya bila punya tombol batal (data-esc) */
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;
  if($('dlg').classList.contains('on')){const b=$('dlg-b').querySelector('[data-esc]');if(b){b.click();e.stopImmediatePropagation()}return}   // juga di menu & Susun Deck (belum ada G); hentikan supaya layar di bawahnya tidak ikut kembali ke menu
  if(!G)return;
- if($('zoom').classList.contains('on'))return closeZoom();if($('disc').classList.contains('on'))return $('disc').classList.remove('on');
+ if($('zoom').classList.contains('on'))return closeZoom();if($('lg').classList.contains('on'))return lgTutup();if($('disc').classList.contains('on'))return $('disc').classList.remove('on');
  if(UI.am===1)return closeAm();if(UI.amLook)return amLook(0);if(UI.wl)return wantLook(0);
  if($('panel').classList.contains('look'))return $('pback').click();
  if($('panel').classList.contains('on')&&$('p-cancel').style.display!=='none')return $('p-cancel').click();
  if(UI.pkcb&&$('pk-x').style.display!=='none')$('pk-x').click()});
-function closeAll(){if(UI.wl)wantLook(0);if(UI.lempar){UI.lempar=0;DS=null;daduTutup()}UI.lone=null;pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;if(UI.pan)pan(false);UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
-FX.log=t=>{const lb=$('lgb');if(lb)lb.insertAdjacentHTML('beforeend',logRow(t));if(!/^(Kamu|Giliran \d)/.test(t))say(t,2400,/^Bot/.test(t)||G.cur==='o'?'bot':'info')};   // aksi Bot & hasil efek tampil sebagai pesan singkat
+function closeAll(){if(UI.wl)wantLook(0);if(UI.lempar){UI.lempar=0;DS=null;daduTutup()}UI.lone=null;pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;if(UI.pan)pan(false);UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','lg','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
+FX.log=(t,q)=>{if($('lg').classList.contains('on'))lgIsi();if(!q&&!/^(Kamu|Giliran \d)/.test(t))say(t,2400,/^Bot/.test(t)||G.cur==='o'?'bot':'info')};   // aksi Bot & hasil efek tampil sebagai pesan singkat
 FX.sync=()=>{sync();const d=UI.disc;if($('disc').classList.contains('on')&&G[d.sd].discard.length!==d.n)discIsi(d.sd,d.f)};
 /* --- Zoom --- */
 const spChip=m=>[m.sp==='asleep'?ic('zzz')+' Tidur':'',m.sp==='confused'?ic('dizzy')+' Pusing':'',m.sp==='paralyzed'?ic('zap')+' Lumpuh':'',m.poison?ic('skull')+' Racun':'',m.burn?ic('flame')+' Luka Bakar':''].filter(Boolean);
