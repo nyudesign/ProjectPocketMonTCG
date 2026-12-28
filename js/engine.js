@@ -273,7 +273,8 @@ const whyFossilOut=(sd,m)=>G.cur!==sd?'Bukan giliranmu':!m.card.fossil?'Bukan fo
 async function actFossilOut(sd,m){const w=whyFossilOut(sd,m);if(w)return w;const S=G[sd],wasAct=S.active===m;discardMon(sd,m);log(`${who(sd)} membuang ${cname(m.card)} dari Arena`,1);fx('sync');
  if(wasAct){const t=await ask(sd,'mon',{title:'Pilih Pokémon Cadangan yang maju',mons:S.bench,ctx:'promote',sd});swapActive(sd,t)}await moveFx();await resolveKO()}
 /* Ability yang terpicu (masuk dari tangan, evolusi, masuk/kembali dari Arena Bertarung): ditawarkan saat itu juga */
-async function trigAb(sd,m){const c=m.card;if(!await ask(sd,'abNow',{mon:m}))return;log(`${who(sd)} memakai Ability ${c.ab.n} (${cname(c)})`,1);await fx('announce',{mon:m,name:c.ab.n,tx:c.ab.tx,sd,kind:'Ability'});await AB[c.ab.key].run(sd,m);fx('abend')}
+async function trigAb(sd,m){const c=m.card;if(!await ask(sd,'abNow',{mon:m}))return;if(DEC[sd].bot){await fx('settle',0);await pause()}   // Bot: kartunya mendarat dulu, lalu jeda seperti antar tindakan lain
+ log(`${who(sd)} memakai Ability ${c.ab.n} (${cname(c)})`,1);await fx('announce',{mon:m,name:c.ab.n,tx:c.ab.tx,sd,kind:'Ability'});await AB[c.ab.key].run(sd,m);fx('abend')}
 async function moveFx(){while(G.moved&&G.moved.length&&!G.over){const{sd,out,in:m}=G.moved.shift(),S=G[sd];if(G.cur!==sd)continue;
  for(const[x,k]of[[m,'onIn'],[out,'onOut'],...inPlay(S).filter(x=>x.card.ab&&x.card.ab.onMate===m.card.n).map(x=>[x,'onMate'])])if(x&&x.card.ab&&x.card.ab[k]&&inPlay(S).includes(x)&&(k==='onIn'?S.active===x:k==='onOut'?S.active!==x:S.active===m)&&!AB.gen.why(sd,x))await trigAb(sd,x)}}
 async function actBasic(sd,c){const w=canBench(sd,c)?whyBasic(sd,c):'Hanya Pokémon Basic';if(w)return w;const S=G[sd];rmHand(S,c);const m=toBench(sd,c);log(`${who(sd)} menaruh ${cname(c)} ke Cadangan`,1);fx('sync');
