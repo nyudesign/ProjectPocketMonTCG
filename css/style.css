@@ -285,7 +285,8 @@ body.pan{--ub:calc(env(safe-area-inset-top,0px) + 6px);--cadb:999px}   /* kamera
 #ann{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;z-index:25;pointer-events:none}#ann.on{display:flex}
 #ann img{height:min(66dvh,560px);border-radius:4.5%/3.2%;box-shadow:0 18px 44px rgb(0 0 0/.65);animation:pop .3s}
 #ann b{padding:9px 16px;background:var(--ink);color:var(--paper);font:700 15px var(--fd);border-radius:var(--rs)}
-#ann .prz{display:flex;gap:14px}#ann .prz img{height:min(52dvh,460px);animation:pop .35s}
+#ann .prz{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%}#ann .prz img{width:min(37dvh,328px,(100vw - 32px)/var(--n) - 12px);height:auto;aspect-ratio:5/7;animation:pop .35s}
+@media (max-aspect-ratio:1/1){#ann .prz img{width:min(37dvh,49dvh/var(--r),(100vw - 32px)/var(--k) - 12px)}}   /* HP tegak: 3 kartu atau lebih jadi dua baris (--r) supaya tetap besar */
 /* ---- angka damage ala Pocket: krem bergaris cokelat tebal, diam ±0,7 dtk di tengah kartu lalu memudar saat HP turun ---- */
 .dmg{position:fixed;z-index:15;pointer-events:none;transform:translate(-50%,-50%);font:italic 700 var(--fs,56px)/1 var(--fd);color:#fff8e7;-webkit-text-stroke:calc(var(--fs,56px)*.13) #3a2414;paint-order:stroke fill;text-shadow:0 calc(var(--fs,56px)*.07) 0 rgb(0 0 0/.4);letter-spacing:.01em;animation:dmg 1.4s ease-out forwards}
 @keyframes dmg{0%{transform:translate(-50%,-50%) scale(1.9);opacity:0}10%{transform:translate(-50%,-50%) scale(.9);opacity:1}20%{transform:translate(-50%,-50%) scale(1.05)}28%,74%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-62%) scale(.92);opacity:0}}
