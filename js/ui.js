@@ -320,8 +320,6 @@ const UIDEC={
  turn:async()=>{}};
 DEC.p=UIDEC;DEC.o={...BOT,turn:s=>botTurn(s)};
 /* --- Efek visual / FX dari mesin --- */
-const cardFlash=g=>{const m=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));m.position.copy(g.position);m.position.y+=.06;m.rotation.copy(g.rotation);m.scale.copy(g.scale);scene.add(m);
- FXL.push({o:m,t0:performance.now(),dur:750,upd(p){m.material.opacity=p<.18?p/.18:1-(p-.18)/.82}})};
 /* warna pita/label mengikuti bingkai kartu per tipe: [atas, bawah, teks] */
 const TYB={D:['#2f9ea3','#13585d','#fff'],C:['#f1f5f9','#b8c0cc','#1e293b'],P:['#c084fc','#7e22ce','#fff'],R:['#f87171','#b91c1c','#fff'],G:['#86efac','#15803d','#fff'],W:['#7dd3fc','#0369a1','#fff'],L:['#fde047','#eab308','#1e293b'],F:['#d6a26a','#92400e','#fff'],M:['#e2e8f0','#94a3b8','#1e293b'],N:['#e6c65a','#a07c1c','#fff']};
 const tyVars=(el,t)=>['--b1','--b2','--tt'].forEach((k,i)=>el.style.setProperty(k,(TYB[t]||TYB.C)[i]));
@@ -337,8 +335,8 @@ Object.assign(FX,{
   await sleep(D+40)},
  /* kena serangan ala Pocket: kilatan & semburan warna tipe, angka damage besar diam di tengah kartu 1 dtk, baru sesudahnya HP menghitung turun (o.hold) */
  hit:(id,d,type,ctr,tag)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:TEMPO.angka);sync();const g=M.get(id);if(!g)return;if(UI.pan&&!UI.want)panTahan(1450);/* angka terkunci di posisi layar: kamera kembali sesudah angkanya hilang */   // ctr: damage counter dari koin (efek mendaratnya di coinsUpd): getaran ringan, tanpa kilat layar
-  g.userData.sh=ctr?.6:1.2;g.userData.fl=ctr?.45:1;shake(ctr?.04:Math.min(.28,.05+d/500));const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position.clone(),col=!ctr&&(ATK.hc||type&&VC(type));   // posisi slot, bukan kartu yang masih menerjang: damage ke diri sendiri tampil di penyerang
-  if(col){ring(p.x,p.z,col);burst(p.x,p.z,col,60,2.6);impact(p.clone().setY(p.y+.4),col,Math.min(1.5,.85+d/260)*g.scale.x);const f=$('flash');f.style.setProperty('--fc','#'+col.toString(16).padStart(6,'0'));f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
+  g.userData.sh=ctr?.6:1.2;g.userData.fl=ctr?.45:1;shake(ctr?.04:Math.min(.28,.05+d/500));const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position.clone(),besar=!ctr&&ATK.kena===id;if(besar)ATK.kena=null;   // posisi slot, bukan kartu yang masih menerjang: damage ke diri sendiri tampil di penyerang
+  if(type&&!ctr)benturan(p.clone().setY(p.y+.4),type,g.scale.x,besar);
   const[cx,cy]=px2(p.x,p.y,p.z),w=Math.abs(px2(p.x+.5*g.scale.x,p.y,p.z)[0]-px2(p.x-.5*g.scale.x,p.y,p.z)[0]),e=document.createElement('div');e.className='dmg';e.innerHTML=(tag?`<small class="${tag}">${tag==='weak'?'Kelemahan':CONDN[tag]}</small>`:'')+d;
   e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e);setTimeout(()=>e.remove(),1450)},
  /* Bot menaruh/memindahkan damage counter: koin melompat dari kartu sumber lalu dilempar ke slot token sasaran (coinThrow); selesai saat mendarat */
@@ -358,10 +356,10 @@ Object.assign(FX,{
   const g=M.get(id);if(!g){await sleep(300);return}const u=g.userData,p=g.position;u.sh=1.6;u.fl=1;shake(.22);getar([25,40,55]);ring(p.x,p.z,0xff4d4d);burst(p.x,p.z,0xffffff,40,2.4);burst(p.x,p.z,0xff5a3c,50,2.2,.2);flashc('#ff3b3b');
   await sleep(RMO?100:420);u.ko=1;u.lift=.8;u.stz=(Math.random()<.5?-1:1)*.35;await sleep(RMO?100:430)},
  /* evolusi ala TCG Pocket, satu timeline tanpa jeda (evoCurve di loop): kartu evolusi langsung meluncur menumpuk di atas Pokémon (0-0,3 dtk),
-    kartu baru terangkat & membesar dgn sunburst dua lapis + kilau di belakangnya, berkilat putih, turun lagi ke slot (s/d 1,35 dtk) lalu
-    pilar cahaya naik + bingkai cyan. HP baru berubah sesudah mendarat (o.hold) */
+    kartu menyala putih-cyan saat ditukar, kartu baru terangkat & membesar dgn sinar cyan di belakangnya, turun lagi ke slot (s/d 1,35 dtk) lalu
+    dinding cahaya berdiri di sekeliling kartu. Warnanya cyan untuk semua tipe; layar bergetar hanya untuk Pokémon bernilai lebih dari 1 Kartu Point. HP baru berubah sesudah mendarat (o.hold) */
  evolve:async id=>{const T0=performance.now(),o=OV.get(id);if(o)o.hold=T0+(RMO?0:1380);sync();const g=M.get(id),it=LI.get(id),mon=it&&it.mon;if(!g||!mon)return;
-  const u=g.userData,nc=mon.card,oc=mon.under[mon.under.length-1],P=new THREE.Vector3(it.x,it.y,it.z),col=VC(nc.type);
+  const u=g.userData,nc=mon.card,oc=mon.under[mon.under.length-1],P=new THREE.Vector3(it.x,it.y,it.z),col=0x2ff3ff;
   if(RMO||!oc){ring(P.x,P.z,0xfcd34d);u.pop=1;return}
   const hm=M.get(nc.id),a=hm?hm.position.clone():P.clone().setY(P.y+1.6),r0=hm?hm.rotation.x:-Math.PI/2,s0=hm?hm.scale.x:it.s;if(hm){scene.remove(hm);M.delete(nc.id)}
   u.evoT=1e15;u.f.material.map=cardTex(oc);u.f.material.needsUpdate=true;u.key='';u.evo={t0:T0};   // kartu lama tetap tampil di bawah sampai ditukar
@@ -369,18 +367,20 @@ Object.assign(FX,{
   FXL.push({o:gh,t0:T0,dur:300,upd(p){const e=1-(1-p)**3;gh.position.set(a.x+(P.x-a.x)*e,a.y+(P.y+.03-a.y)*e,a.z+(P.z-a.z)*e);gh.rotation.x=r0+(-Math.PI/2-r0)*e;gh.scale.setScalar(s0+(it.s-s0)*e)}});
   const halo=(c,dur,f,d=0)=>{const m=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:RG[0].material.map,color:c,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));m.rotation.x=-Math.PI/2;scene.add(m);
    FXL.push({o:m,t0:performance.now()+d,dur,upd(p){if(p<0)return;m.position.set(P.x,.21,P.z);f(m,p)}})};
-  halo(0x4ade80,520,(m,p)=>{m.scale.setScalar(it.s*1.16);m.material.opacity=Math.sin(Math.PI*p)});   // slot berpendar hijau saat kartu menumpuk
-  await sleep(300);u.evoT=0;sync();sunburst(g,col,1050);burst(P.x,P.z,0xfff1a8,30,2);   // tukar ke kartu baru, langsung terangkat
-  const wf=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(wf);
-  FXL.push({o:wf,t0:performance.now()+260,dur:560,upd(p){if(p<0)return;wf.position.copy(g.position);wf.position.y+=.02;wf.rotation.copy(g.rotation);wf.scale.copy(g.scale);wf.material.opacity=p<.3?p/.3*.95:.95*(1-(p-.3)/.7)}});   // kilat putih di kartu
-  await sleep(1060);pillars(P,it.s,col);halo(0x67e8f9,900,(m,p)=>{m.scale.setScalar(it.s*(1.13+p*.06));m.material.opacity=p<.15?p/.15:1-(p-.15)/.85});ring(P.x,P.z,0x67e8f9);burst(P.x,P.z,col,26,1.6);shake(.05);
+  halo(0x19ffff,520,(m,p)=>{m.scale.setScalar(it.s*1.16);m.material.opacity=Math.sin(Math.PI*p)});cahayaKartu(gh,'#19ffff',400,{d:120,naik:.45});   // kartu menyala selagi menumpuk
+  await sleep(300);u.evoT=0;sync();cahayaKartu(g,'#19ffff',720,{naik:.02});sunburst(g,col,1050);burst(P.x,P.z,0xb4fafe,30,2);   // tukar ke kartu baru di balik cahaya, langsung terangkat
+  await sleep(1060);dindingCahaya(P,it.s);halo(0x67e8f9,900,(m,p)=>{m.scale.setScalar(it.s*(1.13+p*.06));m.material.opacity=p<.15?p/.15:1-(p-.15)/.85});burst(P.x,P.z,col,26,1.6);if((nc.prize||1)>1)shake(.1);
   await sleep(380);u.evo=null},
+ /* devolusi: kartu lama ditahan (evoT) sampai pusaran menutupinya di 0,5 dtk; lepas = kartu evolusi yang kembali ke tangan, melayang dari Pokémonnya */
+ devolve:async(id,lepas=[])=>{const g=M.get(id),it=LI.get(id);if(!g||!it||RMO){sync();return}const P=new THREE.Vector3(it.x,it.y,it.z);
+  g.userData.evoT=performance.now()+500;devolusiFx(g,P,it.s);await sleep(510);sync();for(const c of lepas){const h=M.get(c.id);if(h){h.position.copy(P);h.position.y+=.4;h.scale.setScalar(it.s*.9)}}await sleep(800)},
+ stadpakai:()=>{const g=G.stadium&&M.get(G.stadium.card.id);if(g&&!RMO)abilityFx(g)},
  announce:async o=>{const c=o.mon.card;if(o.sd==='p'&&o.kind==='Jurus'){const s=G.srg=G.srg||{};s[c.key]=(s[c.key]||0)+1}   // bahan riwayat main (catatMain)
  
   if(o.kind==='Jurus')return atkIntro(o);
-  /* Ability: kartu berkilat putih + percikan emas, label nama menempel di atas kartu sampai efeknya selesai (abend) */
+  /* Ability: kartu menyala kuning dengan sinar dan debu cahaya, label nama menempel di atas kartu sampai efeknya selesai (abend) */
   const g=M.get(o.mon.id);tyVars(showTag(`<b><em>Ability</em>${o.name}</b>`,g),c.type);
-  if(g){const p=g.position;cardFlash(g);ring(p.x,p.z,0xfcd34d);burst(p.x,p.z,0xfcd34d,90,3,.3);burst(p.x,p.z,0xffffff,30,2,.22);g.userData.pop=.6}
+  if(g){abilityFx(g);g.userData.pop=.6}
   await sleep(1100)},
  abend:()=>$('abt').classList.remove('on'),
  revealPrizes:async(sd,ch)=>{if(sd!=='p'){await sleep(500);return}   // kartu Prize di meja tetap tertutup; hanya ditampilkan di depan layar
