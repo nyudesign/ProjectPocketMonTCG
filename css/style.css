@@ -467,8 +467,8 @@ body:has(#flp.dadu.on) :is(.hud,#bbar,#lmh,#msg){visibility:hidden}#flp.dadu{bac
 /* ---- mulligan & pilih angka ala PTCGL ---- */
 .mlh{align-self:stretch;margin:-22px -18px 2px;padding:10px 18px;text-align:center;color:#fff;display:flex;flex-direction:column;background:var(--side,var(--red))}.mlh.o{--side:var(--redd)}.mlh.p{--side:var(--blued)}
 .mlh small{font:600 12px var(--fb);opacity:.9}.mlh b{font:italic 700 24px var(--fd);letter-spacing:.04em;text-transform:uppercase}
-.mls{width:100%;display:flex;flex-direction:column;gap:6px;align-items:center}.mls>b{font:600 14px var(--fb);color:var(--tx2)}
-.mlg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}.mlg img{width:100%;border-radius:4.5%/3.2%;box-shadow:0 2px 6px rgb(0 0 0/.25)}
+.mlg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px}.mlsc .lgg{flex:none;margin:0}   /* tiap mulligan = satu kotak Battle Log (.lgg) */
+.mlg img{width:100%;border-radius:4.5%/3.2%;box-shadow:0 2px 6px rgb(0 0 0/.25)}
 /* wheel picker (drum di js/ui.js): 5 baris 44 px, layar pendek 3 baris */
 .whl{--n:5;position:relative;width:min(220px,70%);height:calc(44px*var(--n));background:var(--paper2);border-radius:var(--r);overflow:hidden}.whl::before{content:'';position:absolute;left:6px;right:6px;top:50%;height:44px;margin-top:-22px;border-radius:var(--rs);background:var(--ink)}
 .whs{position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;padding-block:calc(22px*(var(--n) - 1));cursor:grab;-webkit-user-select:none;user-select:none}.whs::-webkit-scrollbar{display:none}
@@ -488,7 +488,8 @@ body:has(#flp.dadu.on) :is(.hud,#bbar,#lmh,#msg){visibility:hidden}#flp.dadu{bac
 .pz{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:0;border-radius:var(--rs);background:var(--ink3);color:var(--paper);font:600 13px var(--fb);box-shadow:inset 0 0 0 3px transparent;transition:transform .15s}
 .pz img{width:100%;border-radius:4.5%/3.2%}.pz.sel{box-shadow:inset 0 0 0 3px var(--yel);color:var(--yel);transform:translateY(-4px)}
 /* Battle Log ala PTCG Live (js/ui.js lgIsi): panel kanan di layar lebar, penuh di HP tegak. Baris perak, --c = warna giliran, --a = warna pelaku */
-#lg{--cp:#1766b8;--co:#b5121b;position:fixed;inset:0;z-index:39;display:none}#lg.on{display:flex;justify-content:flex-end}
+#lg,.mlsc{--cp:#1766b8;--co:#b5121b}
+#lg{position:fixed;inset:0;z-index:39;display:none}#lg.on{display:flex;justify-content:flex-end}
 .lgx{display:flex;flex-direction:column;width:calc(min(100vw,max(380px,31vw)) + env(safe-area-inset-right,0px));height:100%;padding-right:env(safe-area-inset-right,0px);background:rgb(14 15 17/.95);box-shadow:var(--shadow);animation:lgm .24s cubic-bezier(.2,.8,.2,1)}@keyframes lgm{from{transform:translateX(100%)}}
 .lgh{flex:none;position:relative;display:flex;align-items:center;justify-content:center;min-height:54px;padding-top:env(safe-area-inset-top,0px);background:#000;border-bottom:2px solid #c8a24c}.lgh h2{margin:0;font:italic 700 21px/1 var(--fd);letter-spacing:.02em;text-transform:uppercase;color:#fff}
 #lg-x{position:absolute;right:6px;bottom:4px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;color:#fff}#lg-x .ic{display:grid;place-items:center;width:28px;height:28px;border:2px solid currentColor;border-radius:50%;background:#1c1d20;font-size:15px}#lg-x:hover .ic{background:#fff;color:#111}
