@@ -337,10 +337,12 @@ const KDP={poison:['#d480b1','#69308d','M2.1 51C10 51 17.6 58 17.6 68a6 6 0 0 0 
  KDS=.29,KDXY=i=>[-.36+i*.26,.42];   // garis tengah & letak di kartu: sebaris dari tepi kiri, di atas kotak Tool, tiga pun tidak menyentuh ikon efek
 const BADGE={asleep:['#006ebb','TIDUR'],confused:['#00823a','PUSING'],paralyzed:['#eea800','LUMPUH'],poison:['#69308d','RACUN'],burn:['#e50012','LUKA BAKAR']};   // warna pelat (tulisan di atasnya kontras >= 4,5) dan nama resmi kartu Indonesia
 /* kondisi khusus hilang (Checkup, mundur, evolusi, item): label hijau "PULIH" berikon kondisi + cleanseFx */
-function statusCure(k,P,g){if(RMO)return;const[c]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp cure';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
- e.innerHTML=`${kdSvg(k)}<b>PULIH</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700);if(g)cleanseFx(g,parseInt(c.slice(1),16))}
+function statusCure(k,P,g){if(RMO)return;const[c]=BADGE[k],v=stTitik(P,g&&g.scale.x),e=document.createElement('div');e.className='stp cure';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
+ e.innerHTML=`${kdSvg(k)}<b>PULIH</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700);if(g)cleanseFx(g)}
 const ROTC=['asleep','confused','paralyzed'];
-function statusPop(k,P,i){if(RMO)return;if(UI.pan&&!UI.want)panTahan(1900);const[c,t]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp '+k;e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight+i*70}px;--c:${c}`;   // i: dua kondisi sekaligus bersusun, tidak bertumpuk
+/* label nama kondisi di tepi bawah kartu, supaya simbol efeknya di tengah kartu tetap tampak; s = skala kartu */
+const STZ=.6,stTitik=(P,s=1)=>P.clone().setZ(P.z+STZ*s).project(cam);
+function statusPop(k,P,i,s){if(RMO)return;if(UI.pan&&!UI.want)panTahan(1900);const[c,t]=BADGE[k],v=stTitik(P,s),e=document.createElement('div');e.className='stp '+k;e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight-i*50}px;--c:${c}`;   // i: beberapa kondisi sekaligus bersusun ke atas, tidak bertumpuk
  e.innerHTML=`${kdSvg(k)}<b>${t}</b>`;document.body.append(e);setTimeout(()=>e.remove(),2100)}
 function orbList(mon){if(mon.en.length<=4)return mon.en.map(e=>[orbKey(e),0]);const c=new Map();for(const e of mon.en){const k=orbKey(e);c.set(k,(c.get(k)||0)+1)}return[...c]}
 function ovBuild(o,mon){
@@ -354,7 +356,7 @@ function ovBuild(o,mon){
  const bd=[];if(mon.sp)bd.push(mon.sp);if(mon.poison)bd.push('poison');if(mon.burn)bd.push('burn');
  const bp=o.bpop||(o.bpop={}),cg=M.get(mon.id);
  const baru=o.bset?bd.filter(k=>!o.bset.includes(k)):[];if(baru.length)say(`${cname(mon.card)} ${baru.some(k=>ROTC.includes(k))?'sekarang':'terkena'} ${baru.map(k=>CONDN[k]).join(' dan ')}`,2600);
- for(const k of baru)if(!RMO){bp[k]=now;const c=parseInt(BADGE[k][0].slice(1),16),T=cg&&cg.userData.t,q=T?new THREE.Vector3(T.x,T.y,T.z):cg?cg.position:o.g.position;/* slot tujuan: kartu yang baru ditarik mungkin masih terbang */ring(q.x,q.z,c);burst(q.x,q.z,c,40,1.8,.18);for(const d of[450,900])setTimeout(()=>burst(q.x,q.z,c,26,1.1,.2),d);statusPop(k,q,baru.indexOf(k));if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, gelombang, kartu bergetar
+ for(const k of baru)if(!RMO){bp[k]=now;const T=cg&&cg.userData.t,q=T?new THREE.Vector3(T.x,T.y,T.z):cg?cg.position:o.g.position;/* slot tujuan: kartu yang baru ditarik mungkin masih terbang */const i=baru.indexOf(k);kondisiFx(k,cg,q,T?T.s:o.g.scale.x,i*500);statusPop(k,q,i,T?T.s:o.g.scale.x);if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, efeknya (bergantian bila beberapa), kartu bergetar
  if(o.bset)for(const k of o.bset)if(!bd.includes(k)&&!(ROTC.includes(k)&&bd.some(x=>ROTC.includes(x))))statusCure(k,cg?cg.position:o.g.position,cg);   // pulih (bukan diganti kondisi rotasi lain)
  o.bset=bd;
  const tls=toolsOf(mon);o.tb={};tls.forEach((t,i)=>{const b=o.tb[t.id]=toolBox(t,i);o.sub.add(b);if(o.tl&&!o.tl.includes(t.id)&&!RMO){b.scale.setScalar(.001);FXL.push({o:new THREE.Object3D(),t0:now+330,dur:360,upd(p){if(p>=0)b.scale.setScalar(bkOut(p))}});setTimeout(()=>b.scale.setScalar(1),760)}});o.tl=tls.map(t=>t.id);   // Tool baru: kotaknya timbul begitu kartunya masuk (tuck)
@@ -513,16 +515,14 @@ function diePose(f,D=DIE,o){const k=o?o.k:1,x=f[0]+(o?o.x:0),y=f[1]*k,z=f[2]+(o?
  poseShadow(D.sh,x,y,z,D.S*2.3*k);D.sh.position.y+=l;D.sh.renderOrder=o?91:0}   // o: geser & skala untuk lemparan dalam pertandingan (di atas LAP)
 /* ---------- VFX kondisi khusus ---------- */
 const STX={};const stex=k=>STX[k]||(STX[k]=ctex(64,64,(x)=>{
- if(k==='bub'){const g=x.createRadialGradient(32,32,2,32,32,28);g.addColorStop(0,'#ffffffcc');g.addColorStop(.6,'#ffffff55');g.addColorStop(1,'#fff0');x.fillStyle=g;x.beginPath();x.arc(32,32,28,0,7);x.fill();x.lineWidth=3;x.strokeStyle='#fffa';x.beginPath();x.arc(32,32,22,0,7);x.stroke()}
- else if(k==='flame'){const g=x.createRadialGradient(32,40,2,32,36,30);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffd24a');g.addColorStop(.7,'#ff6a00aa');g.addColorStop(1,'#f000');x.fillStyle=g;x.beginPath();x.moveTo(32,2);x.quadraticCurveTo(58,34,44,54);x.quadraticCurveTo(32,66,20,54);x.quadraticCurveTo(6,34,32,2);x.fill()}
- else if(k==='z'){x.font='900 54px '+FONT;x.textAlign='center';x.textBaseline='middle';x.lineWidth=7;x.strokeStyle='#1e3a8a';x.strokeText('Z',32,34);x.fillStyle='#fff';x.fillText('Z',32,34)}
- else if(k==='star'){x.fillStyle='#fff';x.beginPath();for(let i=0;i<10;i++){const r=i%2?11:28,a=-Math.PI/2+i*Math.PI/5;x.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r)}x.closePath();x.fill()}
- else{const g=x.createRadialGradient(32,32,1,32,32,26);g.addColorStop(0,'#fff');g.addColorStop(.3,'#fff6a0');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)}}));
-const EMK={poison:{tex:'bub',n:34,size:.27,rate:.35,col:[.85,.45,1]},burn:{tex:'flame',n:38,size:.42,rate:.9,col:[1,.5,.08]},asleep:{tex:'z',n:7,size:.52,rate:.22,col:[.7,.85,1]},confused:{tex:'star',n:7,size:.36,rate:.4,col:[.72,1,.55]},paralyzed:{tex:'spark',n:30,size:.36,rate:2.4,col:[1,.95,.4]}},
+ if(k==='flame'){const g=x.createRadialGradient(32,40,2,32,36,30);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffd24a');g.addColorStop(.7,'#ff6a00aa');g.addColorStop(1,'#f000');x.fillStyle=g;x.beginPath();x.moveTo(32,2);x.quadraticCurveTo(58,34,44,54);x.quadraticCurveTo(32,66,20,54);x.quadraticCurveTo(6,34,32,2);x.fill()}
+ else{x.fillStyle='#fff';x.beginPath();for(let i=0;i<10;i++){const r=i%2?11:28,a=-Math.PI/2+i*Math.PI/5;x.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r)}x.closePath();x.fill()}}));
+/* sisa yang menyala terus sesudah kondisiFx: simbol yang sama, sedikit dan tenang, supaya kartunya terbaca */
+const EMK={poison:{tex:'lendir',n:7,size:.2,rate:.3},burn:{tex:'lidah',n:9,size:.34,rate:.7},asleep:{tex:'huruf',n:4,size:.36,rate:.22},confused:{tex:'uzu',n:3,size:.34,rate:.4},paralyzed:{tex:'zig',n:5,size:.4,rate:2.4}},
  STC={poison:0x9333ea,burn:0xf97316,asleep:0x1e3a8a,confused:0x16a34a,paralyzed:0xfacc15};   // warna tint & bingkai kartu per kondisi
 const CF=new Map();
-function mkEm(kind){const k=EMK[kind],n=k.n,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));
- const p=new THREE.Points(geo,new THREE.PointsMaterial({size:k.size,map:stex(k.tex),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(p);
+function mkEm(kind){const k=EMK[kind],n=k.n,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*4).fill(1),4));   // 4 angka: warna + tembus pandang tiap titik
+ const p=new THREE.Points(geo,new THREE.PointsMaterial({size:k.size,map:bt(k.tex,kind),vertexColors:true,transparent:true,depthWrite:false}));p.frustumCulled=false;scene.add(p);
  const o={p,kind,t0:performance.now(),seed:Array.from({length:n},()=>[Math.random(),Math.random(),Math.random()])};   // t0: aura memudar masuk (cfUpdate)
  if(kind==='paralyzed'){const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3*2*8*3),3));o.bolt=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xfff27a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));o.bolt.frustumCulled=false;scene.add(o.bolt)}
  return o}
@@ -548,11 +548,11 @@ function cfUpdate(t){
   for(const kind of ks){const em=cf[kind],K=EMK[kind],pos=em.p.geometry.attributes.position,col=em.p.geometry.attributes.color,n=K.n,fd=(RMO?1:Math.min(1,(now-em.t0)/1800)**2)*gone(em);
    for(let i=0;i<n;i++){const[a,b,c]=em.seed[i],ph=(t*K.rate+i/n)%1;let x=0,y=0,z=0,f=1;
     if(kind==='poison'){x=(a-.5)*.95;z=(b-.5)*1.35;y=.1+ph*.85;f=Math.sin(Math.PI*ph);x+=Math.sin(t*3+i)*.05}
-    else if(kind==='burn'){x=(a-.5)*.85+Math.sin(t*8+i)*.04;z=.45+b*.25;y=.08+ph*.8;f=Math.min(1,(1-ph)*1.4)}
+    else if(kind==='burn'){x=(a-.5)*.85+Math.sin(t*8+i)*.04;z=.5+b*.2;y=.08+ph*.8;f=Math.min(1,(1-ph)*1.4)}
     else if(kind==='asleep'){x=.3+ph*.55+(a-.5)*.1;z=-.45-ph*.25;y=.25+ph*1.05;f=Math.sin(Math.PI*ph)}
     else if(kind==='confused'){const an=t*2.6+i*Math.PI*2/n;x=Math.cos(an)*.5;z=-.62+Math.sin(an)*.16;y=.5+Math.sin(an)*.08}
     else{const sd=a>.5?1:-1;x=sd*(.4+(b-.5)*.2)+(Math.random()-.5)*.08;z=(c-.5)*1.4;y=.12+Math.random()*.3;f=ph<.5?1:.15}
-    pos.array[i*3]=P.x+x*s;pos.array[i*3+1]=P.y+.06+y*s;pos.array[i*3+2]=P.z+z*s;col.array[i*3]=K.col[0]*f*fd;col.array[i*3+1]=K.col[1]*f*fd;col.array[i*3+2]=K.col[2]*f*fd}
+    pos.array[i*3]=P.x+x*s;pos.array[i*3+1]=P.y+.06+y*s;pos.array[i*3+2]=P.z+z*s;col.array[i*4+3]=f*fd}
    pos.needsUpdate=true;col.needsUpdate=true;em.p.material.size=K.size*Math.max(.6,s);
    if(em.bolt){const q=em.bolt.geometry.attributes.position;let w=0;const fl=Math.floor(t*14)%4;for(let b=0;b<3;b++){let px=(b-1)*.3,pz=-.7;for(let k=0;k<8;k++){const nx=(b-1)*.3+(Math.sin(fl*7+b*3+k*1.7)*.12),nz=-.7+(k+1)*.2;q.array[w++]=P.x+px*s;q.array[w++]=P.y+.1;q.array[w++]=P.z+pz*s;q.array[w++]=P.x+nx*s;q.array[w++]=P.y+.1;q.array[w++]=P.z+nz*s;px=nx;pz=nz}}
     q.needsUpdate=true;em.bolt.visible=fl!==3;em.bolt.material.opacity=fd}}}}

@@ -355,9 +355,10 @@ body.pan{--cadb:999px}   /* kamera di sisi Bot: Cadangan Bot turun, petunjuk & p
 #ban.out .rb{animation:banout .35s ease-in forwards}#ban.p .rb{--s:var(--blue)}
 @keyframes banin{from{transform:skewX(-12deg) translateX(-110vw)}}@keyframes banout{to{transform:skewX(-12deg) translateX(110vw)}}@keyframes shine{to{left:130%}}
 /* ---- Kondisi Khusus: label besar berikon di atas kartu, lalu mengecil jadi badge ---- */
-.stp{position:fixed;z-index:15;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:8px 20px 8px 8px;border-radius:var(--r);background:var(--c);border:3px solid #fff;box-shadow:0 0 0 4px rgb(0 0 0/.2),0 0 28px var(--c),0 10px 26px rgb(0 0 0/.5);color:#fff;animation:stp 2s cubic-bezier(.2,.9,.3,1.2) forwards}
-.stp b{white-space:nowrap}.stp .ic{width:44px;height:44px;flex:none}.stp.paralyzed{color:var(--ink)}.stp.paralyzed b{text-shadow:none}
+.stp{position:fixed;z-index:15;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;padding:5px 15px 5px 5px;border-radius:var(--r);background:var(--c);border:3px solid #fff;box-shadow:0 0 0 4px rgb(0 0 0/.2),0 0 28px var(--c),0 10px 26px rgb(0 0 0/.5);color:#fff;animation:stp 2s cubic-bezier(.2,.9,.3,1.2) forwards}
+.stp b{white-space:nowrap}.stp .ic{width:32px;height:32px;flex:none}.stp.paralyzed{color:var(--ink)}.stp.paralyzed b{text-shadow:none}
 .stp b{font:italic 700 clamp(22px,3vw,34px)/1 var(--fd);letter-spacing:.03em;text-transform:uppercase;text-shadow:0 2px 0 rgb(0 0 0/.35)}
+@media (max-height:520px) and (min-aspect-ratio:1/1){.stp{gap:6px;padding:3px 10px 3px 3px;border-width:2px}.stp b{font-size:16px}.stp .ic{width:22px;height:22px}}   /* HP mendatar: kartunya kecil, labelnya ikut kecil */
 @keyframes stp{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}12%{transform:translate(-50%,-50%) scale(1.15);opacity:1}20%,72%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-90%,-40%) scale(.35);opacity:0}}
 .stp.cure{background:var(--grn);box-shadow:0 0 0 4px rgb(0 0 0/.2),0 0 28px #4ade80,0 10px 26px rgb(0 0 0/.5)}
 #flash{position:fixed;inset:0;pointer-events:none;z-index:24;opacity:0;background:radial-gradient(circle at 50% 45%,var(--fc,#fff) 0%,transparent 62%)}#flash.on{animation:fl .55s ease-out}
