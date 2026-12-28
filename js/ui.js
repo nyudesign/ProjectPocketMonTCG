@@ -271,6 +271,8 @@ function wantStart(o,drag){return new Promise(res=>{const gs=o.mons.length>0&&o.
 function wantLook(on){UI.wl=on;$('pickbar').classList.toggle('on',!on);const pb=$('pback');pb.lastElementChild.textContent=on?'Kembali memilih':'Kembali ke kartu';pb.style.display=on?'block':'none';pan(!on);hud();(on?pb:$('pk-l')).focus({preventScroll:true})}
 $('pk-l').onclick=()=>wantLook(1);
 function wantEnd(v){const w=UI.want;if(!w)return;UI.want=null;UI.drag=null;pickHide();if(UI.pan)v?panTahan(650):pan(false);hud();w.res(v)}   // terpilih: kamera menunggu Pokémonnya maju dulu
+/* kamera sedikit mendekat ke sisi kita, seperti TCG Pocket: selama kartu dari pegangan diseret ke Pokémon atau kotak kita (Basic, evolusi, Energi, Tool; bukan Trainer yang dilepas di tengah, d.dz) dan selama memilih Pokémon sendiri (pengganti Pokémon Bertarung). Dilepas, dibatalkan, atau terpilih = kembali. Dicek tiap frame, jadi semua jalan keluar tercakup */
+const sisiKita=()=>{const d=UI.drag,w=UI.want,on=!RMO&&!UI.pan&&!!(d&&d.card&&!d.pend&&(d.dz===0||d.candy)||w&&w.mons.length&&w.mons.every(m=>ownerOf(m)==='p'));if(on!==!!UI.kita){UI.kita=on;if(!czk)camFx()}};
 const setupTxt=()=>G.p.active?'Cadangan boleh diisi. Tekan Siap bila selesai.':'Seret Pokémon Basic ke Arena Bertarung.';   // satu langkah, satu baris
 /* pemilih angka berbentuk drum (wheel picker): gulir, seret mouse, ketuk, atau panah; berhenti pas di satu angka. Tanpa kemiringan di Efek Ringkas.
    Kemiringan dipasang di <span>, bukan di tombolnya: scroll-snap menghitung letak tombol termasuk transform-nya */
@@ -772,7 +774,7 @@ function loop(t){
  updHp();cfUpdate(s);
  for(const k in AURA_M)AURA_M[k].opacity=.55+Math.sin(s*3)*.2;
  ZH.visible=false;slbUpd();
- const dzv=!!(UI.drag&&UI.drag.dz);DZ.visible=dzv;if(dzv){const[dc,dw]=dropX();DZ.position.x=dc;DZ.scale.x=dw/2.3;DZ.material.color.setHex(UI.drag.dzc||0x4dff88);DZ.material.opacity=.75+Math.sin(s*7)*.25}
+ sisiKita();const dzv=!!(UI.drag&&UI.drag.dz);DZ.visible=dzv;if(dzv){const[dc,dw]=dropX();DZ.position.x=dc;DZ.scale.x=dw/2.3;DZ.material.color.setHex(UI.drag.dzc||0x4dff88);DZ.material.opacity=.75+Math.sin(s*7)*.25}
  coinsUpd(s,now);stageUI(now);
  const gl=glows();RG.forEach((m,i)=>{const g=gl[i];if(!g){m.visible=false;return}m.visible=true;m.position.set(g.x,.2,g.z);m.scale.setScalar(g.s*1.14);m.material.color.setHex(g.ok===4?0x38d9ff:g.ok===3?0x9bdcff:g.ok?0xfcd34d:0xfb7185);m.material.opacity=(.7+Math.sin(s*9)*.3)*(g.redup?.5:1)});
  if(CS){const i=Math.min(CS.F.length-1,((now-CS.t0)*.12)|0);coinPose(CS.F[i]);if(i>=CS.F.length-1&&!CS.done){CS.done=1;CS.res()}}   // simulasi 120 langkah/dtk

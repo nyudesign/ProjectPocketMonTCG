@@ -182,7 +182,7 @@ function fit(jauh=1){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  const cadb=Math.round(pxAt(0,-bo)[1]-10);if(!land&&jauh<1.2&&(cadb<94||pxAt(0,LAY.ohandZ-.7*LAY.ohs,LAY.ohy)[1]<st))return fit(jauh+.01);   // 94 = petunjuk + satu baris pesan dari tepi atas; st = kipas Bot utuh di bawah poni
  document.documentElement.style.setProperty('--cadb',cadb+'px');   // HP: tepi atas Cadangan Bot (termasuk angka HP): batas bawah petunjuk, pesan, Kembali ke kartu
  if(!cd){cd=cdT;ct=ctT}
- if(G&&G.p){if(UI.pan)camFx();sync()}}
+ if(G&&G.p){if(UI.pan||UI.kita)camFx();sync()}}
 /* kartu pegangan ke-n: e = maju ke arah mata, up = naik di layar. Di HP kartunya tegak lurus pandangan, jadi tumpukannya digeser searah pandangan supaya tepi atasnya tetap rata */
 const tumpuk=(e,up)=>LAYMODE?{y:.95+e,z:LAY.handZ-up}:{y:.95+e*Math.sin(ELEV)+up*Math.cos(ELEV),z:LAY.handZ+e*Math.cos(ELEV)-up*Math.sin(ELEV)},
  handTop=(dz=0)=>px2(0,.95+.7*LAY.hs*Math.sin(LAY.tilt),LAY.handZ-dz-.7*LAY.hs*Math.cos(LAY.tilt))[1];   // y layar tepi atas kartu pegangan
@@ -195,7 +195,7 @@ try{const v=localStorage.getItem('ptcg.efek');if(v)efekRingkas(v==='1')}catch(e)
 let czm=1,czmT=1,czo=0,czoT=0,czx=0,czxT=0,cev=0,cevT=0,crl=0,crlT=0,czk=0,czt=70,czp=null,CSH=0;
 /* kamera di sisi Bot (UI.pan) = kamera "OpponentField" TCG Pocket (tcgp/ARENA_BATTLE_RESEARCH.md §4): tegak lurus, di garis tengah, titik tengah layarnya .56 jalan dari Pokémon Bertarung ke Cadangan, jaraknya 7,25/8,14 dari kamera biasa.
    Papan kita punya 5 kotak dan petunjuk di layar: kamera mundur secukupnya bila ada kartu Bot yang tidak muat, tidak pernah bergeser ke samping. Desktop (tidak ada di Pocket): sedekat yang muat, di bawah atau di kiri petunjuk */
-const TEGAK=1.57;
+const TEGAK=1.57,KITA={d:.956,z:.117,el:.052};   // KITA = kamera "SelfField" TCG Pocket, dibanding kamera biasa: jarak 7,78/8,14, titik tengah bergeser ,117 jarak Bertarung-Cadangan ke arah kita, 3° lebih tegak (kapan dipakai: sisiKita di js/ui.js)
 function bingkai(){const f=Math.tan(cam.fov*Math.PI/360),w=innerWidth,h=innerHeight,A=Z.act(-1),K=[A,...kotak('o').flatMap((b,i)=>b?[Z.ben(i,-1)]:[])],
  r=Math.max(...K.map(k=>Math.abs(k[0])+.5*k[2]))+.15,t=Math.min(...K.map(k=>k[1]-.7*k[2]))-.35,b=Math.max(...K.map(k=>k[1]+.7*k[2]))+.1,
  e=$('pickbar'),on=e.classList.contains('on'),maks=LAYMODE?1/0:h/(2*f*cdT*.891),muat=(x,y0,y1)=>({s:Math.min(maks,(x-w/2)/r,(y1-y0)/(b-t)),y0,y1}),q=[muat(w-8,on?e.offsetTop+e.offsetHeight+8:12,h-12)];   // x: batas kanan layar yang boleh dipakai
@@ -203,7 +203,7 @@ function bingkai(){const f=Math.tan(cam.fov*Math.PI/360),w=innerWidth,h=innerHei
  return{d:h/(2*f*s),z:Math.min(t-(p.y0-h/2)/s,Math.max(A[1]+(Z.ben(0,-1)[1]-A[1])*.56,b-(p.y1-h/2)/s,.5-9*mat.scale.y+h/(2*s)))}}   // batas terakhir: tepi alas (±9 satuan) tidak ikut terlihat
 /* camFx(k,z,q) = zoom sesaat (q: geser x, sudut el, putar rl, tetapan waktu t ms); camFx() = kembali ke posisi diam: papan utuh, atau sisi Bot selama UI.pan (js/ui.js).
    Tanpa t = perpindahan antar kamera TCG Pocket: EaseOut tepat ,2 dtk (MainCameraBlends) */
-const camFx=(k,z=ctT,q={})=>{if(RMO&&k)return;const B=!k&&UI.pan&&bingkai();czk=k;czt=q.t||70;czp=q.t?null:{u:0,a:[czm,czo,czx,cev,crl]};czmT=B?B.d/cdT:1/(k||1);czoT=(B?B.z:z)-ctT;czxT=q.x||0;cevT=B?TEGAK-ELEV:q.el||0;crlT=q.rl||0;document.body.classList.toggle('dekat',!!q.el)},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
+const camFx=(k,z=ctT,q={})=>{if(RMO&&k)return;const B=!k&&(UI.pan?{...bingkai(),el:TEGAK-ELEV}:UI.kita&&{d:cdT*KITA.d,z:ctT+KITA.z*(Z.ben(0,1)[1]-Z.act(1)[1]),el:KITA.el});czk=k;czt=q.t||70;czp=q.t?null:{u:0,a:[czm,czo,czx,cev,crl]};czmT=B?B.d/cdT:1/(k||1);czoT=(B?B.z:z)-ctT;czxT=q.x||0;cevT=B?B.el:q.el||0;crlT=q.rl||0;document.body.classList.toggle('dekat',!!q.el)},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
 let camT=0;
 function camUpd(){const now=performance.now(),dt=now-camT;camT=now;   // menurut waktu, bukan jumlah frame: sama cepatnya di layar 60 dan 120 Hz
  if(czp&&!RMO){const u=czp.u=Math.min(1,czp.u+Math.min(50,dt)/200),e=1.4*u*(1-u)**2+u*u*(3-2*u),[a,b,c,d,f]=czp.a;czm=a+(czmT-a)*e;czo=b+(czoT-b)*e;czx=c+(czxT-c)*e;cev=d+(cevT-d)*e;crl=f+(crlT-f)*e;if(u===1)czp=null}
