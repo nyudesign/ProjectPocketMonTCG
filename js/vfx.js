@@ -184,7 +184,7 @@ const TR=(()=>{const abu=(w,h,f)=>ctex(w,h,x=>{x.fillStyle='#000';x.fillRect(0,0
   /* asap: gumpalan berserat, tepinya compang-camping */
   asap:peta(64,(u,v)=>{const a=fb(u,v,67)-.5,e=Math.hypot(u-.5,v-.5)*2,k=Math.min(1,Math.max(0,(.8-e-a*.75)*4.5))*Math.min(1,Math.max(0,(1-e)*5));return k*(.5+(fb(u,v,71)-.5)*.75)}),
   /* serpih: gerombol serat tebal dengan titik terang */
-  serpih:peta(64,(u,v)=>{const a=nz(u,v,4,73)-.5,b=nz(u,v,4,79)-.5,r=1-Math.abs(nz(u+1+a*.2,v+1+b*.2,8,83)*2-1);return r**2.2*(.08+1.5*nz(u,v,5,89)**1.8)+.04}),
+  serpih:peta(128,(u,v)=>{const a=nz(u,v,4,73)-.5,b=nz(u,v,4,79)-.5,r=1-Math.abs(nz(u+1+a*.2,v+1+b*.2,8,83)*2-1);return r**2.2*(.06+1.42*nz(u,v,5,89)**1.9)+.04}),
   huruf:abu(128,128,x=>{x.shadowBlur=10;x.lineWidth=13;x.beginPath();x.moveTo(25,26);x.lineTo(100,26);x.quadraticCurveTo(70,62,28,100);x.lineTo(101,102);x.stroke()}),
   uzu:abu(256,256,x=>{x.shadowBlur=10;x.lineWidth=17;x.beginPath();for(let t=.3;t<=18.2;t+=.12){const r=5+t*4.35;x.lineTo(128+Math.cos(t)*r,128-Math.sin(t)*r)}x.stroke()}),
   zig:abu(256,256,x=>{x.lineJoin='miter';x.shadowBlur=8;for(const[y,a,w,t]of[[64,11,15,.62],[191,8,11,.62],[64,11,7,1],[191,8,5,1]]){x.lineWidth=w;x.strokeStyle=g1(t);x.beginPath();for(let i=-1;i<=17;i++)x.lineTo(i*16,y+(i%2?-a:a));x.stroke()}}),
