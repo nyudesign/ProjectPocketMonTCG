@@ -194,16 +194,16 @@ function efekRingkas(on){RMO=on;for(const s of document.styleSheets){let R=[];tr
 try{const v=localStorage.getItem('ptcg.efek');if(v)efekRingkas(v==='1')}catch(e){}
 let czm=1,czmT=1,czo=0,czoT=0,czx=0,czxT=0,cev=0,cevT=0,crl=0,crlT=0,czk=0,czt=70,czp=null,CSH=0;
 /* kamera di sisi Bot (UI.pan) = kamera "OpponentField" TCG Pocket (tcgp/ARENA_BATTLE_RESEARCH.md §4): tegak lurus, di garis tengah, titik tengah layarnya .56 jalan dari Pokémon Bertarung ke Cadangan, jaraknya 7,25/8,14 dari kamera biasa.
-   Papan kita punya 5 kotak dan petunjuk di layar: kamera mundur atau bergeser secukupnya hanya bila ada kartu Bot yang tidak muat. Desktop (tidak ada di Pocket): sedekat yang muat, boleh juga di kiri petunjuk */
+   Papan kita punya 5 kotak dan petunjuk di layar: kamera mundur secukupnya bila ada kartu Bot yang tidak muat, tidak pernah bergeser ke samping. Desktop (tidak ada di Pocket): sedekat yang muat, di bawah atau di kiri petunjuk */
 const TEGAK=1.57;
-function bingkai(){const f=Math.tan(cam.fov*Math.PI/360),w=innerWidth,h=innerHeight,A=Z.act(-1),K=[A,...kotak('o').flatMap((b,i)=>b?[Z.ben(i,-1)]:[])],jepit=(v,a,b)=>Math.max(a,Math.min(b,v)),
- l=Math.min(...K.map(k=>k[0]-.5*k[2]))-.15,r=Math.max(...K.map(k=>k[0]+.5*k[2]))+.15,t=Math.min(...K.map(k=>k[1]-.7*k[2]))-.35,b=Math.max(...K.map(k=>k[1]+.7*k[2]))+.1,
- e=$('pickbar'),on=e.classList.contains('on'),maks=LAYMODE?1/0:h/(2*f*cdT*.891),muat=(x0,y0,x1,y1)=>({s:Math.min(maks,(x1-x0)/(r-l),(y1-y0)/(b-t)),x0,y0,x1,y1}),q=[muat(8,on?e.offsetTop+e.offsetHeight+8:12,w-8,h-12)];
- if(on&&LAYMODE)q.push(muat(8,12,e.offsetLeft-12,h-12));const p=q.reduce((a,c)=>c.s>a.s?c:a),s=p.s;
- return{d:h/(2*f*s),x:jepit(0,r-(p.x1-w/2)/s,l-(p.x0-w/2)/s),z:Math.min(t-(p.y0-h/2)/s,Math.max(A[1]+(Z.ben(0,-1)[1]-A[1])*.56,b-(p.y1-h/2)/s,.5-9*mat.scale.y+h/(2*s)))}}   // batas terakhir: tepi alas (±9 satuan) tidak ikut terlihat
+function bingkai(){const f=Math.tan(cam.fov*Math.PI/360),w=innerWidth,h=innerHeight,A=Z.act(-1),K=[A,...kotak('o').flatMap((b,i)=>b?[Z.ben(i,-1)]:[])],
+ r=Math.max(...K.map(k=>Math.abs(k[0])+.5*k[2]))+.15,t=Math.min(...K.map(k=>k[1]-.7*k[2]))-.35,b=Math.max(...K.map(k=>k[1]+.7*k[2]))+.1,
+ e=$('pickbar'),on=e.classList.contains('on'),maks=LAYMODE?1/0:h/(2*f*cdT*.891),muat=(x,y0,y1)=>({s:Math.min(maks,(x-w/2)/r,(y1-y0)/(b-t)),y0,y1}),q=[muat(w-8,on?e.offsetTop+e.offsetHeight+8:12,h-12)];   // x: batas kanan layar yang boleh dipakai
+ if(on&&LAYMODE)q.push(muat(e.offsetLeft-12,12,h-12));const p=q.reduce((a,c)=>c.s>a.s?c:a),s=p.s;
+ return{d:h/(2*f*s),z:Math.min(t-(p.y0-h/2)/s,Math.max(A[1]+(Z.ben(0,-1)[1]-A[1])*.56,b-(p.y1-h/2)/s,.5-9*mat.scale.y+h/(2*s)))}}   // batas terakhir: tepi alas (±9 satuan) tidak ikut terlihat
 /* camFx(k,z,q) = zoom sesaat (q: geser x, sudut el, putar rl, tetapan waktu t ms); camFx() = kembali ke posisi diam: papan utuh, atau sisi Bot selama UI.pan (js/ui.js).
    Tanpa t = perpindahan antar kamera TCG Pocket: EaseOut tepat ,2 dtk (MainCameraBlends) */
-const camFx=(k,z=ctT,q={})=>{if(RMO&&k)return;const B=!k&&UI.pan&&bingkai();czk=k;czt=q.t||70;czp=q.t?null:{u:0,a:[czm,czo,czx,cev,crl]};czmT=B?B.d/cdT:1/(k||1);czoT=(B?B.z:z)-ctT;czxT=B?B.x:q.x||0;cevT=B?TEGAK-ELEV:q.el||0;crlT=q.rl||0;document.body.classList.toggle('dekat',!!q.el)},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
+const camFx=(k,z=ctT,q={})=>{if(RMO&&k)return;const B=!k&&UI.pan&&bingkai();czk=k;czt=q.t||70;czp=q.t?null:{u:0,a:[czm,czo,czx,cev,crl]};czmT=B?B.d/cdT:1/(k||1);czoT=(B?B.z:z)-ctT;czxT=q.x||0;cevT=B?TEGAK-ELEV:q.el||0;crlT=q.rl||0;document.body.classList.toggle('dekat',!!q.el)},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
 let camT=0;
 function camUpd(){const now=performance.now(),dt=now-camT;camT=now;   // menurut waktu, bukan jumlah frame: sama cepatnya di layar 60 dan 120 Hz
  if(czp&&!RMO){const u=czp.u=Math.min(1,czp.u+Math.min(50,dt)/200),e=1.4*u*(1-u)**2+u*u*(3-2*u),[a,b,c,d,f]=czp.a;czm=a+(czmT-a)*e;czo=b+(czoT-b)*e;czx=c+(czxT-c)*e;cev=d+(cevT-d)*e;crl=f+(crlT-f)*e;if(u===1)czp=null}
@@ -316,7 +316,6 @@ const AURAC={D:0x4cc4cf,P:0xe19be0,R:0xff8a6a,C:0xffffff,G:0x7fe070,F:0xfbab4c,W
  SHAD_M=new THREE.MeshBasicMaterial({map:ctex(64,64,(x,w)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#000c');g.addColorStop(.5,'#0008');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,w,w)}),transparent:true,depthWrite:false}),SHG=new THREE.PlaneGeometry(.34,.34),
  ORBS_M=new THREE.MeshBasicMaterial({map:ctex(64,64,(x,w)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(.86,'#0007');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,w,w)}),transparent:true,depthWrite:false}),ORBS_G=new THREE.PlaneGeometry(.262,.262);   // bayangan bola: cakram sedikit lebih lebar dari bolanya, turun sepersepuluh jari-jari
 const cntTex=n=>NT[n]||(NT[n]=ctex(128,128,(x)=>{x.beginPath();x.arc(64,64,58,0,7);x.fillStyle='#0f2a43';x.fill();x.lineWidth=8;x.strokeStyle='#fff';x.stroke();x.font=`900 ${n>9?68:90}px `+FONT;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(String(n),64,70)}));   // jumlah Energi sejenis (badge)
-/* kondisi khusus: [ikon, warna, nama]. Badge = pil berwarna berikon + nama di sisi kiri kartu; saat baru didapat muncul label besar (statusPop) */
 /* Kondisi Khusus: cakram dua warna ala TCG Pocket, digambar ulang sebagai vektor menurut ukuran ikon aslinya (kotak 106, cakram r 51), berbingkai putih.
    KDP: [warna muda, warna tua, bentuk warna tua, garis warna muda, tebal garis]. Satu gambar untuk papan (tekstur) dan menu (SVG) */
 const KDP={poison:['#d480b1','#69308d','M2.1 51C10 51 17.6 58 17.6 68a6 6 0 0 0 12 0V46.8a9.2 9.2 0 0 1 18.4 0V56.5a11 11 0 0 0 22 0V54.5a6 6 0 0 1 12 0V70.5a4 4 0 0 0 8 0V58C90 50 95.5 44.5 102.9 42.5A51 51 0 1 1 2.1 51z'],
@@ -328,10 +327,6 @@ const KDP={poison:['#d480b1','#69308d','M2.1 51C10 51 17.6 58 17.6 68a6 6 0 0 0 
  kdSvg=k=>{const[a,b,d,g,w]=KDP[k];return`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><g transform="translate(12 12) scale(${KDK}) translate(-53 -53)"><circle cx="53" cy="53" r="51" fill="${a}"/><path d="${d}" fill="${b}"/>${g?`<path d="${g}" fill="none" stroke="${a}" stroke-width="${w}"/>`:''}</g></svg>`},
  kdTex=k=>KDT[k]||(KDT[k]=ctex(192,192,x=>{const[a,b,d,g,w]=KDP[k];cakram(x,'#fff');x.translate(12,12);x.scale(KDK,KDK);x.translate(-53,-53);x.fillStyle=a;x.beginPath();x.arc(53,53,51,0,7);x.fill();x.fillStyle=b;x.fill(new Path2D(d));if(g){x.strokeStyle=a;x.lineWidth=w;x.stroke(new Path2D(g))}})),
  ikTex=k=>KDP[k]?kdTex(k):efTex(k);
-const BADGE={asleep:['#006ebb','TIDUR'],confused:['#00823a','PUSING'],paralyzed:['#eea800','LUMPUH'],poison:['#69308d','RACUN'],burn:['#e50012','LUKA BAKAR']};   // warna pelat (tulisan di atasnya kontras >= 4,5) dan nama resmi kartu Indonesia
-/* kondisi khusus hilang (Checkup, mundur, evolusi, item): label hijau "PULIH" berikon kondisi + cleanseFx */
-function statusCure(k,P,g){if(RMO)return;const[c]=BADGE[k],v=stTitik(P,g&&g.scale.x),e=document.createElement('div');e.className='stp cure';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
- e.innerHTML=`${kdSvg(k)}<b>PULIH</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700);if(g)cleanseFx(g)}
 /* ikon kondisi timbul dan lepas = klip battle_ui_status_icn_add_effect dan _disappear_effect TCG Pocket: [detik, skala] dan [detik, kepekatan] ikonnya, lalu lingkaran di sekitarnya (cincin putih tipis, tepi luarnya tajam) dan kilat putih di ikonnya. Dipakai Kondisi Khusus dan ikon efek */
 const KDA=[[0,.7],[.017,1.12],[.033,1.54],[.05,1.87],[.067,2],[.1,1.96],[.133,1.86],[.167,1.74],[.2,1.64],[.233,1.6],[.567,1.6],[.6,1.43],[.633,1.18],[.667,1.07],[.717,1]],KDR=ctex(128,128,x=>{const g=x.createRadialGradient(64,64,0,64,64,63);for(const[r,a]of[[42,0],[44,.02],[46,.05],[48,.11],[50,.19],[52,.31],[53,.38],[54.2,.38],[55,0]])g.addColorStop(r/55,`rgb(255 255 255/${a})`);x.fillStyle=g;x.fillRect(0,0,128,128)}),KDG=new THREE.CircleGeometry(.42,32);
 function ikGerak(b,t0,uk,ukC,alC,kilat,al){const m=(g,q)=>new THREE.Mesh(g,new THREE.MeshBasicMaterial({...q,transparent:true,opacity:0,depthWrite:false})),c=m(PG,{map:KDR}),p=m(KDG,{color:0xffffff});c.position.z=.002;p.position.z=.001;b.add(p,c);
@@ -342,13 +337,9 @@ function ikMuncul(o,K,t0){const now=performance.now(),T=o.tiba||(o.tiba={});if(!
   setTimeout(ikGerak(o.em,t0,KDA,[[0,.7],[.067,2],[.1,2],[.133,2.7],[.65,3]],[[0,0],[.067,1],[.133,1],[.65,0]],[[0,.8],[.067,.3],[.417,0]]),t0-now+800)}
  for(const k of K)T[k]=RMO?now:t0}
 /* ikon K lepas: yang sedang tampil berdenyut lalu memudar, sisanya bergiliran lagi sesudahnya */
-function ikLepas(o,K){const now=performance.now();if(RMO||o.lepas>now)return;o.lepas=now+600;(o.sibuk||(o.sibuk=[])).push(now-100);const b=efMesh(o.g,EFS);b.position.copy(o.em.position);b.material.map=ikTex(K.find(k=>ikTex(k)===o.em.material.map)||K[0]);
+function ikLepas(o,K){const now=performance.now();if(RMO||o.lepas>now)return;o.lepas=now+600;EFSAMPAI=Math.max(EFSAMPAI,now+700);(o.sibuk||(o.sibuk=[])).push(now-100);const b=efMesh(o.g,EFS);b.position.copy(o.em.position);b.material.map=ikTex(K.find(k=>ikTex(k)===o.em.material.map)||K[0]);
  ikGerak(b,now,[[0,1],[.1,1.3],[.2,1],[.3,1.3],[.4,1],[.5,1.3]],[[.45,1.18],[.483,2.65],[.567,3.29],[.7,3.5]],[[0,0],[.449,0],[.45,1],[.517,.5],[.583,.2],[.7,0]],[[0,0],[.1,.8],[.2,0],[.3,.8],[.4,0],[.483,.8],[.583,0]],[[.4,1],[.467,.7],[.5,.43],[.533,.18],[.6,0]]);setTimeout(()=>o.g.remove(b),800)}
 const ROTC=['asleep','confused','paralyzed'];
-/* label nama kondisi di tepi bawah kartu, supaya simbol efeknya di tengah kartu tetap tampak; s = skala kartu */
-const STZ=.6,stTitik=(P,s=1)=>P.clone().setZ(P.z+STZ*s).project(cam);
-function statusPop(k,P,i,s){if(RMO)return;if(UI.pan&&!UI.want)panTahan(1900);const[c,t]=BADGE[k],v=stTitik(P,s),e=document.createElement('div');e.className='stp '+k;e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight-i*50}px;--c:${c}`;   // i: beberapa kondisi sekaligus bersusun ke atas, tidak bertumpuk
- e.innerHTML=`${kdSvg(k)}<b>${t}</b>`;document.body.append(e);setTimeout(()=>e.remove(),2100)}
 function orbList(mon){if(mon.en.length<=4)return mon.en.map(e=>[orbKey(e),0]);const c=new Map();for(const e of mon.en){const k=orbKey(e);c.set(k,(c.get(k)||0)+1)}return[...c]}
 function ovBuild(o,mon){
  if(!o.pill){const c=document.createElement('canvas');c.width=HPW;c.height=HPH;o.cx=c.getContext('2d');o.tex=new THREE.CanvasTexture(c);o.tex.anisotropy=4;o.pill=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:o.tex,transparent:true,depthWrite:false}));o.pill.scale.set(HPW*HPK/1024,HPH*HPK/1024,1);o.pill.position.set(.5+(HPW/2-416)*HPK/1024,.7+(102+HPT-HPH/2)*HPK/1024,-.03);o.g.add(o.pill);o.sub=new THREE.Group();o.g.add(o.sub);o.em=efMesh(o.g,EFS);o.em.position.set(EFX,EFY,.06)}   // panel .015 di atas kartu: di kamera miring (desktop) tak bergeser dari HP cetak kartu
@@ -361,9 +352,10 @@ function ovBuild(o,mon){
  const bd=[];if(mon.sp)bd.push(mon.sp);if(mon.poison)bd.push('poison');if(mon.burn)bd.push('burn');
  const cg=M.get(mon.id);
  const baru=o.bset?bd.filter(k=>!o.bset.includes(k)):[];if(baru.length)say(`${cname(mon.card)} ${baru.some(k=>ROTC.includes(k))?'sekarang':'terkena'} ${baru.map(k=>CONDN[k]).join(' dan ')}`,2600);
- if(baru.length)ikMuncul(o,baru,now+1250);   // sesudah label besarnya
- for(const k of baru)if(!RMO){const T=cg&&cg.userData.t,q=T?new THREE.Vector3(T.x,T.y,T.z):cg?cg.position:o.g.position;/* slot tujuan: kartu yang baru ditarik mungkin masih terbang */const i=baru.indexOf(k);kondisiFx(k,cg,q,T?T.s:o.g.scale.x,i*500);statusPop(k,q,i,T?T.s:o.g.scale.x);if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, efeknya (bergantian bila beberapa), kartu bergetar
- const pulih=(o.bset||[]).filter(k=>!bd.includes(k)&&!(ROTC.includes(k)&&bd.some(x=>ROTC.includes(x))));for(const k of pulih)statusCure(k,cg?cg.position:o.g.position,cg);if(pulih.length)ikLepas(o,pulih);   // pulih (bukan diganti kondisi rotasi lain)
+ if(baru.length){ikMuncul(o,baru,now);if(!RMO){EFSAMPAI=Math.max(EFSAMPAI,now+2100);if(UI.pan&&!UI.want)panTahan(1900)}}   // permainan dan kamera menunggu efeknya
+ for(const k of baru)if(!RMO){const T=cg&&cg.userData.t,q=T?new THREE.Vector3(T.x,T.y,T.z):cg?cg.position:o.g.position;/* slot tujuan: kartu yang baru ditarik mungkin masih terbang */const i=baru.indexOf(k);kondisiFx(k,cg,q,T?T.s:o.g.scale.x,i*500);if(cg)cg.userData.sh=.9}   // kondisi baru: efeknya (bergantian bila beberapa), kartu bergetar
+ const pulih=(o.bset||[]).filter(k=>!bd.includes(k)&&!(ROTC.includes(k)&&bd.some(x=>ROTC.includes(x))));if(pulih.length){ikLepas(o,pulih);if(!RMO){EFSAMPAI=Math.max(EFSAMPAI,now+1700);if(cg)cleanseFx(cg)}   // pulih (bukan diganti kondisi rotasi lain)
+  const nm=cname(mon.card)+' pulih dari ';if(!baru.length)susul(nm+pulih.map(k=>CONDN[k]).join(' dan '),nm)}
  o.bset=bd;
  const tls=toolsOf(mon);o.tb={};tls.forEach((t,i)=>{const b=o.tb[t.id]=toolBox(t,i);o.sub.add(b);if(o.tl&&!o.tl.includes(t.id)&&!RMO){b.scale.setScalar(.001);FXL.push({o:new THREE.Object3D(),t0:now+330,dur:360,upd(p){if(p>=0)b.scale.setScalar(bkOut(p))}});setTimeout(()=>b.scale.setScalar(1),760)}});o.tl=tls.map(t=>t.id);   // Tool baru: kotaknya timbul begitu kartunya masuk (tuck)
  coinsFor(cd).forEach((v,i)=>{const c=new THREE.Mesh(CG,new THREE.MeshBasicMaterial({map:coinT(v),transparent:true,depthWrite:false})),[tx,ty]=tokXY(i,tls.length);c.scale.setScalar(COINR[v]);c.position.set(tx,ty,.03+i*.001);o.sub.add(c)});   // baris berisi 5
