@@ -54,7 +54,7 @@ const PRE={fmt:'std',L:[],id:null};   // L: pilihan yang tampil; id: pilihan ter
 function utamaDeck(d){if(d.ace)return d.ace;const ms=Object.keys(d.list).filter(k=>CARDS[k]&&isMon(CARDS[k])),dasar=new Set(ms.map(k=>CARDS[k].from)),nl=k=>{const c=CARDS[k];return Math.min(d.list[k],3)*100+(c.prize>1?80:0)+c.stage*60+Math.max(0,...(c.atk||[]).map(a=>a.dmg||0))/4};
  return ms.filter(k=>!dasar.has(CARDS[k].n)).sort((a,b)=>nl(b)-nl(a))[0]||ms[0]}
 function rupaDeck(d,u){const n={},v=u&&(d.art||{})[u]||{},lain=Object.values(v).reduce((a,b)=>a+b,0);for(const k in d.list)if(CARDS[k]&&CARDS[k].k==='energy')n[CARDS[k].t]=(n[CARDS[k].t]||0)+d.list[k];
- return KT.rupa(Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||(u?CARDS[u].type:'C'),u&&(lain&&lain>=d.list[u]?+Object.keys(v)[0]:CARDS[u].img))}   // warna = Energi terbanyak; gambar = varian yang dipilih pemain
+ return KT.rupa(Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||(u?CARDS[u].type:'C'),u&&(lain&&lain>=d.list[u]?+Object.keys(v)[0]:CARDS[u].img),u&&CARDS[u].tera)}   // warna = Energi terbanyak; gambar = varian yang dipilih pemain
 function renderPre(){
  seg($('pre-fmt'),Object.entries(FORMATS).map(([k,v])=>[k,k==='std'?'Standard H-I-J':'Expanded']),PRE.fmt,k=>{PRE.fmt=k;renderPre()});$('pre-fmt').style.display=FORMATS.exp?'':'none';
  const saved=store.get(),deck=(d,tag)=>{const u=utamaDeck(d),lg=legal(d.list,PRE.fmt),j=f=>Object.keys(d.list).reduce((a,k)=>a+(CARDS[k]&&f(CARDS[k])?d.list[k]:0),0),un=u&&CARDS[u].ni;

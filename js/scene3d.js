@@ -576,7 +576,7 @@ ZH.rotation.x=-Math.PI/2;ZH.position.y=.22;ZH.visible=false;scene.add(ZH);
 /* ===== Pilih Deck: deck box 3D ala TCG Live: kotak berdiri dengan satu lidah tutup dari atas sampai hampir ke dasar muka, sudut bawahnya membulat, tepinya perak.
    Perbandingan ukuran dari deck box aslinya (6,85 × 4,3 × 9,48); bentuk dan cetakannya digambar sendiri. Muka: Pokémon utama di lingkaran bercahaya; sisi: bola Energi.
    Memakai kanvas arena: selama #pre tampil, loop() menggambar adegan ini lewat KT.render. Latar = scene.background, jadi warna dan setelan arena tidak tersentuh.
-   rupa = {w: warna kotak, m: gambar kartu (dipotong lingkaran), s: tekstur bola sisi, e: bola itu juga di muka} */
+   rupa = {w: warna kotak, m: gambar kartu (dipotong lingkaran), s: tekstur bola sisi, e: bola itu juga di muka, t: kartu Tera (pita teks di atas ilustrasinya tidak ikut)} */
 const KT=(()=>{const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,1,.5,80),amb=new THREE.AmbientLight(0xffffff,0),kiri=new THREE.DirectionalLight(0xffffff,0),kanan=new THREE.DirectionalLight(0xffffff,0);
  S.background=new THREE.Color(0x111214);kiri.position.set(-3,6,8);kanan.position.set(8,3,2);S.add(amb,kiri,kanan);
  const W=2.5,D=1.57,H=3.46,LW=2.43,LB=.17,LR=.34,TB=.05,GY=1.95,GR=.86,SUDUT=-.52,CAHAYA=[.6,.46,.3];   // L*: lidah (lebar, jarak dari dasar, jari-jari sudut); TB tebalnya; GY, GR: letak dan jari-jari lingkaran muka
@@ -587,7 +587,8 @@ const KT=(()=>{const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,1,.5,8
  {const x=LW/2,y=H-LB,l=new THREE.Shape();l.moveTo(-x,y);l.lineTo(-x,LR);l.absarc(-x+LR,LR,LR,Math.PI,Math.PI*1.5);l.absarc(x-LR,LR,LR,-Math.PI/2,0);l.lineTo(x,y);l.closePath();   // y=0: tepi bawah lidah
   pasangMesh(new THREE.ExtrudeGeometry(l,{depth:TB,bevelEnabled:false,curveSegments:10}),mP,0,LB,D/2);pasangMesh(petaUv(new THREE.ShapeGeometry(l,10),(a,b)=>[a/LW+.5,b/y]),mL,0,LB,D/2+TB+.002);
   pasangMesh(new THREE.BoxGeometry(LW,.04,D+TB),mT,0,H+.02,TB/2)}
- pasangMesh(petaUv(new THREE.CircleGeometry(GR,56),(a,b)=>[.5+a/GR*.25,.71+b/GR*.25/1.4]),mM,0,GY,D/2+TB+.006);   // lingkaran = tengah ilustrasi kartu
+ const gM=new THREE.CircleGeometry(GR,56),potong=(v,r)=>{petaUv(gM,(a,b)=>[.5+a/GR*r,v+b/GR*r/1.4]);gM.attributes.uv.needsUpdate=true};   // lingkaran = tengah ilustrasi kartu
+ pasangMesh(gM,mM,0,GY,D/2+TB+.006);
  pasangMesh(new THREE.CircleGeometry(GR,56),mE,0,GY,D/2+TB+.01);   // deck tanpa Pokémon: bola Energi besar
  pasangMesh(new THREE.CircleGeometry(.5,40),mS,W/2+.006,GY,0,Math.PI/2);
  const cermin=kotak.clone();cermin.scale.y=-1;putar.add(kotak,cermin);S.add(putar);   // pantulan lantai: salinan terbalik, material yang sama
@@ -603,11 +604,11 @@ const KT=(()=>{const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,1,.5,8
   if(tepi){const e=LR/LW*w;x.beginPath();x.moveTo(0,0);x.lineTo(0,h-e);x.arcTo(0,h,e,h,e);x.lineTo(w-e,h);x.arcTo(w,h,w,h-e,e);x.lineTo(w,0);x.lineWidth=26;x.strokeStyle='#6d7480';x.stroke();x.lineWidth=19;x.strokeStyle='#c9ced6';x.stroke();x.lineWidth=7;x.strokeStyle='#eef0f3';x.stroke()}});
  const bidang=c=>cetakan[c]||(cetakan[c]={l:cetakBidang(c,512,Math.round(512*(H-LB)/LW),256,(H-GY)/LW*512,GR/LW*512,1),k:cetakBidang(c,340,Math.round(340*H/D),170,(H-GY)/D*340,.5/D*340)});
  const muka=t=>khusus[t]=khusus[t]||ctex(500,700,(x,w)=>{x.fillStyle='#17181c';x.fillRect(0,0,w,700);x.fillStyle='#ffd21f';x.font='700 190px "Chakra Petch",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,211)});   // tanda di titik yang sama dengan ilustrasi kartu
- const siap=r=>[r.m,r.s].every(t=>{const i=t.image;return!!i&&i.complete!==false&&i.naturalWidth!==0}),pasang=r=>{const q=bidang(r.w);mT.color.set(warna(r.w,-.12));mL.map=q.l;mK.map=q.k;mM.map=r.m;mS.map=mE.map=r.s;mE.visible=!!r.e},terang=c=>[amb,kiri,kanan].forEach((l,i)=>l.intensity=CAHAYA[i]*c);
+ const siap=r=>[r.m,r.s].every(t=>{const i=t.image;return!!i&&i.complete!==false&&i.naturalWidth!==0}),pasang=r=>{const q=bidang(r.w);mT.color.set(warna(r.w,-.12));mL.map=q.l;mK.map=q.k;mM.map=r.m;mS.map=mE.map=r.s;mE.visible=!!r.e;r.t?potong(.68,.215):potong(.71,.25)},terang=c=>[amb,kiri,kanan].forEach((l,i)=>l.intensity=CAHAYA[i]*c);
  const bidik=(a,H,L)=>{const d=Math.max(H/2,L/2/a)/Math.tan(C.fov*Math.PI/360);C.aspect=a;C.position.set(0,1.32+d*.2,d*.98);C.lookAt(0,1.32,0);C.updateProjectionMatrix()};
  let kini=null,mau=null,t0=0,tl=0,c=0,rot=SUDUT;const antre=[];
  function potret({k,r,w,h}){const p=ren.getPixelRatio(),x=Math.floor(w*p),y=Math.floor(h*p);pasang(r);terang(1);putar.rotation.y=SUDUT;bidik(w/h,4.3,3.3);ren.setViewport(0,0,w,h);ren.render(S,C);k.width=x;k.height=y;k.getContext('2d').drawImage(cvs,0,cvs.height-y,x,y,0,0,x,y);k.parentNode&&k.parentNode.classList.add('siap')}
- return{rupa:(t,img)=>({w:TUTUP[t]||TYC2[t]||TUTUP.C,e:!img,m:img?cardTex({img}):muka(''),s:orbM('CDFGLMPRW'.includes(t)?t:'prism').map}),khusus:(t,w)=>({w,m:muka(t),s:orbM('prism').map}),
+ return{rupa:(t,img,tera)=>({t:tera,w:TUTUP[t]||TYC2[t]||TUTUP.C,e:!img,m:img?cardTex({img}):muka(''),s:orbM('CDFGLMPRW'.includes(t)?t:'prism').map}),khusus:(t,w)=>({w,m:muka(t),s:orbM('prism').map}),
   tampil(r){mau=r;t0=performance.now();if(RMO)c=0},kecil(k,r,w,h){antre.push({k,r,w,h})},kosongkan(){antre.length=0},
   lihat:()=>({c,sama:mau===kini,antre:antre.length,rot}),
   render(now){const el=$('pre');if(!el.classList.contains('on')){kini=null;c=0;return false}
