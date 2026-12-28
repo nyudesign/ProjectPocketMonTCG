@@ -349,7 +349,7 @@ Object.assign(FX,{
   e.className='dmg heal';setTimeout(()=>e.remove(),1450);e.textContent=n;e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e)},
  energy:async(m,e)=>{sync();const g=M.get(m.id),o=OV.get(m.id);if(!g||!o||!o.g.visible)return;if(RMO){g.userData.pop=.35;return}o.g.updateMatrixWorld(true);
   const k=orbKey(e),i=m.en.length<=4?m.en.indexOf(e):orbList(m).findIndex(x=>x[0]===k),sl=o.sub.children.find(c=>c.userData.slot===i);if(sl)sl.visible=false;
-  const P=g.position,s=g.scale.x,to=sl?sl.getWorldPosition(new THREE.Vector3()):P.clone(),L=UI.lepas&&performance.now()-UI.lepas.t<400?UI.lepas:null,jp=(v,b)=>Math.max(-b,Math.min(b,v))*s;UI.lepas=null;   // lepas: titik jari melepas kartunya; tanpa itu (Bot, efek kartu) di tengah bawah kartu
+  const P=g.position,s=g.scale.x,to=sl?sl.localToWorld(new THREE.Vector3(0,0,.14)):P.clone(),L=UI.lepas&&performance.now()-UI.lepas.t<400?UI.lepas:null,jp=(v,b)=>Math.max(-b,Math.min(b,v))*s;UI.lepas=null;   // lepas: titik jari melepas kartunya; tanpa itu (Bot, efek kartu) di tengah bawah kartu
   await energiFx(k,s,new THREE.Vector3(P.x+(L?jp((L.x-P.x)/s,.32):(Math.max(i,0)%3-1)*.24*s),P.y+.35,P.z+(L?jp((L.z-P.z)/s,.5):.22*s)),to,sl)},
  /* KO: kartu berkilat merah & bergetar, meredup abu-abu lalu terangkat miring; sesudahnya terbang melengkung ke discard (flyTo), Energi/Tool menyusul */
  ko:async id=>{const o=OV.get(id);if(o&&o.a&&!RMO)await sleep(Math.max(0,o.a.t0+o.a.D-performance.now())+200);   // tunggu angka damage & HP turun ke 0 dulu (ala Pocket)
