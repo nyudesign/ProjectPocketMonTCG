@@ -426,11 +426,13 @@ function lay(){
   for(let i=0;i<Math.min(4,Math.ceil(S.deck.length/12));i++){const[x,z,s]=Z.dk(m);add('dk'+sd+i,null,{sd,zone:'dk',x,z,s,up:0,y:.06+i*.05})}
   const t=S.discard[S.discard.length-1];if(t){const[x,z,s]=Z.dis(m);add(t.id,t,{sd,zone:'dis',x,z,s})}
   const n=S.hand.length,D=UI.deal&&UI.deal[sd],MU=UI.mull&&UI.mull.sd===sd;
-  /* tangan pemain: kartu kembar (kartu & cetakan sama) ditumpuk di satu tempat dengan lencana ×N. Tiap lembar tetap punya posisi sendiri; top = lembar yang disentuh, n = jumlah yang tampak (yang sedang diseret/ditunjukkan tidak dihitung) */
-  if(sd==='p'){const T=new Map(),sp0=c=>UI.drag&&UI.drag.id===c.id||UI.handHide&&UI.handHide.has(c.id);
-   S.hand.forEach((c,i)=>{const k=D||UI.placeOnly?c.id:c.key+'|'+c.img;T.has(k)?T.get(k).push([c,i]):T.set(k,[[c,i]])});
+  /* tangan pemain: kartu kembar (kartu & cetakan sama) ditumpuk di satu tempat dengan lencana ×N. Tiap lembar tetap punya posisi sendiri; top = lembar yang disentuh, n = jumlah yang tampak (yang sedang diseret/ditunjukkan tidak dihitung).
+     UI.urut = urutan tumpukan yang sudah tampak: tumpukan tetap di tempatnya walau lembar pertamanya dimainkan, kartu baru masuk di ujung kanan */
+  if(sd==='p'){const T=new Map(),jenis=c=>c.key+'|'+c.img,sp0=c=>UI.drag&&UI.drag.id===c.id||UI.handHide&&UI.handHide.has(c.id);
+   S.hand.forEach((c,i)=>{const k=D||UI.placeOnly?c.id:jenis(c);T.has(k)?T.get(k).push([c,i]):T.set(k,[[c,i]])});
+   const P=D?[]:UI.urut||[],r=g=>{const i=P.indexOf(jenis(g[0][0]));return i<0?1e3:i},K=[...T.values()].sort((a,b)=>r(a)-r(b));UI.urut=D?[]:[...new Set(K.map(g=>jenis(g[0][0])))];
    const ng=T.size,sp=Math.min(LAY.hsp,LAY.handW/Math.max(ng-1,1));let gi=0;
-   for(const g of T.values()){const ada=g.filter(q=>!sp0(q[0])),top=ada[0]||g[0];let j=0;
+   for(const g of K){const ada=g.filter(q=>!sp0(q[0])),top=ada[0]||g[0];let j=0;
     for(const q of g){const[c,i]=q,b=q===top?0:Math.min(++j,2);   // b: lembar di bawahnya mengintip sedikit di kiri atas
      add(c.id,c,{sd,zone:'hand',idx:i,top:top[0].id,n:q===top?ada.length:0,x:(gi-(ng-1)/2)*sp-b*.05,...tumpuk(gi*.03-b*.008,b*.05),s:LAY.hs,tilt:LAY.tilt,dl:D?{t1:D.hold?1e15:D.t0+i*85}:null,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // hide: selama ditunjukkan menghadap layar (mulligan, handShow)
     gi++}}
