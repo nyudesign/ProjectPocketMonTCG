@@ -192,18 +192,23 @@ const setCam=()=>{};
 let RMO=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function efekRingkas(on){RMO=on;for(const s of document.styleSheets){let R=[];try{R=s.cssRules}catch(e){}for(const r of R)if(r.media&&(r.rm||/prefers-reduced-motion/.test(r.media.mediaText))){r.rm=1;r.media.mediaText=on?'all':'not all'}}}
 try{const v=localStorage.getItem('ptcg.efek');if(v)efekRingkas(v==='1')}catch(e){}
-let czm=1,czmT=1,czo=0,czoT=0,czx=0,czxT=0,cev=0,cevT=0,crl=0,crlT=0,czk=0,czt=70,CSH=0;
-/* kamera di sisi Bot (UI.pan): tegak lurus di atas Pokémon Bertarung dan Cadangan Bot yang ada, sedekat yang muat di sisa layar di bawah petunjuk (desktop: boleh juga di kirinya) */
-const TEGAK=1.53;
-function bingkai(){const f=Math.tan(cam.fov*Math.PI/360),w=innerWidth,h=innerHeight,K=[Z.act(-1),...kotak('o').flatMap((b,i)=>b?[Z.ben(i,-1)]:[])],
+let czm=1,czmT=1,czo=0,czoT=0,czx=0,czxT=0,cev=0,cevT=0,crl=0,crlT=0,czk=0,czt=70,czp=null,CSH=0;
+/* kamera di sisi Bot (UI.pan) = kamera "OpponentField" TCG Pocket (tcgp/ARENA_BATTLE_RESEARCH.md §4): tegak lurus, di garis tengah, titik tengah layarnya .56 jalan dari Pokémon Bertarung ke Cadangan, jaraknya 7,25/8,14 dari kamera biasa.
+   Papan kita punya 5 kotak dan petunjuk di layar: kamera mundur atau bergeser secukupnya hanya bila ada kartu Bot yang tidak muat. Desktop (tidak ada di Pocket): sedekat yang muat, boleh juga di kiri petunjuk */
+const TEGAK=1.57;
+function bingkai(){const f=Math.tan(cam.fov*Math.PI/360),w=innerWidth,h=innerHeight,A=Z.act(-1),K=[A,...kotak('o').flatMap((b,i)=>b?[Z.ben(i,-1)]:[])],jepit=(v,a,b)=>Math.max(a,Math.min(b,v)),
  l=Math.min(...K.map(k=>k[0]-.5*k[2]))-.15,r=Math.max(...K.map(k=>k[0]+.5*k[2]))+.15,t=Math.min(...K.map(k=>k[1]-.7*k[2]))-.35,b=Math.max(...K.map(k=>k[1]+.7*k[2]))+.1,
- e=$('pickbar'),on=e.classList.contains('on'),muat=(x0,y0,x1,y1)=>({s:Math.min((x1-x0)/(r-l),(y1-y0)/(b-t)),cx:(x0+x1)/2,cy:(y0+y1)/2}),q=[muat(8,on?e.offsetTop+e.offsetHeight+8:12,w-8,h-12)];
- if(on&&LAYMODE)q.push(muat(8,12,e.offsetLeft-12,h-12));const p=q.reduce((a,c)=>c.s>a.s?c:a);return{d:h/(2*f*p.s),x:(l+r)/2-(p.cx-w/2)/p.s,z:(t+b)/2-(p.cy-h/2)/p.s}}
-/* camFx(k,z,q) = zoom sesaat (q: geser x, sudut el, putar rl, tetapan waktu t ms); camFx() = kembali ke posisi diam: papan utuh, atau sisi Bot selama UI.pan (js/ui.js) */
-const camFx=(k,z=ctT,q={})=>{if(RMO&&k)return;const B=!k&&UI.pan&&bingkai();czk=k;czt=q.t||70;czmT=B?B.d/cdT:1/(k||1);czoT=(B?B.z:z)-ctT;czxT=B?B.x:q.x||0;cevT=B?TEGAK-ELEV:q.el||0;crlT=q.rl||0;document.body.classList.toggle('dekat',!!q.el)},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
+ e=$('pickbar'),on=e.classList.contains('on'),maks=LAYMODE?1/0:h/(2*f*cdT*.891),muat=(x0,y0,x1,y1)=>({s:Math.min(maks,(x1-x0)/(r-l),(y1-y0)/(b-t)),x0,y0,x1,y1}),q=[muat(8,on?e.offsetTop+e.offsetHeight+8:12,w-8,h-12)];
+ if(on&&LAYMODE)q.push(muat(8,12,e.offsetLeft-12,h-12));const p=q.reduce((a,c)=>c.s>a.s?c:a),s=p.s;
+ return{d:h/(2*f*s),x:jepit(0,r-(p.x1-w/2)/s,l-(p.x0-w/2)/s),z:Math.min(t-(p.y0-h/2)/s,Math.max(A[1]+(Z.ben(0,-1)[1]-A[1])*.56,b-(p.y1-h/2)/s,.5-9*mat.scale.y+h/(2*s)))}}   // batas terakhir: tepi alas (±9 satuan) tidak ikut terlihat
+/* camFx(k,z,q) = zoom sesaat (q: geser x, sudut el, putar rl, tetapan waktu t ms); camFx() = kembali ke posisi diam: papan utuh, atau sisi Bot selama UI.pan (js/ui.js).
+   Tanpa t = perpindahan antar kamera TCG Pocket: EaseOut tepat ,2 dtk (MainCameraBlends) */
+const camFx=(k,z=ctT,q={})=>{if(RMO&&k)return;const B=!k&&UI.pan&&bingkai();czk=k;czt=q.t||70;czp=q.t?null:{u:0,a:[czm,czo,czx,cev,crl]};czmT=B?B.d/cdT:1/(k||1);czoT=(B?B.z:z)-ctT;czxT=B?B.x:q.x||0;cevT=B?TEGAK-ELEV:q.el||0;crlT=q.rl||0;document.body.classList.toggle('dekat',!!q.el)},shake=a=>{if(!RMO)CSH=Math.max(CSH,a)};
 let camT=0;
-function camUpd(){const now=performance.now(),p=RMO?1:1-Math.exp(-Math.min(100,now-camT)/czt);camT=now;   // 95% dalam ±0,2 dtk, sama dengan perpindahan kamera TCG Pocket (MainCameraBlends: EaseOut .2). Menurut waktu, bukan jumlah frame: sama cepatnya di layar 60 dan 120 Hz
- cd+=(cdT-cd)*.1;ct+=(ctT-ct)*.1;czm+=(czmT-czm)*p;czo+=(czoT-czo)*p;czx+=(czxT-czx)*p;cev+=(cevT-cev)*p;crl+=(crlT-crl)*p;const d=cd*czm,z=ct+czo,el=ELEV+cev;cam.position.set(czx,Math.sin(el)*d,Math.cos(el)*d+z);cam.lookAt(czx,0,z);cam.rotateZ(crl);   // Efek Ringkas: langsung pindah, tanpa gerakan
+function camUpd(){const now=performance.now(),dt=now-camT;camT=now;   // menurut waktu, bukan jumlah frame: sama cepatnya di layar 60 dan 120 Hz
+ if(czp&&!RMO){const u=czp.u=Math.min(1,czp.u+Math.min(50,dt)/200),e=1.4*u*(1-u)**2+u*u*(3-2*u),[a,b,c,d,f]=czp.a;czm=a+(czmT-a)*e;czo=b+(czoT-b)*e;czx=c+(czxT-c)*e;cev=d+(cevT-d)*e;crl=f+(crlT-f)*e;if(u===1)czp=null}
+ else{const p=RMO?1:1-Math.exp(-Math.min(100,dt)/czt);czm+=(czmT-czm)*p;czo+=(czoT-czo)*p;czx+=(czxT-czx)*p;cev+=(cevT-cev)*p;crl+=(crlT-crl)*p}
+ cd+=(cdT-cd)*.1;ct+=(ctT-ct)*.1;const d=cd*czm,z=ct+czo,el=ELEV+cev;cam.position.set(czx,Math.sin(el)*d,Math.cos(el)*d+z);cam.lookAt(czx,0,z);cam.rotateZ(crl);   // Efek Ringkas: langsung pindah, tanpa gerakan
  if(CSH>.003){cam.position.x+=(Math.random()-.5)*CSH;cam.position.z+=(Math.random()-.5)*CSH;CSH*=.86}}
 addEventListener('resize',()=>fit());
 

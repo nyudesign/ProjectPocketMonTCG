@@ -347,17 +347,10 @@ Object.assign(FX,{
  heal:(id,n)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:TEMPO.angka);sync();const g=M.get(id);if(!g)return;if(!RMO)healFx(g);
   const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position,[cx,cy]=px2(p.x,p.y,p.z),w=Math.abs(px2(p.x+.5*g.scale.x,p.y,p.z)[0]-px2(p.x-.5*g.scale.x,p.y,p.z)[0]),e=document.createElement('div');
   e.className='dmg heal';setTimeout(()=>e.remove(),1450);e.textContent=n;e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e)},
- /* Energi menempel ala TCG Pocket (±0,9 dtk): bola Energi diam sejenak di tempat dilepas, pecah menjadi cahaya, kartu tersapu warna tipenya, percikan bintang di slotnya, lalu bola kecilnya muncul */
  energy:async(m,e)=>{sync();const g=M.get(m.id),o=OV.get(m.id);if(!g||!o||!o.g.visible)return;if(RMO){g.userData.pop=.35;return}o.g.updateMatrixWorld(true);
-  const k=orbKey(e),i=m.en.length<=4?m.en.indexOf(e):orbList(m).findIndex(x=>x[0]===k),sl=o.sub.children.find(c=>c.userData.slot===i);
-  const P=g.position,s=g.scale.x,c=AURAC[k]||0x67e8f9,to=sl?sl.getWorldPosition(new THREE.Vector3()):P.clone(),L=UI.lepas&&performance.now()-UI.lepas.t<400?UI.lepas:null,jp=(v,b)=>Math.max(-b,Math.min(b,v))*s;UI.lepas=null;   // lepas: titik jari melepas kartunya; tanpa itu (Bot, efek kartu) di tengah bawah kartu
-  const fr=new THREE.Vector3(P.x+(L?jp((L.x-P.x)/s,.32):(Math.max(i,0)%3-1)*.24*s),P.y+.35,P.z+(L?jp((L.z-P.z)/s,.5):.22*s)),b=orbMesh(k,1);if(sl)sl.visible=false;b.rotation.x=-Math.PI/2;b.position.copy(fr);scene.add(b);
-  FXL.push({o:b,t0:performance.now(),dur:370,upd(p){b.scale.setScalar(s*1.65*(p<.3?bkOut(p/.3):1))}});await sleep(370);
-  const T={at:1,nb:1};cahayaKartu(g,c,360,{basuh:1,puncak:.6,naik:.15});
-  vsp(VX.glow,c,fr,1,320,(m,q)=>{m.scale.setScalar(s*(.9+1.1*q));m.material.opacity=1-q},T);vsp(VX.glow,0xffffff,fr,1,190,(m,q)=>{m.scale.setScalar(s*(.75+.5*q));m.material.opacity=1-q*q},T);
-  for(let j=0;j<3;j++)vsp(VX.streak,j===1?0xffffff:c,fr,1,220,(m,q)=>{m.position.lerpVectors(fr,to,q*q);m.position.z+=(j-1)*.1*s*(1-q);m.scale.set(s*.5*(1-q*.4),s*.12,1);m.material.opacity=Math.min(1,q*6)*(1-q*.6)},{...T,r:sang(fr,to),d:40+j*40});
-  await sleep(320);vsp(VX.star,c,to,1,190,(m,q)=>{m.scale.setScalar(s*(.3+.35*Math.sin(Math.PI*q)));m.material.rotation=q*1.2;m.material.opacity=1-q*q},T);
-  await sleep(180);if(sl)sl.visible=true;vsp(VX.glow,0xffffff,to,1,240,(m,q)=>{m.scale.setScalar(s*(.42-.12*q));m.material.opacity=1-q},T);await sleep(160)},
+  const k=orbKey(e),i=m.en.length<=4?m.en.indexOf(e):orbList(m).findIndex(x=>x[0]===k),sl=o.sub.children.find(c=>c.userData.slot===i);if(sl)sl.visible=false;
+  const P=g.position,s=g.scale.x,to=sl?sl.getWorldPosition(new THREE.Vector3()):P.clone(),L=UI.lepas&&performance.now()-UI.lepas.t<400?UI.lepas:null,jp=(v,b)=>Math.max(-b,Math.min(b,v))*s;UI.lepas=null;   // lepas: titik jari melepas kartunya; tanpa itu (Bot, efek kartu) di tengah bawah kartu
+  await energiFx(k,s,new THREE.Vector3(P.x+(L?jp((L.x-P.x)/s,.32):(Math.max(i,0)%3-1)*.24*s),P.y+.35,P.z+(L?jp((L.z-P.z)/s,.5):.22*s)),to,sl)},
  /* KO: kartu berkilat merah & bergetar, meredup abu-abu lalu terangkat miring; sesudahnya terbang melengkung ke discard (flyTo), Energi/Tool menyusul */
  ko:async id=>{const o=OV.get(id);if(o&&o.a&&!RMO)await sleep(Math.max(0,o.a.t0+o.a.D-performance.now())+200);   // tunggu angka damage & HP turun ke 0 dulu (ala Pocket)
   const g=M.get(id);if(!g){await sleep(300);return}const u=g.userData,p=g.position;u.sh=1.6;u.fl=1;shake(.22);getar([25,40,55]);ring(p.x,p.z,0xff4d4d);burst(p.x,p.z,0xffffff,40,2.4);burst(p.x,p.z,0xff5a3c,50,2.2,.2);flashc('#ff3b3b');
@@ -598,7 +591,7 @@ function drop(){
    if(st.moved>=st.max)pickHide();else if(st.spread)pickShow(`Seret token ke Pokémon Cadangan lawan yang menyala (${st.moved}/${st.max})`,null);else{pickShow(`Seret token lagi ke ${cname(st.tgt.card)}, atau tekan Selesai (${st.moved}/${st.max})`,null);$('pk-ok').style.display='';$('pk-ok').onclick=finishStage}}
   else{say('Token kembali',1500);coinBack(m)}return}
  if(d.ov&&d.card&&isEn(d.card))UI.lepas={x:d.x,z:d.z,t:performance.now()};
- if(d.pend){if(d.ov){const a=UI.attach;a.list.splice(a.list.indexOf(d.card),1);a.apply(d.card,d.ov.mon);fxCoin(d.ov.mon);if(!a.list.length){UI.attach=null;pickHide();sync();a.res()}else{attachTxt();sync()}}else say('Energi kembali. Seret ke Pokémon yang menyala.');return}
+ if(d.pend){if(d.ov){const a=UI.attach;a.list.splice(a.list.indexOf(d.card),1);a.apply(d.card,d.ov.mon);if(!a.list.length){UI.attach=null;pickHide();sync();a.res()}else{attachTxt();sync()}}else say('Energi kembali. Seret ke Pokémon yang menyala.');return}
  if(d.mon){if(d.over)wantEnd(d.mon);else say('Kartu kembali. Seret tepat ke Arena Bertarung yang menyala.');return}
  if(d.candy){const k=UI.candy;if(d.ov&&k){UI.candy=null;pickHide();k.res({card:d.card,mon:d.ov.mon})}else say('Kartu kembali. Seret ke Pokémon Basic yang menyala.',2600);sync();return}
  const c=d.card;if(!d.act){say(d.txt&&d.txt.startsWith('⛔')?d.txt:'Kartu kembali ke tangan. Lepas di tempat yang menyala.',2600);sync();return}
@@ -611,7 +604,6 @@ function drop(){
 /* selesai: koin di baki disembunyikan; bila masih ada koin di udara, tunggu semuanya mendarat (damage-nya diterapkan saat mendarat) baru lanjut */
 function finishStage(){const st=UI.stage;if(!st)return;st.end=1;pickHide();DCS.forEach(m=>{const u=m.userData;if(!u.st&&!(u.fl&&!u.fl.back))m.visible=false});if(st.fly)return;
  UI.stage=null;sync();st.res({src:st.mon,tgt:st.tgt,k:st.moved,applied:true})}
-function fxCoin(m){const it=LI.get(m.id);if(it){ring(it.x,it.z,0xfcd34d);burst(it.x,it.z,0xffe27a,24,1.6)}}
 /* --- damage counter dilempar ala koin ---
    baki: melayang & bergoyang pelan. Diseret: membesar, miring mengikuti arah seret. Dilempar (coinThrow): lintasan balistik melengkung sambil berputar (topspin),
    mengecil ke ukuran token lalu mendarat tepat di slot token kartu sasaran: stempel memantul, percikan & gelombang emas; koin menempel di kartu sampai token

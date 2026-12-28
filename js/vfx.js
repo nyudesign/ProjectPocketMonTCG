@@ -138,6 +138,35 @@ const KCG=new THREE.PlaneGeometry(1.5,1.9),KCT={},kcTex=(c,tipis)=>KCT[c+!!tipis
 const BST=ctex(8,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffffff40');g.addColorStop(1,'#fff');x.fillStyle=g;x.fillRect(0,0,w,h)});   // basuhan warna kondisi: pekat di bawah, tipis di atas
 function cahayaKartu(g,c,dur,{puncak=.95,naik=.25,d=0,basuh=0,tipis=0}={}){const m=new THREE.Mesh(basuh?GEO:KCG,new THREE.MeshBasicMaterial({map:basuh?BST:kcTex(c,tipis),color:basuh?c:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.renderOrder=28;scene.add(m);
  FXL.push({o:m,t0:performance.now()+d,dur,upd(p){if(p<0)return;m.position.copy(g.position);m.position.y+=.03;m.rotation.copy(g.rotation);m.scale.copy(g.scale);m.material.opacity=puncak*(p<naik?p/naik:1-(p-naik)/(1-naik))}})}
+/* Energi dipasang = efp_Btl_EneRelease + battle_ui_icn_ene_attach TCG Pocket (tcgp/ARENA_BATTLE_RESEARCH.md "Energy attachment", analysis/battle_effects/effects.json, ui_animations.json):
+   bola Energi pecah jadi kilat (,2 dtk) dan 4 titik cahaya; titiknya menyembur, melambat, sejak setengah umurnya tertarik ke slot ikon; tiap titik yang sampai memberi cincin dan cahaya; di ,5 dtk ikonnya memantul. Total 1,17 dtk.
+   Beda dari Pocket: asalnya tempat kartu dilepas, bukan Energy Zone (permintaan user). Ukuran Pocket: kartu Bertarung = ,945 satuan. EPT: warna [titik, cincin, kilat awal, cahaya saat sampai] dari tepi redup ke inti terang; yang kosong sama dengan sebelumnya */
+const EPT={C:['aabcc8 ffffff'],G:['1aad00 00f80f b5ff00 ffffff','00f80f b5ff00 ffffff'],R:['fd2800 ffa300 fffa13 ffffff'],W:['526aff 00fff6 ffffff','22c1fa 00fff6 ffffff'],L:['ffa300 fffa13 ffffff'],P:['a271ff edd0ff','4b00f3 9871ff edd0ff','9871ff f9efff','9871ff f6e8ff'],F:['b3744a ffba63 fae178','7b4038 ffba63 fae178','7b4038 ffba63 fae178','d29054 ffba63 fff1b6'],D:['427883 4b94a1 9fe5e9 ddfdff','385860 4b94a1 9fe5e9 ddfdff','4b94a1 9fe5e9 ddfdff'],M:['858fa4 aabcc8 d3dddd f4f7f7','858fa4 aabcc8 d3dddd ffffff']},ETX={},
+ kunci=(K,t)=>{const i=K.findIndex(q=>q[0]>t);if(i<0)return K[K.length-1][1];if(!i)return K[0][1];const[a,x]=K[i-1],[b,y]=K[i];return x+(y-x)*(t-a)/(b-a)},   // nilai kurva berkunci [waktu, nilai] pada saat t
+ enTex=T=>ETX[T]||(ETX[T]=(()=>{const[A,B=A,Kw=B,Sp=Kw]=EPT[T],SM=[[0,0],[1,1]],w=(L,b,O)=>{const c=L.split(' ').map(h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))),q=Math.min(.999,O===SM?b:b/.85)*(c.length-1),i=q|0;return`rgb(${c[i].map((v,j)=>Math.round(v+(c[i+1][j]-v)*(q-i))).join(' ')}/${kunci(O,b).toFixed(3)})`},   // terang b → warna di tanjakan L dan kepekatan di tanjakan O
+  bulat=(L,O,K)=>ctex(256,256,x=>{const g=x.createRadialGradient(128,128,0,128,128,128);for(let i=0;i<=40;i++)g.addColorStop(i/40,w(L,kunci(K,i/40),O));x.fillStyle=g;x.fillRect(0,0,256,256)}),   // K: terang tekstur Pocket dari pusat ke tepi
+  KL=[[0,1],[.05,.91],[.1,.75],[.15,.53],[.2,.38],[.25,.29],[.35,.24],[.5,.17],[.7,.09],[1,0]],
+  R=[bulat(A,SM,[[0,1],[.08,1],[.15,.6],[.25,.38],[.4,.21],[.6,.11],[.8,.06],[1,0]]),   // titik
+   bulat(B,[[0,0],[.62,.086],[.83,1]],[[0,.02],[.25,.06],[.5,.2],[.75,.45],[.975,.7],[1,0]]),   // cincin saat sampai
+   ctex(64,16,x=>{for(let i=0;i<64;i++){const b=kunci([[0,1],[.4,.9],[1,0]],i/63),g=x.createLinearGradient(0,0,0,16);[[0,0],[.25,b*.55],[.5,b],[.75,b*.55],[1,0]].forEach(([r,q])=>g.addColorStop(r,w(A,q,SM)));x.fillStyle=g;x.fillRect(i,0,1,16)}}),   // ekor: kepala di kiri
+   bulat(Kw,[[0,0],[.35,.086],[.83,1]],KL),bulat(Sp,[[0,0],[.45,.314],[.7,1]],KL)];   // kilat awal, cahaya saat sampai
+  R.forEach(q=>ren.initTexture(q));return R})()),
+ ELAJU=[[0,10],[.042,6.1],[.084,1.37],[.097,.96],[.211,.61],[.337,.34],[.506,.12],[.717,.01],[1,0]];   // kecepatan titik menurut umurnya
+async function energiFx(k,s,fr,to,sl){const[titik,cincin,ekor,awal,sampai]=enTex(EPT[k]?k:'C'),U=s/.945,A={nb:1,at:1};
+ vsp(awal,0xffffff,fr,3.26*U,200,(m,q)=>m.scale.setScalar(3.26*U*(1-q)),A);
+ for(let j=0;j<4;j++){const L=400+Math.random()*100,z=(.2+Math.random()*.05)*U,v=V3(Math.cos(j*Math.PI/2)*.824,.566,Math.sin(j*Math.PI/2)*.824),p=fr.clone(),H=[fr.clone()],N=12;   // semburan kerucut 55,5°
+  vsp(titik,0xffffff,fr,z,L,(m,q)=>{while(H.length*5<=q*L){const n=H.length,u=n*5/L;p.addScaledVector(v,kunci(ELAJU,u)*.005*U);if(n%4===0)p.lerp(to,Math.max(0,2*u-1));H.push(p.clone())}   // tarikannya bertumpuk tiap 20 md (FixedUpdate), jadi lintasannya melengkung
+   m.position.copy(p);m.scale.setScalar(z*Math.min(1,(1-q)/.185))},{nb:1,at:2});
+  const G2=new THREE.BufferGeometry(),P=new Float32Array(N*6),I=[],V=[];for(let i=0;i<N;i++){V.push(i/(N-1),0,i/(N-1),1);if(i)I.push(i*2-2,i*2-1,i*2,i*2-1,i*2+1,i*2)}G2.setAttribute('position',new THREE.BufferAttribute(P,3));G2.setAttribute('uv',new THREE.Float32BufferAttribute(V,2));G2.setIndex(I);
+  const E=new THREE.Mesh(G2,new THREE.MeshBasicMaterial({map:ekor,transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));E.frustumCulled=false;E.renderOrder=30;scene.add(E);
+  FXL.push({o:E,t0:performance.now(),dur:L,upd(q){const n=H.length-1,C=cam.getWorldDirection(V3(0,0,0)),pj=Math.min(n,L*.1);   // ekor = jejak selama setengah umur titik, menyempit sampai habis
+   for(let i=0;i<N;i++){const x=n-pj*i/(N-1),h=H[Math.round(x)],d=H[Math.max(0,Math.round(x)-3)].clone().sub(H[Math.min(n,Math.round(x)+3)]).cross(C).normalize().multiplyScalar(.173*z*(1-i/(N-1))*Math.min(1,(1-q)/.185));P.set([h.x+d.x,h.y+d.y,h.z+d.z,h.x-d.x,h.y-d.y,h.z-d.z],i*6)}G2.attributes.position.needsUpdate=true}});setTimeout(()=>G2.dispose(),L+100);
+  vsp(cincin,0xffffff,to,.01,350,(m,q)=>{m.scale.setScalar(.8*U*kunci([[0,0],[.1,.73],[1,1]],q));m.material.opacity=1-q},{...A,d:L});vsp(sampai,0xffffff,to,.01,350,(m,q)=>m.scale.setScalar(1.85*U*(1-q)),{...A,d:L})}
+ await sleep(500);if(sl){const S0=sl.scale.clone(),D=.23*sl.getWorldScale(V3(0,0,0)).x,I=(tex,uk,al)=>vsp(tex,0xffffff,to,.01,430,(m,q)=>{m.scale.setScalar(D*kunci(uk,q*.43));m.material.opacity=kunci(al,q*.43)},{nb:1,at:2});sl.visible=true;   // gerak ikon: detik → kali ukuran ikon / kepekatan
+  FXL.push({o:new THREE.Object3D(),t0:performance.now(),dur:667,upd(q){sl.scale.copy(S0).multiplyScalar(kunci([[0,1.3],[.017,1.5],[.117,1.15],[.183,1]],q*.667))}});
+  I(VX.glow,[[0,1.7]],[[0,1],[.117,1],[.183,0]]);I(VX.glow,[[0,0],[.083,2.24],[.133,2.95],[.43,3]],[[0,0],[.05,1],[.1,.85],[.15,.48],[.2,.16],[.417,0]]);
+  I(VX.circ,[[0,1.2],[.133,1.51],[.167,2.13],[.2,2.49],[.367,2.92],[.43,3]],[[0,0],[.117,1],[.15,.6],[.183,.2],[.417,0]]);I(VX.circ,[[0,1.7],[.117,2.05],[.15,2.5],[.183,2.7],[.42,3]],[[0,0],[.1,.5],[.417,0]])}
+ await sleep(667)}
 /* mendarat sesudah evolusi: garis-garis cahaya tipis naik dari tepi kartu, lalu padam */
 const DDG=(()=>{const P=[],N=6,r=.07,w=.5,h=.7;for(const[cx,cz,a0]of[[w-r,h-r,0],[-w+r,h-r,1],[-w+r,-h+r,2],[w-r,-h+r,3]])for(let i=0;i<=N;i++){const a=(a0+i/N)*Math.PI/2;P.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r])}P.push(P[0]);
   const v=[],u=[],ix=[];let L=0;P.forEach(([x,z],i)=>{if(i)L+=Math.hypot(x-P[i-1][0],z-P[i-1][1]);v.push(x,0,z,x,1,z);u.push(L/3.7,0,L/3.7,1);if(i){const a=i*2;ix.push(a-2,a-1,a,a-1,a+1,a)}});
@@ -251,7 +280,7 @@ const vfxOf=(card,at)=>VFX_FX[at.fx]||(VFX_KW.find(([r])=>r.test(at.n.toLowerCas
 const ATK={kena:null};   // id Pokémon Bertarung lawan yang sedang diserang Pokémon ex: benturannya versi besar (dipakai sekali oleh FX.hit)
 /* serangan Pokémon ex di HP, ala TCG Pocket: kamera mendekat ±1,3 dtk, merebah 10° dan miring 3,4°; pil dan tombol disembunyikan (body.dekat). Layar tinggi (LAY.k): kartunya sudah lebih besar, jadi mendekat lebih sedikit; x: ke arah penyerang, supaya kartunya utuh di layar */
 async function atkIntro(o){const a=o.mon,c=a.card,g=M.get(a.id),b=$('atkb');b.innerHTML=`<b>${o.name}</b><small>${cname(c)}</small>`;tyVars(b,c.type);b.style.setProperty('--by',(o.sd==='p'?-2:2)+'vh');   // geser sedikit ke arah bek
- siapTipe(c.type);if(g){stageAtk(a,o.sd);gather(g,VC(c.type))}!LAYMODE&&/ ex$/.test(c.n)?camFx(1.5-.2*LAY.k,0,{x:o.sd==='p'?.5:-.4,el:-.175,rl:.06,t:350}):camFx(1.14,0);   // tanpa pelat aura di belakang kartu (user: tidak perlu)
+ siapTipe(c.type);if(g){stageAtk(a,o.sd);gather(g,VC(c.type))}!LAYMODE&&/ ex$/.test(c.n)?camFx(1.5-.2*LAY.k,0,{x:o.sd==='p'?.5:-.4,el:-.175,rl:.06,t:350}):camFx(1.13,0,{t:280});   // tanpa pelat aura di belakang kartu (user: tidak perlu)
  b.classList.remove('on');void b.offsetWidth;b.classList.add('on');/* pukulan mulai saat pita sedang keluar (85% animasinya), bukan sesudahnya */await sleep(1270);camFx();if(RMO)b.classList.remove('on');else b.onanimationend=()=>b.classList.remove('on');await sleep(60)}
 Object.assign(FX,{
  /* Pokémon Tool bereaksi, ala TCG Pocket: papan menggelap kecuali di sekitar kotak Tool yang membesar, garis cahaya memusat ke situ lalu berkilat putih, label nama
