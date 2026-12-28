@@ -305,7 +305,7 @@ function drawHp(o,now=performance.now()){
   x.lineWidth=10;x.strokeStyle='#232722';x.stroke();x.fillStyle=rgb(dc[1]);x.fill()}
  x.restore();o.tex.needsUpdate=true}
 function updHp(){const now=performance.now();efGanti(now);for(const o of OV.values())if(o.a)drawHp(o,now)}
-/* bola Energi ala TCG Live: kubah pipih yang rebah di kartu (setengah elipsoid, tinggi .457 × jari-jari). Tanpa cahaya: kilau, simbol, dan lukisan Energi Spesial sudah ada di gambarnya
+/* bola Energi ala TCG Live: kubah pipih yang rebah di kartu (setengah elipsoid, tinggi .457 × jari-jari). Tanpa cahaya langsung: kilau, pantulan dan tepi berwarna ala shader EnergyBall TCG Pocket, simbol, dan lukisan Energi Spesial sudah ada di gambarnya
    (assets/icons/bola-*.webp, dilukis tools/bola-energi.mjs; dipakai juga di menu Pokémon) */
 const AURAC={D:0x4cc4cf,P:0xe19be0,R:0xff8a6a,C:0xffffff,G:0x7fe070,F:0xfbab4c,W:0x6cd8ff,L:0xffeb6e,M:0xf1f3f5,prism:0xffffff,rocket:0xb04fa8,kabut:0xff5fae,bumerang:0x10b6c9,kaya:0xe8a800,duri:0x5b4dff,penyulut:0xff5a1f,neo:0x9fe05a,legasi:0xe0a040,tumbuh:0x7fe070,telepati:0xb070e0,bebatuan:0xfbab4c},NT={},
  SG=(()=>{const g=new THREE.SphereGeometry(.115,40,12,0,Math.PI*2,0,Math.PI/2).rotateX(Math.PI/2).scale(1,1,.457),p=g.attributes.position,u=g.attributes.uv;
