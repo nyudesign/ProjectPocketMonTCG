@@ -610,7 +610,7 @@ function finishStage(){const st=UI.stage;if(!st)return;st.end=1;pickHide();DCS.f
    aslinya muncul saat HP mulai turun (o.hold). Lepas di luar sasaran: kembali melengkung ke baki. Bayangan di meja menunjukkan tinggi koin, jejak emas saat terbang */
 const RES={},CV=new THREE.Vector3(),CA=new THREE.Vector3(),bkOut=x=>1+2.7*(x-1)**3+1.7*(x-1)**2;   // RES: damage yang masih di udara per Pokémon, agar koin berikutnya menuju slot token berikutnya
 function coinThrow(m,mon,land,from){const u=m.userData;RES[mon.id]=(RES[mon.id]||0)+10;u.st=null;m.visible=true;
- u.fl={t0:performance.now(),D:RMO?1:from?520:420,P:(from||m.position).clone(),k:from?0:u.k,pop:!!from,mon,land,L:tokXY(coinsFor(mon.dmg+RES[mon.id]).length-1,conds(mon).length,toolsOf(mon).length)}}   // from: Bot, koin melompat keluar dari kartu sumber
+ u.fl={t0:performance.now(),D:RMO?1:from?520:420,P:(from||m.position).clone(),k:from?0:u.k,pop:!!from,mon,land,L:tokXY(coinsFor(mon.dmg+RES[mon.id]).length-1,toolsOf(mon).length)}}   // from: Bot, koin melompat keluar dari kartu sumber
 const coinBack=m=>{const u=m.userData;u.fl={t0:performance.now(),D:RMO?1:300,P:m.position.clone(),k:u.k,back:1}};
 /* posisi melayang koin ke-i: di atas kartu asalnya (UI.stage.at), 1 baris (≤3 koin) atau 2 baris; tanpa kartu asal: baki lama di dekat tangan */
 function trayPos(i,s,v){const st=UI.stage,it=st&&st.at&&LI.get(st.at.id),b=1.6+Math.sin(s*3+i)*.07;if(!it)return v.set(-(LAY.W/2-.9)+i*.75,b,(LAY.handZ||5)-1.4);
@@ -620,7 +620,7 @@ function trayPos(i,s,v){const st=UI.stage,it=st&&st.at&&LI.get(st.at.id),b=1.6+M
    Petunjuk singkat menempel di bawah koin (#pickbar.near), kartu tangan turun selama langkah ini (loop), isyarat seret menyusul (stageUI) */
 function coinStage(st,txt,cancel){const a=st.at,o=a&&OV.get(a.id),g=a&&M.get(a.id),nt=a?coinsFor(a.dmg).length:0,now=performance.now();UI.stage=st;
  DCS.forEach((m,i)=>{const u=m.userData;u.st=null;m.visible=i<st.max;if(!m.visible)return;
-  const P=o&&nt?o.g.localToWorld(new THREE.Vector3(...tokXY(Math.min(i,nt-1),conds(a).length,toolsOf(a).length),.07)):g?g.position.clone().setY(.4):trayPos(i,0,new THREE.Vector3());
+  const P=o&&nt?o.g.localToWorld(new THREE.Vector3(...tokXY(Math.min(i,nt-1),toolsOf(a).length),.07)):g?g.position.clone().setY(.4):trayPos(i,0,new THREE.Vector3());
   u.fl={t0:now+i*80,D:RMO?1:360,P,k:.2,back:1}});
  st.ht=now+(RMO?0:700+st.max*80);$('pickbar').classList.add('near');pickShow(txt,cancel);stageUI(now);sync()}
 /* langkah koin: petunjuk menempel tepat di bawah kumpulan koin. Isyarat seret (garis putus-putus + tangan) dari koin ke sasaran pertama
