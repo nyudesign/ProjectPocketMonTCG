@@ -387,7 +387,7 @@ function sync(){
  const L=lay(),seen=new Set(),now=performance.now(),fly=[];LI=new Map();
  for(const it of L){seen.add(it.id);LI.set(it.id,it);let g=M.get(it.id),nw=0;
   if(!g){nw=1;g=newCardMesh();M.set(it.id,g);scene.add(g);const m=it.sd==='o'?-1:1,dp=Z.dk(m);g.position.set(dp[0],1.5,dp[1]);g.scale.setScalar(.3);g.rotation.x=Math.PI/2}
-  const d=g.userData,pz=nw?null:d.t&&d.t.zone;if(d.die){d.die=0;d.fly=null}d.dest=null;d.t=it;d.id=it.id;g.visible=!it.hide;
+  const d=g.userData,pz=nw?null:d.t&&d.t.zone;if(d.die){d.die=0;d.fly=null}d.dest=null;d.t=it;d.id=it.id;g.visible=!it.hide;d.f.rotation.z=it.balik?Math.PI:0;
   if(pz&&pz!==it.zone){d.lift=d.stz=d.st=d.ko=d.big=0;d.off.x=d.off.z=0;if(it.zone==='dis'||it.zone==='dk')d.rzb=0}   // pindah zona: buang sisa efek KO/serangan (dulu kartu discard tetap miring & terangkat)
   if(it.zone==='att'&&pz!=='att'&&!it.hide&&it.up)tuck(g,it);
   if(it.zone==='dis'&&pz!=='dis')fly.push(g);
@@ -403,7 +403,7 @@ function sync(){
  efSisi();
  const dest=new Map();for(const sd of['p','o']){const m=sd==='p'?1:-1;for(const c of G[sd].discard)dest.set(c.id,[...Z.dis(m),1]);for(const c of G[sd].deck)dest.set(c.id,[...Z.dk(m),0])}
  let st=0;   // KO: kartu Pokémon dulu, lalu Energi/Tool menyusul satu per satu
- for(const[id,g]of M)if(!seen.has(id)){const d=g.userData;d.dest=dest.get(id)||null;if(!d.die){d.die=1;d.dieT=now;d.fly=d.dest?flyTo(g,now+(st++)*90,d.dest[3]?1.1:.7):null}const q=PX.get(id);if(q){scene.remove(q);PX.delete(id)};const o=OV.get(id);if(o){scene.remove(o.g);OV.delete(id)}cfDrop(id)}
+ for(const[id,g]of M)if(!seen.has(id)){const d=g.userData;d.dest=dest.get(id)||null;if(!d.die){d.die=1;d.dieT=now;d.f.rotation.z=0;d.fly=d.dest?flyTo(g,now+(st++)*90,d.dest[3]?1.1:.7):null}const q=PX.get(id);if(q){scene.remove(q);PX.delete(id)};const o=OV.get(id);if(o){scene.remove(o.g);OV.delete(id)}cfDrop(id)}
  for(const g of fly)g.userData.fly=flyTo(g,now+(st++)*90,1.1);
  hud()}
 const spin=mon=>mon.sp==='asleep'?Math.PI/2:mon.sp==='paralyzed'?-Math.PI/2:mon.sp==='confused'?Math.PI:0;
@@ -423,8 +423,8 @@ function lay(){
   for(const[mon,[x0,z0,s0],zone]of mons){
    const x=x0,z=z0,s=s0,y=.12;   // kartu sumber damage counter tetap di slotnya (koinnya melayang di atasnya, lihat trayPos di ui.js)
    add(mon.id,mon.card,{sd,zone,mon,x,z,s,y,up:!hid,rz:spin(mon)});
-   const n=mon.en.length,st=Math.min(.035,.14/Math.max(n,1))*s,hide=UI.lone===mon.id;   // Energi: hanya tepi tipisnya yang terlihat (jenis & jumlahnya sudah ada di bola Energi). lone: sedang menyerang, hanya kartu Pokémon-nya yang tampak
-   mon.en.forEach((e,i)=>add(e.id,e,{sd,zone:'att',par:mon,x,z:z-m*(i+1)*st,s,y:.09-i*.011,up:!hid,hide}));
+   const n=mon.en.length,st=Math.min(m<0?.024:.035,.14/Math.max(n,1))*s,hide=UI.lone===mon.id;   // Energi: hanya tepi tipisnya yang terlihat (jenis & jumlahnya sudah ada di bola Energi). lone: sedang menyerang, hanya kartu Pokémon-nya yang tampak
+   mon.en.forEach((e,i)=>add(e.id,e,{sd,zone:'att',par:mon,x,z:z-m*(i+1)*st,s,y:.09-i*.011,up:!hid,hide,balik:m<0}));   // balik: di sisi Bot yang mengintip tepi bawah kartu; gambarnya diputar 180° supaya yang tampak lis polos, bukan teks hak cipta
    toolsOf(mon).forEach((t,i)=>add(t.id,t,{sd,zone:'att',par:mon,x,z,s,y:.03,up:!hid,hide}))}   // Tool: tepat di bawah Pokémon, yang terlihat kotak gambarnya (toolBox)
   [...S.prizes].sort((a,b)=>!!a.up-!!b.up).forEach((c,i)=>{const[x,z,s]=Z.pri(i,m);add(c.id,c,{sd,zone:'pz',x,z,s,y:.06+i*.003,up:c.up?1:0})});   // Prize tertutup, kecuali yang dibuka efek kartu (Cresselia, Robot Pengganggu): ditaruh paling atas kipas supaya terlihat
   for(let i=0;i<Math.min(4,Math.ceil(S.deck.length/12));i++){const[x,z,s]=Z.dk(m);add('dk'+sd+i,null,{sd,zone:'dk',x,z,s,up:0,y:.06+i*.05})}
