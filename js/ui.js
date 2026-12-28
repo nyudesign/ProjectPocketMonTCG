@@ -756,7 +756,7 @@ function evoCurve(t){const ob=x=>1+2.2*(x-1)**3+1.2*(x-1)**2,io=x=>x<.5?2*x*x:1-
  if(t<.3)return[0,0];if(t<.75){const e=ob((t-.3)/.45);return[1.3*e,.45*e]}if(t<1.05)return[1.3+.05*Math.sin((t-.75)*12),.45];if(t<1.35){const e=1-io((t-1.05)/.3);return[1.3*e,.45*e]}return[0,0]}
 /* --- loop render --- */
 function loop(t){
- requestAnimationFrame(loop);const s=t/1000,now=performance.now();camUpd();
+ requestAnimationFrame(loop);const s=t/1000,now=performance.now(),jr=UI.dn&&UI.dn.br&&LI.get(hov);camUpd();   // jr: kartu tangan yang sedang disentuh jari
  for(const[id,g]of M){const d=g.userData,T=d.t;if(!T)continue;
   if(d.die){
    if(d.fly&&d.dest){const[dx,dz,ds,up]=d.dest;if(flyStep(g,d.fly,now,dx,.08,dz,ds*.95,up)){scene.remove(g);M.delete(id)}}
@@ -767,6 +767,7 @@ function loop(t){
   if(d.fly){if(now>=d.fly.t0&&flyStep(g,d.fly,now,T.x,T.y,T.z,T.s,1))d.fly=null;continue}   // sedang terbang melengkung ke discard
   const dr=UI.drag&&UI.drag.id===id,hv=hov===id&&T.zone==='hand',ev=d.evo&&evoCurve((now-d.evo.t0)/1000),k=dr?.4:d.dash?.32:T.dl?.22:.17,ky=ev?1:k,lf=ev?ev[0]:d.lift||0;   // ev: timeline evolusi (tanpa lerp = tanpa jeda)
   let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(T.zone==='hand'&&tanganTurun()?1.7*LAY.hs:0),ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv&&LAYMODE?.1:0):Math.PI/2;
+  if(jr&&T.buka&&jr.gi>=0)tx+=(T.gi-jr.gi)*T.buka;   // seperti tangan TCG Pocket: kartu yang disentuh diam di tempat, tetangganya membuka, yang terjauh boleh lewat tepi layar. Area sentuh (PX) tidak ikut bergeser, jadi pilihan jari tidak meloncat
   if(T.zone==='dk'&&shufT[T.sd]>t){const i=+id.slice(3);tx+=Math.sin(t/60+i*2)*.5;tz+=Math.cos(t/55+i)*.18;ty+=.12*Math.abs(Math.sin(t/90+i))}
   if(UI.candy&&T.zone==='hand'&&!dr&&UI.candy.cards.includes(T.c)){ty+=.35;tz-=.3;ts*=1.04+Math.sin(s*6)*.025}   // Permen Langka: kartu Stage 2 yang bisa dipakai terangkat & berdenyut
   if(T.dl&&!dr&&now<T.dl.t1){const P=Z.dk(T.sd==='p'?1:-1);tx=P[0];tz=P[1];ty=.14;ts=P[2];rx=Math.PI/2}   // bagi kartu awal: tunggu di deck

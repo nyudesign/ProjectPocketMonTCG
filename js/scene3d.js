@@ -45,8 +45,8 @@ let BENCHN={1:5,'-1':5};   // slot Cadangan per sisi (m=1 kamu, m=-1 Bot)
 /* HP: kamera TCG Pocket: 69° di semua HP, bidang pandang ±38° (layar pendek) sampai ±45° (layar tinggi). Layar pendek: papan mengecil sedikit sampai ruang pesan di atas Cadangan Bot cukup (fit) */
 const L_PORT={k:0,q:1.2,   // q: Cadangan Bot digambar lebih besar karena lebih jauh dari kamera, sehingga di layar selebar Cadanganmu
  as:()=>1.5+.6*L_PORT.k,az:()=>.745+.7*L_PORT.as(),act:m=>[0,L_PORT.az()*m,L_PORT.as()],ben:(i,m)=>{const n=BENCHN[m],big=n>5,q=m<0?L_PORT.q:1;return[(i-(n-1)/2)*(big?.74:1.2)*q,(.745+1.4*L_PORT.as()+.504+.686*q)*m,(big?.7:.98)*q]},
- /* kolom di kiri-kanan Pokémon Bertarung, setinggi kartunya, rata dengan sisi luar Cadangan: Kartu Point menurun di satu sisi, Deck lalu Trash di sisi lain (sisi Bot dicerminkan) */
- ks:()=>(1.4*L_PORT.as()-.16)/2.8,kx:()=>2.89-L_PORT.ks()/2,pri:(i,m)=>{const s=L_PORT.ks(),t=1.4*L_PORT.as();return[-m*L_PORT.kx(),(.845+.7*s+i*(t-.2-1.4*s)/5)*m,s]},dk:m=>[m*L_PORT.kx(),(.745+.7*L_PORT.ks())*m,L_PORT.ks()],dis:m=>[m*L_PORT.kx(),(.745+1.4*L_PORT.as()-.7*L_PORT.ks())*m,L_PORT.ks()],stad:[-1.32,0,.8],
+ /* kolom di kiri-kanan Pokémon Bertarung, setinggi kartunya, rata dengan sisi luar Cadangan: Kartu Point menurun di satu sisi, Deck lalu Trash di sisi lain (sisi Bot dicerminkan). Mulai .14 lebih jauh dari garis tengah daripada kartunya supaya tidak mepet kotak Stadium */
+ ks:()=>(1.4*L_PORT.as()-.16)/2.8,kx:()=>2.89-L_PORT.ks()/2,pri:(i,m)=>{const s=L_PORT.ks(),t=1.4*L_PORT.as();return[-m*L_PORT.kx(),(.985+.7*s+i*(t-.2-1.4*s)/5)*m,s]},dk:m=>[m*L_PORT.kx(),(.885+.7*L_PORT.ks())*m,L_PORT.ks()],dis:m=>[m*L_PORT.kx(),(.885+1.4*L_PORT.as()-.7*L_PORT.ks())*m,L_PORT.ks()],stad:[-1.74,0,1],
  W:6.3,Hg:10.9,elev:1.204,tilt:Math.PI/2-1.204,get fov(){return 37.8+7.5*L_PORT.k},zc:.15,hs:1.3,ohs:1.15,ohy:.08,hvis:.9,hmin:.62,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
  labels:T=>{for(const m of[1,-1]){T('ACTIVE',0,.36*m,'center',11);T('BENCH',-2.25,2.68*m,'center',11);T('PRIZE',-2.05,.7*m,'center',10);T('DECK',1.5,2.15*m,'center',10);T('DISCARD',2.4,2.1*m,'center',9);T('TRASH',2.4,2.28*m,'center',9)}T('STADIUM',2.35,0,'center',10)}};
 const L_LAND={act:m=>[0,1.6*m,1.3],ben:(i,m)=>{const n=BENCHN[m],big=n>5;return[(i-(n-1)/2)*(big?.9:1.32),3.72*m,big?.82:1.06]},pri:(i,m)=>[-m*4.25,(2.05+i*.25)*m,.8],dk:m=>[m*4.25,1.95*m,.8],dis:m=>[m*4.25,3.4*m,.8],stad:[-1.45,0,1.06],   // Bench 8: lebih rapat
@@ -446,10 +446,10 @@ function lay(){
   if(sd==='p'){const T=new Map(),jenis=c=>c.key+'|'+c.img,sp0=c=>UI.drag&&UI.drag.id===c.id||UI.handHide&&UI.handHide.has(c.id);
    S.hand.forEach((c,i)=>{const k=D||UI.placeOnly?c.id:jenis(c);T.has(k)?T.get(k).push([c,i]):T.set(k,[[c,i]])});
    const P=D?[]:UI.urut||[],r=g=>{const i=P.indexOf(jenis(g[0][0]));return i<0?1e3:i},K=[...T.values()].sort((a,b)=>r(a)-r(b));UI.urut=D?[]:[...new Set(K.map(g=>jenis(g[0][0])))];
-   const ng=T.size,sp=Math.min(LAY.hsp,LAY.handW/Math.max(ng-1,1));let gi=0;
+   const ng=T.size,sp=Math.min(LAY.hsp,LAY.handW/Math.max(ng-1,1)),buka=ng>7?Math.max(0,.83*LAY.hs-sp):0;let gi=0;   // buka: tambahan jarak antar tumpukan selama jari menyentuh tangan yang penuh (loop, js/ui.js)
    for(const g of K){const ada=g.filter(q=>!sp0(q[0])),top=ada[0]||g[0];let j=0;
     for(const q of g){const[c,i]=q,b=q===top?0:Math.min(++j,2);   // b: lembar di bawahnya mengintip sedikit di kiri atas
-     add(c.id,c,{sd,zone:'hand',idx:i,top:top[0].id,n:q===top?ada.length:0,x:(gi-(ng-1)/2)*sp-b*.05,...tumpuk(gi*.03-b*.008,b*.05),s:LAY.hs,tilt:LAY.tilt,dl:D?{t1:D.hold?1e15:D.t0+i*85}:null,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // hide: selama ditunjukkan menghadap layar (mulligan, handShow)
+     add(c.id,c,{sd,zone:'hand',idx:i,gi,buka,top:top[0].id,n:q===top?ada.length:0,x:(gi-(ng-1)/2)*sp-b*.05,...tumpuk(gi*.03-b*.008,b*.05),s:LAY.hs,tilt:LAY.tilt,dl:D?{t1:D.hold?1e15:D.t0+i*85}:null,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // hide: selama ditunjukkan menghadap layar (mulligan, handShow)
     gi++}}
   else{const st=n>1?Math.min(.1,.64/(n-1)):0,R=st&&Math.min(.62*LAY.ohs,(LAY.W-2)/n)/st;   // kartu Bot: kipas ala Pocket, porosnya di luar layar (sisi Bot), kartu tengah paling rendah
    S.hand.forEach((c,i)=>{const a=(i-(n-1)/2)*st,e=i*.02;   // e: lembar berikutnya maju ke arah mata, bukan ke atas (di kamera miring itu tampak seperti tangga)
@@ -572,7 +572,7 @@ setTheme(0);fit();
 /* ---------- kotak mainkan Trainer & koin damage yang diseret ---------- */
 const DZ=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.3),new THREE.MeshBasicMaterial({map:ctex(512,144,(x,w,h)=>{x.fillStyle='#ffffff26';rr(x,6,6,w-12,h-12,28);x.fill();x.setLineDash([22,14]);x.lineWidth=7;x.strokeStyle='#fff';rr(x,6,6,w-12,h-12,28);x.stroke();x.setLineDash([])}),transparent:true,depthWrite:false,color:0x4dff88}));
 DZ.rotation.x=-Math.PI/2;DZ.position.set(0,.24,0);DZ.visible=false;scene.add(DZ);
-const dropX=()=>LAYMODE?[0,2.3]:[0,1.82];   // kotak lepas: [tengah, setengah lebar]. HP: melingkupi Stadium di kiri dan tempat Trainer di kanan, di antara tombol Akhiri dan Menu
+const dropX=()=>LAYMODE?[0,2.3]:[0,2.24];   // kotak lepas: [tengah, setengah lebar]. HP: melingkupi Stadium di kiri dan tempat Trainer di kanan, di antara tombol Akhiri dan Menu
 const dcTex=v=>ctex(256,256,(x)=>{const g=x.createRadialGradient(128,128,10,128,128,120);g.addColorStop(0,'#fef08a');g.addColorStop(1,'#ca8a04');x.fillStyle=g;x.beginPath();x.arc(128,128,120,0,7);x.fill();x.lineWidth=12;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.strokeStyle='#0008';x.lineWidth=10;x.font='900 120px '+FONT;x.textAlign='center';x.textBaseline='middle';x.strokeText(String(v),128,134);x.fillText(String(v),128,134)});
 /* koin damage counter 3D (tebal, tepi emas) untuk diseret & dilempar. Tiap koin punya bayangan di meja dan jejak emas saat terbang; geraknya di coinsUpd (ui.js) */
 const DQ=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2),TRN=8,DCF=new THREE.MeshBasicMaterial({map:dcTex(10),transparent:true}),DCE=new THREE.MeshBasicMaterial({color:0xa16207}),DDOT=ctex(32,32,(x,w)=>{const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffffffb0');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,w,w)});   // DDOT: titik jejak bulat lembut. DQ: angka "10" di tutup silinder tegak menghadap kamera
