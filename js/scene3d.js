@@ -337,7 +337,7 @@ function ikMuncul(o,K,t0){const now=performance.now(),T=o.tiba||(o.tiba={});if(!
   setTimeout(ikGerak(o.em,t0,KDA,[[0,.7],[.067,2],[.1,2],[.133,2.7],[.65,3]],[[0,0],[.067,1],[.133,1],[.65,0]],[[0,.8],[.067,.3],[.417,0]]),t0-now+800)}
  for(const k of K)T[k]=RMO?now:t0}
 /* ikon K lepas: yang sedang tampil berdenyut lalu memudar, sisanya bergiliran lagi sesudahnya */
-function ikLepas(o,K){const now=performance.now();if(RMO||o.lepas>now)return;o.lepas=now+600;EFSAMPAI=Math.max(EFSAMPAI,now+700);(o.sibuk||(o.sibuk=[])).push(now-100);const b=efMesh(o.g,EFS);b.position.copy(o.em.position);b.material.map=ikTex(K.find(k=>ikTex(k)===o.em.material.map)||K[0]);
+function ikLepas(o,K){const now=performance.now();if(RMO||o.lepas>now)return;o.lepas=now+600;(o.sibuk||(o.sibuk=[])).push(now-100);const b=efMesh(o.g,EFS);b.position.copy(o.em.position);b.material.map=ikTex(K.find(k=>ikTex(k)===o.em.material.map)||K[0]);
  ikGerak(b,now,[[0,1],[.1,1.3],[.2,1],[.3,1.3],[.4,1],[.5,1.3]],[[.45,1.18],[.483,2.65],[.567,3.29],[.7,3.5]],[[0,0],[.449,0],[.45,1],[.517,.5],[.583,.2],[.7,0]],[[0,0],[.1,.8],[.2,0],[.3,.8],[.4,0],[.483,.8],[.583,0]],[[.4,1],[.467,.7],[.5,.43],[.533,.18],[.6,0]]);setTimeout(()=>o.g.remove(b),800)}
 const ROTC=['asleep','confused','paralyzed'];
 function orbList(mon){if(mon.en.length<=4)return mon.en.map(e=>[orbKey(e),0]);const c=new Map();for(const e of mon.en){const k=orbKey(e);c.set(k,(c.get(k)||0)+1)}return[...c]}

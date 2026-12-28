@@ -104,7 +104,7 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;
  if($('panel').classList.contains('look'))return $('pback').click();
  if($('panel').classList.contains('on')&&$('p-cancel').style.display!=='none')return $('p-cancel').click();
  if(UI.pkcb&&$('pk-x').style.display!=='none')$('pk-x').click()});
-function closeAll(){if(UI.wl)wantLook(0);if(UI.lempar){UI.lempar=0;DS=null;daduTutup()}UI.lone=null;pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;if(UI.pan)pan(false);UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','lg','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
+function closeAll(){UI.poin=0;if(UI.wl)wantLook(0);if(UI.lempar){UI.lempar=0;DS=null;daduTutup()}UI.lone=null;pdOff();lmhOff();UI.candy=null;UI.placeOnly=null;UI.handHide=null;closeAm();$('flp').className='';$('ban').className='';$('go').className='';$('dlg-b').classList.remove('mlw');UI.deal=null;UI.mull=null;UI.attach=null;$('cfx').style.display='none';UI.want=null;if(UI.pan)pan(false);UI.stage=null;UI.limbo=null;UI.drag=null;DCS.forEach(m=>m.visible=false);pickHide();['panel','zoom','disc','lg','dlg'].forEach(i=>$(i).classList.remove('on'));UI.panel=null;$('pback').style.display='none';$('ann').classList.remove('on');$('abt').classList.remove('on');$('turn').className=''}
 FX.log=(t,q)=>{if($('lg').classList.contains('on'))lgIsi();if(!q&&!/^(Kamu|Giliran \d)/.test(t))say(t,2400,/^Bot/.test(t)||G.cur==='o'?'bot':'info')};   // aksi Bot & hasil efek tampil sebagai pesan singkat
 FX.sync=()=>{sync();const d=UI.disc;if($('disc').classList.contains('on')&&G[d.sd].discard.length!==d.n)discIsi(d.sd,d.f)};
 /* --- Zoom --- */
@@ -304,7 +304,7 @@ const UIDEC={
   const b=$('dlg-b'),ok=b.querySelector('.b.sel');drum(b.querySelector('.whs'),v,i=>{v=i;ok.textContent=v?`Ambil ${v} kartu`:'Tidak mengambil'});
   p.then(()=>res(v))}),
  prizes:o=>o.n>=o.prizes.length?Promise.resolve([...o.prizes]):   // sisa Kartu Point sama dgn jumlah yang diambil: langsung ambil semua, tanpa memilih
-  new Promise(res=>{const n=o.prizes.length,k=o.n,back=backUrl(),b=$('dlg-b'),sel=[];
+  new Promise(res=>{UI.poin=1;hideHv();const n=o.prizes.length,k=o.n,back=backUrl(),b=$('dlg-b'),sel=[];
   b.innerHTML=`<h2>${ic('gift')} Ambil Kartu Point</h2><p>Pilih <b>${k}</b> dari ${n} Kartu Point.</p><div class="pzg" style="--pk:${n>3?3:n}"></div>`;
   const grid=b.querySelector('.pzg'),ok=document.createElement('button'),upd=()=>{ok.disabled=sel.length!==k;ok.textContent=sel.length===k?`Ambil ${k} kartu`:`Pilih ${k-sel.length} lagi`};ok.className='b go';
   o.prizes.forEach((c,i)=>{const e=document.createElement('button');e.className='pz';e.setAttribute('aria-pressed','false');e.innerHTML=`<img src="${c.up?imgOf(c):back}" alt=""><span>${c.up?cname(c):'Kartu '+(i+1)}</span>`;e.onclick=()=>{const j=sel.indexOf(c);if(j>=0){sel.splice(j,1);e.classList.remove('sel')}else if(sel.length<k){sel.push(c);e.classList.add('sel')}else if(k===1){grid.querySelectorAll('.pz').forEach(q=>{q.classList.remove('sel');q.setAttribute('aria-pressed','false')});sel.length=0;sel.push(c);e.classList.add('sel')}e.setAttribute('aria-pressed',e.classList.contains('sel'));upd()};grid.append(e)});
@@ -385,7 +385,7 @@ Object.assign(FX,{
   await sleep(1100)},
  abend:()=>{const t=$('abt'),c=t.classList;if(c.contains('on')&&!RMO&&!c.contains('tool')){c.add('lepas');t.onanimationend=e=>{if(e.animationName==='abo')c.remove('lepas')}}c.remove('on')},
  revealPrizes:async(sd,ch)=>{if(sd!=='p'){await sleep(500);return}   // kartu Prize di meja tetap tertutup; hanya ditampilkan di depan layar
-  $('ann').innerHTML=`<div class="prz" style="--n:${ch.length};--k:${ch.length<3?ch.length:ch.length<5?2:3};--r:${ch.length<3?1:2}">${ch.map(c=>`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`).join('')}</div><b>Kartu Point yang kamu ambil</b>`;$('ann').classList.add('on');await sleep(2400);$('ann').classList.remove('on');await sleep(250)},
+  UI.poin=1;hideHv();  $('ann').innerHTML=`<div class="prz" style="--n:${ch.length};--k:${ch.length<3?ch.length:ch.length<5?2:3};--r:${ch.length<3?1:2}">${ch.map(c=>`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`).join('')}</div><b>Kartu Point yang kamu ambil</b>`;$('ann').classList.add('on');await sleep(2400);$('ann').classList.remove('on');await sleep(250);UI.poin=0},
  /* kartu yang diambil Bot & wajib diperlihatkan (mis. hasil PokéPad): keluar dari deck Bot sambil berbalik, berjajar besar di tengah, lalu terbang ke tangan Bot (ala PTCGL) */
  reveal:async(sd,cards,src)=>{if(sd==='p')return;const dk=Z.dk(-1);say(`Bot memperlihatkan ${cards.map(cname).join(', ')} (${cname(src)})`,3400,'bot');
   await cardShow(cards,px2(dk[0],.1,dk[1]),px2(0,LAY.ohy,LAY.ohandZ||-5),2400)},
@@ -420,7 +420,7 @@ Object.assign(FX,{
  /* tunggu angka damage, HP turun, efek kondisi, & kartu terbang selesai (efek serangan/Checkup), lalu jeda ms; tanpa animasi yang baru selesai = langsung lanjut */
  settle:async(ms=TEMPO.langkah)=>{for(let i=0;i<120;i++){const now=performance.now();let busy=!!document.querySelector('.dmg');for(const o of OV.values())if(o.a&&now<o.a.t0+o.a.D+120)busy=true;if(now<EFSAMPAI)busy=true;for(const g of M.values())if(g.userData.fly)busy=true;if(!busy)break;TENANG=now;await sleep(50)}const w=TENANG+ms-performance.now();if(w>0&&!RMO)await sleep(w)},
  /* pita giliran di garis tengah ~1,9 dtk; selama itu kartu belum boleh dimainkan (UI.tfx) karena kartu awal giliran belum diambil */
- turnstart:async sd=>{UI.lone=null;UI.tfx=1;sync();hud();/* ikon efek yang habis di giliran tadi lepas dulu, baru pitanya */await FX.settle(TEMPO.giliran);closeAm();const l=$('tl');l.className='';void l.offsetWidth;l.className='on '+sd;const t=$('turn'),S=G[sd],first=sd==='p'&&S.tn===1;
+ turnstart:async sd=>{UI.lone=null;UI.tfx=1;sync();hud();await FX.settle(TEMPO.giliran);{const w=Math.max(0,...[...OV.values()].map(o=>o.lepas||0))-performance.now();if(w>0)await sleep(w+200)}/* ikon efek yang habis di giliran tadi lepas dulu sampai cahayanya padam, baru pitanya */closeAm();const l=$('tl');l.className='';void l.offsetWidth;l.className='on '+sd;const t=$('turn'),S=G[sd],first=sd==='p'&&S.tn===1;
   const note=first?(G.first==='p'?'Giliran pertama: belum boleh menyerang, memakai Supporter, atau evolusi':'Giliran pertama: belum boleh evolusi'):'';
   t.innerHTML=`<div class="tb"><small>Giliran ke-${S.tn}</small><b>${sd==='p'?'Kamu':'Bot'}</b>${note?`<span>${note}</span>`:''}</div>`;t.className='on '+sd;
   if(first)say('Seret kartu dari tangan ke arena. Pokémon bertepi kuning punya Ability yang bisa dipakai.',5200,'good');
@@ -550,7 +550,7 @@ function hitId(e){aim(e);const h=ray.intersectObjects([...PX.values()].filter(o=
 const hitCoin=e=>{if(!UI.stage||UI.stage.end)return -1;aim(e);const h=ray.intersectObjects(DCS.filter(m=>m.visible&&!m.userData.fl&&!m.userData.st),false)[0];return h?DCS.indexOf(h.object):-1};   // koin yang sedang terbang/menempel tak bisa diambil
 const ownMons=()=>[...LI.values()].filter(it=>it.sd==='p'&&(it.zone==='act'||it.zone==='ben'));
 const overMon=(x,z,list)=>list.find(it=>Math.abs(x-it.x)<.5*it.s+.12&&Math.abs(z-it.z)<.7*it.s+.12);
-function showHv(c){$('hv-i').src=imgOf(c);$('hv').classList.add('on')}const hideHv=()=>$('hv').classList.remove('on');
+function showHv(c){if(UI.poin)return;/* Kartu Point sedang dipilih atau diperlihatkan */$('hv-i').src=imgOf(c);$('hv').classList.add('on')}const hideHv=()=>$('hv').classList.remove('on');
 const canPrev=it=>it&&it.c&&!it.hide&&(it.up||it.sd==='p')&&!(G.hidden&&it.sd==='o')&&!['dk','ohand'].includes(it.zone)&&!(it.zone==='pz'&&!it.up);
 /* kartu yang boleh ditaruh saat persiapan (juga menentukan kartu tangan mana yang diredupkan) */
 const bolehTaruh=c=>(isBasic(c)||!!(c.ab&&c.ab.setup&&!G.p.active))&&(!UI.placeOnly||UI.placeOnly.has(c.id));
