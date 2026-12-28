@@ -196,11 +196,11 @@ function efekRingkas(on){RMO=on;for(const s of document.styleSheets){let R=[];tr
 try{const v=localStorage.getItem('ptcg.efek');if(v)efekRingkas(v==='1')}catch(e){}
 let czm=1,czmT=1,czo=0,czoT=0,czx=0,czxT=0,cev=0,cevT=0,crl=0,crlT=0,czk=0,czt=70,czp=null,CSH=0;
 /* kamera di sisi Bot (UI.pan) = kamera "OpponentField" TCG Pocket (tcgp/ARENA_BATTLE_RESEARCH.md §4): tegak lurus, di garis tengah, titik tengah layarnya .56 jalan dari Pokémon Bertarung ke Cadangan, jaraknya 7,25/8,14 dari kamera biasa.
-   Papan kita punya 5 kotak dan petunjuk di layar: kamera mundur secukupnya bila ada kartu Bot yang tidak muat, tidak pernah bergeser ke samping. Desktop (tidak ada di Pocket): sedekat yang muat, di bawah atau di kiri petunjuk */
+   Papan kita punya 5 kotak dan petunjuk di layar: kamera mundur secukupnya bila ada kartu Bot yang tidak muat, tidak pernah lebih dekat dari Pocket dan tidak pernah bergeser ke samping. Desktop: kartunya di bawah atau di kiri petunjuk */
 const TEGAK=1.57,KITA=[0,.117,.543];   // KITA[UI.kita] = kamera TCG Pocket ke sisi kita, 1 "SelfField" dan 2 "MultiSelectSelfFields": titik tengah bergeser sekian jarak Bertarung-Cadangan ke arah kita; keduanya sejauh 7,78/8,14 dari kamera biasa dan 3° lebih tegak (kapan dipakai: sisiKita di js/ui.js)
 function bingkai(){const f=Math.tan(cam.fov*Math.PI/360),w=innerWidth,h=innerHeight,A=Z.act(-1),K=[A,...kotak('o').flatMap((b,i)=>b?[Z.ben(i,-1)]:[])],
  r=Math.max(...K.map(k=>Math.abs(k[0])+.5*k[2]))+.15,t=Math.min(...K.map(k=>k[1]-.7*k[2]))-.35,b=Math.max(...K.map(k=>k[1]+.7*k[2]))+.1,
- e=$('pickbar'),on=e.classList.contains('on'),maks=LAYMODE?1/0:h/(2*f*cdT*.891),muat=(x,y0,y1)=>({s:Math.min(maks,(x-w/2)/r,(y1-y0)/(b-t)),y0,y1}),q=[muat(w-8,on?e.offsetTop+e.offsetHeight+8:12,h-12)];   // x: batas kanan layar yang boleh dipakai
+ e=$('pickbar'),on=e.classList.contains('on'),maks=h/(2*f*cdT*.891),muat=(x,y0,y1)=>({s:Math.min(maks,(x-w/2)/r,(y1-y0)/(b-t)),y0,y1}),q=[muat(w-8,on?e.offsetTop+e.offsetHeight+8:12,h-12)];   // x: batas kanan layar yang boleh dipakai
  if(on&&LAYMODE)q.push(muat(e.offsetLeft-12,12,h-12));const p=q.reduce((a,c)=>c.s>a.s?c:a),s=p.s;
  return{d:h/(2*f*s),z:Math.min(t-(p.y0-h/2)/s,Math.max(A[1]+(Z.ben(0,-1)[1]-A[1])*.56,b-(p.y1-h/2)/s,.5-9*mat.scale.y+h/(2*s)))}}   // batas terakhir: tepi alas (±9 satuan) tidak ikut terlihat
 /* camFx(k,z,q) = zoom sesaat (q: geser x, sudut el, putar rl, tetapan waktu t ms); camFx() = kembali ke posisi diam: papan utuh, atau sisi Bot selama UI.pan (js/ui.js).
