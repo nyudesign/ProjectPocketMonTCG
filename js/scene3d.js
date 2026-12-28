@@ -194,7 +194,8 @@ const SEG6=r=>[[0,0],[0,-5.76],[0,5.76],[5,-2.88],[5,2.88],[-5,-2.88],[-5,2.88]]
   larang:[['#f23e44','#f28593','M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8.98 7.05A5.8 5.8 0 0 1 16.95 15.02zM15.02 16.95A5.8 5.8 0 0 1 7.05 8.98z',0]]},
  EFN={naik:'Menguat',turun:'Melemah',baik:'Efek baik',buruk:'Efek buruk',medan:'Efek buruk dari Stadium',lindung:'Terlindung',larang:'Dilarang'},EFT={},
  efSvg=k=>`<svg class="efi" viewBox="0 0 24 24" role="img" aria-label="${EFN[k]}"><circle cx="12" cy="12" r="11.6" fill="#f8fafc"/>${EFP[k].map(([a,b,d,w],i)=>`<defs><linearGradient id="ef-${k}${i}" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="${d}" fill="url(#ef-${k}${i})" stroke="url(#ef-${k}${i})" stroke-width="${w}" stroke-linejoin="round"/>`).join('')}</svg>`,
- efTex=k=>EFT[k]||(EFT[k]=ctex(192,192,x=>{x.scale(7,7);x.translate(1.7,1.4);x.save();x.shadowColor='rgb(15 23 42/.5)';x.shadowBlur=9;x.shadowOffsetX=3;x.shadowOffsetY=5;x.fillStyle='#f8fafc';x.beginPath();x.arc(12,12,11.6,0,7);x.fill();x.restore();
+ cakram=(x,c)=>{x.scale(7,7);x.translate(1.7,1.4);x.save();x.shadowColor='rgb(15 23 42/.5)';x.shadowBlur=9;x.shadowOffsetX=3;x.shadowOffsetY=5;x.fillStyle=c;x.beginPath();x.arc(12,12,11.6,0,7);x.fill();x.restore()},
+ efTex=k=>EFT[k]||(EFT[k]=ctex(192,192,x=>{cakram(x,'#f8fafc');
   for(const[a,b,d,w]of EFP[k]){const g=x.createLinearGradient(0,4,0,20),P=new Path2D(d);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=x.strokeStyle=g;x.fill(P);if(w){x.lineWidth=w;x.lineJoin='round';x.stroke(P)}}})),   // tepi kanvas 1,7 satuan: tempat bayangan
  efMesh=(p,s)=>{const m=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));m.userData.s=s;m.scale.set(s,s,1);p.add(m);return m},
  EFX=.42,EFY=.34,EFS=.31,   // letak & garis tengah ikon di kartu (lokal: lebar kartu = 1), di bawah panel HP, tepi kanan
@@ -213,7 +214,8 @@ function efSisi(){let pesan=null;for(const sd of['p','o']){const o=EFD[sd]||(EFD
 function efGanti(now){const n=now/1600|0,g=o=>{const m=o&&o.em;if(!m)return;const I=o.ei||[];m.visible=I.length>0;if(m.visible){const t=efTex(I[n%I.length]);if(m.material.map!==t){m.material.map=t;m.material.needsUpdate=true}}};for(const o of OV.values())g(o);g(EFD.p);g(EFD.o)}
 /* efek di titik papan x,z: teks tooltip */
 function efTip(x,z){for(const sd of['p','o']){const o=EFD[sd],[a,b,s]=efDi(sd);if(o&&o.el&&o.el.length&&Math.hypot(x-a,z-b)<s*.6)return efTeks(o.el)}
- for(const[id,o]of OV){const T=LI.get(id);if(o.el&&o.el.length&&T&&Math.hypot(x-T.x-EFX*T.s,z-T.z+EFY*T.s)<EFS*.6*T.s)return efTeks(o.el)}return''}
+ for(const[id,o]of OV){const T=LI.get(id),k=T&&(o.bset||[]).find((_,i)=>{const[a,b]=KDXY(i);return Math.hypot(x-T.x-a*T.s,z-T.z+b*T.s)<KDS*.5*T.s});if(k)return`${CONDN[k]}: ${ISTILAH.find(q=>q[1]===CONDN[k])[2]}`;
+  if(o.el&&o.el.length&&T&&Math.hypot(x-T.x-EFX*T.s,z-T.z+EFY*T.s)<EFS*.6*T.s)return efTeks(o.el)}return''}
 const TBW=.32,TBH=.226,TBXY=i=>[-.43,.14-i*.3],TBG=(()=>{const g=new THREE.PlaneGeometry(TBW,TBH),u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,.19+u.getX(i)*.62,.52+u.getY(i)*.313);return g})(),
  TBF=[[.075,0x17181c],[.045,0xffd21f]].map(([k,c])=>[new THREE.PlaneGeometry(TBW+k,TBH+k),new THREE.MeshBasicMaterial({color:c,transparent:true,depthWrite:false})]);
 function toolBox(c,i){const g=new THREE.Group(),p=new THREE.Mesh(TBG,new THREE.MeshBasicMaterial({map:cardTex(c),transparent:true,depthWrite:false}));TBF.forEach(([a,m],j)=>{const q=new THREE.Mesh(a,m);q.position.z=j*.004;g.add(q)});p.position.z=.008;g.add(p);g.position.set(...TBXY(i),.05);return g}
@@ -225,7 +227,7 @@ const coinTex={};const coinT=v=>coinTex[v]||(coinTex[v]=ctex(128,128,(x,w,h)=>{c
  x.fillStyle='#fff';x.strokeStyle='#0009';x.lineWidth=7;x.lineJoin='round';x.font='900 '+(v>=100?50:62)+'px '+FONT;x.textAlign='center';x.textBaseline='middle';x.strokeText(v,64,66);x.fillText(v,64,66)}));
 const CG=new THREE.CircleGeometry(.5,28),PG=new THREE.PlaneGeometry(1,1),COINR={10:.17,50:.21,100:.25};
 const coinsFor=d=>{const r=[];while(d>=100){r.push(100);d-=100}while(d>=50){r.push(50);d-=50}while(d>=10){r.push(10);d-=10}return r};
-const tokXY=(i,nb,tl)=>{const r=(i/5)|0;return[tl?-.18+i%5*.14+(r%2?.07:0):-.36+i%5*.18+(r%2?.09:0),(nb?.42-nb*.22:.12)-r*.17]};   // posisi lokal token damage ke-i di kartu: baris berisi 5, di bawah nb badge kondisi, di kanan kotak Tool bila ada (tl)
+const tokXY=(i,nb,tl)=>{const r=(i/5)|0;return[tl?-.18+i%5*.14+(r%2?.07:0):-.36+i%5*.18+(r%2?.09:0),(nb?.18:.12)-r*.17]};   // posisi lokal token damage ke-i di kartu: baris berisi 5, di bawah baris ikon kondisi (nb: jumlahnya), di kanan kotak Tool bila ada (tl)
 /* panel HP di pojok kanan atas kartu: angka besar menyembul di atas kartu, bar tebal, ikon tipe; latar = warna bingkai kartu.
    HP berubah: angka menghitung naik/turun dgn ▲ hijau / ▼ merah, jejak merah muda menyusul bar yang turun, hijau muda mendahului saat pulih */
 const ICT={},TYC2={G:'#22c55e',W:'#0ea5e9',F:'#b45309',L:'#facc15',M:'#9ca3af',N:'#7c3aed',D:'#3b2f5c',P:'#a855f7',R:'#ef4444',C:'#e5e7eb'};
@@ -320,15 +322,24 @@ function glowUpd(s){if(!RMO)for(const k in ORBFX_M)for(const m of ORBFX_M[k]){co
  for(const k in GLOW_M){const m=GLOW_M[k],f=.8+.2*Math.sin(s*2.4+k.charCodeAt(0));m.forEach((x,i)=>x.opacity=GLA[i]*f*(GLK[k]||1));if(k==='prism'){m[0].color.setHSL(s*.1%1,.95,.62);m[1].color.copy(m[0].color)}}}
 const cntTex=n=>NT[n]||(NT[n]=ctex(128,128,(x)=>{x.beginPath();x.arc(64,64,58,0,7);x.fillStyle='#0f2a43';x.fill();x.lineWidth=8;x.strokeStyle='#fff';x.stroke();x.font=`900 ${n>9?68:90}px `+FONT;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(String(n),64,70)}));   // jumlah Energi sejenis (badge)
 /* kondisi khusus: [ikon, warna, nama]. Badge = pil berwarna berikon + nama di sisi kiri kartu; saat baru didapat muncul label besar (statusPop) */
-const BADGE={asleep:['zzz','#2563eb','TIDUR'],confused:['dizzy','#db2777','PUSING'],paralyzed:['zap','#ca8a04','LUMPUH'],poison:['skull','#7e22ce','RACUN'],burn:['flame','#dc2626','LUKA BAKAR']},BDT={};   // nama resmi kartu Indonesia
-const badgeT=k=>BDT[k]||(BDT[k]=ctex(320,100,x=>{const[n,c,t]=BADGE[k];x.shadowColor='#0008';x.shadowBlur=8;x.shadowOffsetY=3;rr(x,6,6,308,84,42);x.fillStyle=c;x.fill();x.shadowColor='transparent';x.lineWidth=6;x.strokeStyle='#fff';x.stroke();
- x.fillStyle='#ffffff30';x.beginPath();x.arc(48,48,30,0,7);x.fill();icDraw(x,n,48,48,42,'#fff');x.fillStyle='#fff';x.font='900 34px '+FONT;x.textBaseline='middle';x.fillText(t,90,50,214)}));
+/* Kondisi Khusus: cakram dua warna ala TCG Pocket, digambar ulang sebagai vektor menurut ukuran ikon aslinya (kotak 106, cakram r 51), berbingkai putih.
+   KDP: [warna muda, warna tua, bentuk warna tua, garis warna muda, tebal garis]. Satu gambar untuk papan (tekstur) dan menu (SVG) */
+const KDP={poison:['#d480b1','#69308d','M2.1 51C10 51 17.6 58 17.6 68a6 6 0 0 0 12 0V46.8a9.2 9.2 0 0 1 18.4 0V56.5a11 11 0 0 0 22 0V54.5a6 6 0 0 1 12 0V70.5a4 4 0 0 0 8 0V58C90 50 95.5 44.5 102.9 42.5A51 51 0 1 1 2.1 51z'],
+ burn:['#f5ad54','#e50012','M7.5 76C8 64 13 54 22.2 47.5C22 55 23.5 62 26.3 67.5C35 64 40 56 39 48C39.2 44 38.8 41 38.3 37.7C58 40 70 52 74.3 71.7C80 67 83 58 81 53.5C80.5 51 80 49 79.2 47.5C90 53 97 63 98.5 76A51 51 0 0 1 7.5 76z'],
+ asleep:['#87cee4','#006ebb','M9.6 79.7C24 84 40 82.5 56 74.7C70 67.6 86 65.8 100.5 71.5A51 51 0 0 1 9.6 79.7zM55.3 37.8H78V43.2L65.2 57.6H78V63H55.3V57.6L68.4 43.3H55.3zM29.7 50.2H48.2V56L39 65.5H48.2V71H29.7V65.2L38.7 55.8H29.7z'],
+ confused:['#b4d580','#009640','M9.1 79A44 42.3 0 0 1 96.9 79A51 51 0 0 1 9.1 79z','M27.6 97.2Q21.5 91 21.5 82A31.2 31.2 0 0 1 52.7 50.8A29.5 29 0 0 1 82.2 79.8A22.5 21.6 0 0 1 59.7 101.4A23 19.6 0 0 1 36.7 81.8A16 15.5 0 0 1 52.7 66.3A14.1 12.5 0 0 1 66.8 78.8A7.5 8.7 0 0 1 59.3 87.5Q52.6 87 52.3 81.3',4.6],
+ paralyzed:['#faee42','#eea800','M3.9 66.8L9.7 64.3 12.2 52.7 24.7 51.8 31.3 41.7 43 45 53 38 63 45 74.7 41.7 81.7 51.8 94.2 52.7 96.7 64.3 102.1 66.8A51 51 0 0 1 3.9 66.8z','M17.2 79.7L21.3 69.7 30.8 70.8 35.8 61.3 45.2 64.7 53 57.2 60.8 64.7 70.2 61.3 75.2 70.8 84.7 69.7 88.8 79.7M29.7 92.2L33 84.3 41 84.7 45.5 77.5 53 80.8 60.5 77.5 65 84.7 73 84.3 76.3 92.2',5]},
+ KDK=10.8/51,KDT={},   // KDK: skala kotak 106 ke cakram di kotak 24
+ kdSvg=k=>{const[a,b,d,g,w]=KDP[k];return`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><g transform="translate(12 12) scale(${KDK}) translate(-53 -53)"><circle cx="53" cy="53" r="51" fill="${a}"/><path d="${d}" fill="${b}"/>${g?`<path d="${g}" fill="none" stroke="${a}" stroke-width="${w}"/>`:''}</g></svg>`},
+ kdTex=k=>KDT[k]||(KDT[k]=ctex(192,192,x=>{const[a,b,d,g,w]=KDP[k];cakram(x,'#fff');x.translate(12,12);x.scale(KDK,KDK);x.translate(-53,-53);x.fillStyle=a;x.beginPath();x.arc(53,53,51,0,7);x.fill();x.fillStyle=b;x.fill(new Path2D(d));if(g){x.strokeStyle=a;x.lineWidth=w;x.stroke(new Path2D(g))}})),
+ KDS=.29,KDXY=i=>[-.36+i*.26,.42];   // garis tengah & letak di kartu: sebaris dari tepi kiri, di atas kotak Tool, tiga pun tidak menyentuh ikon efek
+const BADGE={asleep:['#006ebb','TIDUR'],confused:['#00823a','PUSING'],paralyzed:['#eea800','LUMPUH'],poison:['#69308d','RACUN'],burn:['#e50012','LUKA BAKAR']};   // warna pelat (tulisan di atasnya kontras >= 4,5) dan nama resmi kartu Indonesia
 /* kondisi khusus hilang (Checkup, mundur, evolusi, item): label hijau "PULIH" berikon kondisi + cleanseFx */
-function statusCure(k,P,g){if(RMO)return;const[n,c]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp cure';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
- e.innerHTML=`<i>${ic(n)}</i><b>PULIH</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700);if(g)cleanseFx(g,parseInt(c.slice(1),16))}
+function statusCure(k,P,g){if(RMO)return;const[c]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp cure';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
+ e.innerHTML=`${kdSvg(k)}<b>PULIH</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700);if(g)cleanseFx(g,parseInt(c.slice(1),16))}
 const ROTC=['asleep','confused','paralyzed'];
-function statusPop(k,P,i){if(RMO)return;if(UI.pan&&!UI.want)panTahan(1900);const[n,c,t]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight+i*70}px;--c:${c}`;   // i: dua kondisi sekaligus bersusun, tidak bertumpuk
- e.innerHTML=`<i>${ic(n)}</i><b>${t}</b>`;document.body.append(e);setTimeout(()=>e.remove(),2100)}
+function statusPop(k,P,i){if(RMO)return;if(UI.pan&&!UI.want)panTahan(1900);const[c,t]=BADGE[k],v=P.clone().project(cam),e=document.createElement('div');e.className='stp '+k;e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight+i*70}px;--c:${c}`;   // i: dua kondisi sekaligus bersusun, tidak bertumpuk
+ e.innerHTML=`${kdSvg(k)}<b>${t}</b>`;document.body.append(e);setTimeout(()=>e.remove(),2100)}
 function orbList(mon){if(mon.en.length<=4)return mon.en.map(e=>[orbKey(e),0]);const c=new Map();for(const e of mon.en){const k=orbKey(e);c.set(k,(c.get(k)||0)+1)}return[...c]}
 function ovBuild(o,mon){
  if(!o.pill){const c=document.createElement('canvas');c.width=HPW;c.height=HPH;o.cx=c.getContext('2d');o.tex=new THREE.CanvasTexture(c);o.tex.anisotropy=4;o.pill=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:o.tex,transparent:true,depthWrite:false}));o.pill.scale.set(HPW*HPK/1024,HPH*HPK/1024,1);o.pill.position.set(.5+(HPW/2-416)*HPK/1024,.7+(102+HPT-HPH/2)*HPK/1024,-.03);o.g.add(o.pill);o.sub=new THREE.Group();o.g.add(o.sub)}   // panel .015 di atas kartu: di kamera miring (desktop) tak bergeser dari HP cetak kartu
@@ -341,12 +352,12 @@ function ovBuild(o,mon){
  const bd=[];if(mon.sp)bd.push(mon.sp);if(mon.poison)bd.push('poison');if(mon.burn)bd.push('burn');
  const bp=o.bpop||(o.bpop={}),cg=M.get(mon.id);
  const baru=o.bset?bd.filter(k=>!o.bset.includes(k)):[];if(baru.length)say(`${cname(mon.card)} ${baru.some(k=>ROTC.includes(k))?'sekarang':'terkena'} ${baru.map(k=>CONDN[k]).join(' dan ')}`,2600);
- for(const k of baru)if(!RMO){bp[k]=now;const c=parseInt(BADGE[k][1].slice(1),16),T=cg&&cg.userData.t,q=T?new THREE.Vector3(T.x,T.y,T.z):cg?cg.position:o.g.position;/* slot tujuan: kartu yang baru ditarik mungkin masih terbang */ring(q.x,q.z,c);burst(q.x,q.z,c,40,1.8,.18);for(const d of[450,900])setTimeout(()=>burst(q.x,q.z,c,26,1.1,.2),d);statusPop(k,q,baru.indexOf(k));if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, gelombang, kartu bergetar
+ for(const k of baru)if(!RMO){bp[k]=now;const c=parseInt(BADGE[k][0].slice(1),16),T=cg&&cg.userData.t,q=T?new THREE.Vector3(T.x,T.y,T.z):cg?cg.position:o.g.position;/* slot tujuan: kartu yang baru ditarik mungkin masih terbang */ring(q.x,q.z,c);burst(q.x,q.z,c,40,1.8,.18);for(const d of[450,900])setTimeout(()=>burst(q.x,q.z,c,26,1.1,.2),d);statusPop(k,q,baru.indexOf(k));if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, gelombang, kartu bergetar
  if(o.bset)for(const k of o.bset)if(!bd.includes(k)&&!(ROTC.includes(k)&&bd.some(x=>ROTC.includes(x))))statusCure(k,cg?cg.position:o.g.position,cg);   // pulih (bukan diganti kondisi rotasi lain)
  o.bset=bd;
  const tls=toolsOf(mon);o.tb={};tls.forEach((t,i)=>{const b=o.tb[t.id]=toolBox(t,i);o.sub.add(b);if(o.tl&&!o.tl.includes(t.id)&&!RMO){b.scale.setScalar(.001);FXL.push({o:new THREE.Object3D(),t0:now+330,dur:360,upd(p){if(p>=0)b.scale.setScalar(bkOut(p))}});setTimeout(()=>b.scale.setScalar(1),760)}});o.tl=tls.map(t=>t.id);   // Tool baru: kotaknya timbul begitu kartunya masuk (tuck)
- bd.forEach((k,i)=>{const b=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:badgeT(k),transparent:true,depthWrite:false})),W=.6,H=.1875;b.scale.set(W,H,1);b.position.set(tls.length?.04:-.18,.42-i*.22,.035);o.sub.add(b);
-  if(bp[k]&&now-bp[k]<1500){b.scale.set(.001,.001,1);FXL.push({o:new THREE.Object3D(),t0:bp[k]+1250,dur:700,upd(p){if(p<0)return;const f=p<.55?1.35*Math.sin(p/.55*Math.PI/2):1.35-.35*(p-.55)/.45;b.scale.set(W*f,H*f,1)}})}});   // badge timbul sesudah label besar
+ bd.forEach((k,i)=>{const b=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:kdTex(k),transparent:true,depthWrite:false}));b.scale.set(KDS,KDS,1);b.position.set(...KDXY(i),.055);o.sub.add(b);
+  if(bp[k]&&now-bp[k]<1500){b.scale.set(.001,.001,1);FXL.push({o:new THREE.Object3D(),t0:bp[k]+1250,dur:700,upd(p){if(p<0)return;const f=p<.55?1.35*Math.sin(p/.55*Math.PI/2):1.35-.35*(p-.55)/.45;b.scale.set(KDS*f,KDS*f,1)}})}});   // ikon timbul sesudah label besar
  coinsFor(cd).forEach((v,i)=>{const c=new THREE.Mesh(CG,new THREE.MeshBasicMaterial({map:coinT(v),transparent:true,depthWrite:false})),[tx,ty]=tokXY(i,bd.length,tls.length);c.scale.setScalar(COINR[v]);c.position.set(tx,ty,.03+i*.001);o.sub.add(c)});   // baris berisi 5, di bawah badge kondisi
  const OL=orbList(mon),st=Math.min(.25,.75/Math.max(1,OL.length-1));OL.forEach(([k,n],i)=>{const px=-.375+i*st,sg=orbMesh(k);   // >4 kelompok: rapatkan supaya tetap di lebar kartu
 sg.userData.slot=i;sg.position.set(px,-.55,0);o.sub.add(sg);
@@ -505,8 +516,8 @@ const STX={};const stex=k=>STX[k]||(STX[k]=ctex(64,64,(x)=>{
  else if(k==='z'){x.font='900 54px '+FONT;x.textAlign='center';x.textBaseline='middle';x.lineWidth=7;x.strokeStyle='#1e3a8a';x.strokeText('Z',32,34);x.fillStyle='#fff';x.fillText('Z',32,34)}
  else if(k==='star'){x.fillStyle='#fff';x.beginPath();for(let i=0;i<10;i++){const r=i%2?11:28,a=-Math.PI/2+i*Math.PI/5;x.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r)}x.closePath();x.fill()}
  else{const g=x.createRadialGradient(32,32,1,32,32,26);g.addColorStop(0,'#fff');g.addColorStop(.3,'#fff6a0');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)}}));
-const EMK={poison:{tex:'bub',n:34,size:.27,rate:.35,col:[.85,.45,1]},burn:{tex:'flame',n:38,size:.42,rate:.9,col:[1,.5,.08]},asleep:{tex:'z',n:7,size:.52,rate:.22,col:[.7,.85,1]},confused:{tex:'star',n:7,size:.36,rate:.4,col:[1,.6,.9]},paralyzed:{tex:'spark',n:30,size:.36,rate:2.4,col:[1,.95,.4]}},
- STC={poison:0x9333ea,burn:0xf97316,asleep:0x1e3a8a,confused:0xec4899,paralyzed:0xfacc15};   // warna tint & bingkai kartu per kondisi
+const EMK={poison:{tex:'bub',n:34,size:.27,rate:.35,col:[.85,.45,1]},burn:{tex:'flame',n:38,size:.42,rate:.9,col:[1,.5,.08]},asleep:{tex:'z',n:7,size:.52,rate:.22,col:[.7,.85,1]},confused:{tex:'star',n:7,size:.36,rate:.4,col:[.72,1,.55]},paralyzed:{tex:'spark',n:30,size:.36,rate:2.4,col:[1,.95,.4]}},
+ STC={poison:0x9333ea,burn:0xf97316,asleep:0x1e3a8a,confused:0x16a34a,paralyzed:0xfacc15};   // warna tint & bingkai kartu per kondisi
 const CF=new Map();
 function mkEm(kind){const k=EMK[kind],n=k.n,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));
  const p=new THREE.Points(geo,new THREE.PointsMaterial({size:k.size,map:stex(k.tex),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;scene.add(p);
@@ -514,7 +525,7 @@ function mkEm(kind){const k=EMK[kind],n=k.n,geo=new THREE.BufferGeometry();geo.s
  if(kind==='paralyzed'){const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3*2*8*3),3));o.bolt=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xfff27a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));o.bolt.frustumCulled=false;scene.add(o.bolt)}
  return o}
 /* per kartu berkondisi: emitter partikel per kondisi + tint warna di atas gambar kartu + bingkai bercahaya (warna bergantian bila >1 kondisi) */
-const cfVis=()=>{const t=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false})),f=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:RG[0].material.map,color:0xffffff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(t,f);return{t,f}};
+const cfVis=()=>{const t=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false})),f=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:RG[0].material.map,color:0xffffff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));t.renderOrder=f.renderOrder=-.5;scene.add(t,f);return{t,f}};   // -.5: di bawah panel HP, ikon, dan token, supaya warnanya tidak ikut pudar
 function cfSync(id,mon,on){   // kondisi yang hilang tak langsung dihapus: memudar keluar (out) di cfUpdate
  let cf=CF.get(id);const want=[],now=performance.now();if(on){if(mon.sp)want.push(mon.sp);if(mon.poison)want.push('poison');if(mon.burn)want.push('burn')}
  if(!cf){if(!want.length)return;cf={};CF.set(id,cf)}

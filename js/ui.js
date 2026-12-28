@@ -106,7 +106,7 @@ function closeAll(){if(UI.wl)wantLook(0);if(UI.lempar){UI.lempar=0;DS=null;daduT
 FX.log=(t,q)=>{if($('lg').classList.contains('on'))lgIsi();if(!q&&!/^(Kamu|Giliran \d)/.test(t))say(t,2400,/^Bot/.test(t)||G.cur==='o'?'bot':'info')};   // aksi Bot & hasil efek tampil sebagai pesan singkat
 FX.sync=()=>{sync();const d=UI.disc;if($('disc').classList.contains('on')&&G[d.sd].discard.length!==d.n)discIsi(d.sd,d.f)};
 /* --- Zoom --- */
-const spChip=m=>[m.sp==='asleep'?ic('zzz')+' Tidur':'',m.sp==='confused'?ic('dizzy')+' Pusing':'',m.sp==='paralyzed'?ic('zap')+' Lumpuh':'',m.poison?ic('skull')+' Racun':'',m.burn?ic('flame')+' Luka Bakar':''].filter(Boolean);
+const spChip=m=>conds(m).map(k=>`${kdSvg(k)} ${CONDN[k]}`);
 const KIND={item:'Item',supporter:'Supporter',tool:'Pokémon Tool',stadium:'Stadium',energy:'Energi Dasar',senergy:'Energi Spesial'};
 /* deskripsi kartu untuk orang awam (zoom Susun Deck + zoom pertandingan), dengan pola menu Pokémon (#am: .amh, .amr/.amt): tiap bagian kartu diberi kalimat biasa, lalu arti istilah yang muncul di kartu itu.
    Teks efek resmi tidak diubah. Arti Kondisi Khusus mengikuti engine.js (Pemeriksaan Pokémon; serangan saat Pusing) */
@@ -285,7 +285,7 @@ const UIDEC={
  mon:o=>wantStart(o,['promote','retreat','gust'].includes(o.ctx)),
  cards:o=>panelPick({...o,max:o.max,min:o.min||0}),
  pay:o=>panelPay(o),
- cond:o=>dlg(`<h2>Pulihkan kondisi mana?</h2><p>${cname(o.mon.card)} sedang ${o.conds.map(k=>CONDN[k]).join(' dan ')}.</p>`,o.conds.map(k=>[`${ic(BADGE[k][0])} ${CONDN[k]}`,k,'go'])),   // Lumiose Galette
+ cond:o=>dlg(`<h2>Pulihkan kondisi mana?</h2><p>${cname(o.mon.card)} sedang ${o.conds.map(k=>CONDN[k]).join(' dan ')}.</p>`,o.conds.map(k=>[`${kdSvg(k)} ${CONDN[k]}`,k,'go'])),   // Lumiose Galette
  abNow:o=>new Promise(res=>monMenu(o.mon,'p',res)),   // Ability "saat dimainkan dari tangan" (E-05/E-06: diputuskan saat itu juga): menu miring, hanya Pakai/Lewati
  confirm:o=>dlg(`<h2>${o.title}</h2><p>${cardTx(o.tx)}</p>`,[['Pakai',true,'go'],['Lewati',false,'ghost',1]]),
  choice:o=>dlg(`<h2>${o.title}</h2>${o.tx?`<p>${cardTx(o.tx)}</p>`:''}`,o.opts.map((t,i)=>[t,i,i?'ghost':'go'])),   // kartu "pilih salah satu efek"
