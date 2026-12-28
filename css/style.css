@@ -20,7 +20,7 @@
 body{margin:0;height:100%;position:relative;overflow:hidden;background:var(--ink);color:var(--paper);font:500 14px/1.45 var(--fb);user-select:none;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 
 ::selection{background:var(--blued);color:#fff}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}   /* fixed, bukan absolute: html diberi bantalan area aman (poni), sedangkan semua hitungan posisi memakai layar penuh (innerHeight) */
 button,select,summary,label[for]{cursor:pointer}button:disabled,select:disabled{cursor:not-allowed}
 :focus-visible{outline:2px solid var(--yel);outline-offset:2px}
 h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:.01em}
@@ -35,9 +35,9 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:.01em}
 .b.ib{min-width:40px;padding:9px}
 .x{display:inline-grid;place-items:center;border:0;background:var(--ink3);color:var(--paper);width:36px;height:36px;border-radius:50%;box-shadow:var(--cap);flex:none}.x:hover{background:#383a40}
 /* ---- layar menu / pilih deck / susun deck ---- */
-.scr{position:absolute;inset:0;display:none;z-index:30;overflow:auto;background:var(--ink);color:var(--paper);padding:12px}.scr.on{display:flex}
+.scr{position:fixed;inset:0;border:0 solid transparent;border-width:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);display:none;z-index:30;overflow:auto;background:var(--ink);color:var(--paper);padding:12px}.scr.on{display:flex}
 /* menu utama: kolom kiri (judul, tombol), kanan kartu deck bawaan sebagai "main cepat"; garis tengah Poké Ball di belakang */
-#menu{padding:0;background:radial-gradient(120% 80% at 75% 40%,#1f2024 0%,var(--ink) 62%)}
+#menu{padding:0;background:radial-gradient(120% 80% at 75% 40%,#1f2024 0%,var(--ink) 62%) border-box}
 #menu::before{content:'';position:absolute;left:0;right:0;top:58%;height:2px;background:rgb(240 239 236/.09);pointer-events:none}
 #menu::after{content:'';position:absolute;left:calc(50% + clamp(120px,22vw,330px));top:58%;width:clamp(130px,16vw,220px);aspect-ratio:1;border:2px solid rgb(240 239 236/.09);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 .mwrap{position:relative;z-index:1;width:min(1220px,100%);margin:auto;padding:clamp(20px,5vw,72px);display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);grid-template-areas:"head show" "nav show";column-gap:clamp(24px,5vw,72px);row-gap:22px;align-items:start}
@@ -89,25 +89,25 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:.01em}
 @media (max-height:520px) and (min-aspect-ratio:1/1){#pre{padding-block:8px}#pre.on{gap:4px 16px}.kb{width:56px;height:67px}#pre-sp dl{gap:16px}#pre-sp dd{font-size:18px}#pre-sp p{font-size:13.5px}#pre-go{min-height:46px}}
 /* ---- HUD dalam pertandingan ---- */
 /* sisa Kartu Point: menempel di tepi dalam bingkai kipasnya (--x, --y dari fit()), sisi luar rata dengan bingkai */
-.hud{position:absolute;display:none;width:fit-content;padding:5px 8px 5px 6px;background:var(--ink-a);border-radius:var(--rs);z-index:5}.hud:has(.pips:empty){visibility:hidden}
+.hud{position:fixed;display:none;width:fit-content;padding:5px 8px 5px 6px;background:var(--ink-a);border-radius:var(--rs);z-index:5}.hud:has(.pips:empty){visibility:hidden}
 body.bt .hud{display:flex}
 #hudt{top:calc(var(--y) + 4px);right:var(--x)}#hudb{bottom:calc(var(--y) + 4px);left:var(--x)}
 #hudt .ic{color:#ff6b70}#hudb .ic{color:#7da2ff}
 .hud .nm{display:flex;align-items:center;gap:6px}.hud .ic{width:14px;height:14px}
 .pips{display:flex;gap:3px}.pips i{width:8px;height:8px;border-radius:2.5px;border:1px solid #6b6d75;background:transparent}.pips i.on{background:var(--yel);border-color:var(--yel)}
-#bbar{position:absolute;right:8px;bottom:calc(6px + env(safe-area-inset-bottom,0px));display:none;gap:4px;z-index:5;padding:4px;background:var(--ink-a);border-radius:13px}body.bt #bbar{display:flex}
+#bbar{position:fixed;right:8px;bottom:calc(6px + env(safe-area-inset-bottom,0px));display:none;gap:4px;z-index:5;padding:4px;background:var(--ink-a);border-radius:13px}body.bt #bbar{display:flex}
 #bbar .b{min-height:36px;padding:7px 11px 9px;font-size:13px;min-width:36px}
 #bbar .b::after{content:'';position:absolute;inset:-4px 0}   /* area tap ≥44px tanpa memperbesar tampilan */
 .btns{display:flex;gap:5px}
 #b-end{gap:4px}#b-end.habis{animation:habis 1.8s ease-in-out infinite;box-shadow:0 0 0 3px #38d9ff,0 0 14px 3px rgb(56 217 255/.7)}@keyframes habis{50%{box-shadow:0 0 0 2px rgb(56 217 255/.7),0 0 6px rgb(56 217 255/.3)}}   /* habis: tidak ada langkah penting lagi (stepsLeft), saatnya akhiri giliran */
 #b-end.ready{--bg:var(--yel);--fg:var(--ink);--lip:rgb(0 0 0/.25)}
 /* ---- pesan singkat (toast) & petunjuk langkah ---- */
-#msg{position:absolute;top:calc(46px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-12px);width:max-content;max-width:min(92vw,560px);display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;background:var(--ink-a);color:var(--paper);border-radius:var(--r);font:600 14px/1.35 var(--fb);text-align:left;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:6}
+#msg{position:fixed;top:calc(46px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-12px);width:max-content;max-width:min(92vw,560px);display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;background:var(--ink-a);color:var(--paper);border-radius:var(--r);font:600 14px/1.35 var(--fb);text-align:left;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:6}
 #msg.on{opacity:1;transform:translate(-50%,0)}
 #msg>i{font-style:normal;flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--blue);color:#fff}#msg>i .ic{width:18px;height:18px}
 #msg.warn>i{background:var(--yel);color:var(--ink)}#msg.good>i{background:var(--grn)}#msg.bot>i{background:var(--redd)}
 #cb{display:none;position:absolute;top:calc(100px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:7}
-#pickbar{position:absolute;top:calc(46px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;display:none;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,640px);padding:9px 12px;background:var(--ink-a);color:var(--paper);border-radius:var(--r);font:600 14px/1.35 var(--fb);z-index:9}
+#pickbar{position:fixed;top:calc(46px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;display:none;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,640px);padding:9px 12px;background:var(--ink-a);color:var(--paper);border-radius:var(--r);font:600 14px/1.35 var(--fb);z-index:9}
 #pickbar.on{display:flex;animation:pop .2s}#pickbar .b{min-height:36px;padding:6px 12px 8px;font-size:13.5px}#pk-st{display:none;align-items:center;gap:6px}#pk-k{font:700 16px var(--fd);min-width:34px;text-align:center}
 #pk-st .b .ic{vertical-align:middle}
 #pickbar.near{left:0;top:0;right:auto;transform:translateX(-50%);max-width:min(92vw,380px)}
