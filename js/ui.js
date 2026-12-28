@@ -356,8 +356,8 @@ Object.assign(FX,{
   const g=M.get(id);if(!g){await sleep(300);return}const u=g.userData,p=g.position;u.sh=1.6;u.fl=1;shake(.22);getar([25,40,55]);ring(p.x,p.z,0xff4d4d);burst(p.x,p.z,0xffffff,40,2.4);burst(p.x,p.z,0xff5a3c,50,2.2,.2);flashc('#ff3b3b');
   await sleep(RMO?100:420);u.ko=1;u.lift=.8;u.stz=(Math.random()<.5?-1:1)*.35;await sleep(RMO?100:430)},
  /* evolusi ala TCG Pocket, satu timeline tanpa jeda (evoCurve di loop): kartu evolusi langsung meluncur menumpuk di atas Pokémon (0-0,3 dtk),
-    kartu menyala putih-cyan saat ditukar, kartu baru terangkat & membesar dgn sinar cyan di belakangnya, turun lagi ke slot (s/d 1,35 dtk) lalu
-    dinding cahaya berdiri di sekeliling kartu. Warnanya cyan untuk semua tipe; layar bergetar hanya untuk Pokémon bernilai lebih dari 1 Kartu Point. HP baru berubah sesudah mendarat (o.hold) */
+    kartu baru terangkat & membesar tanpa efek, garis tipis melesat ke arahnya dan kartunya memutih, turun lagi ke slot (s/d 1,35 dtk) lalu
+    garis cahaya tipis naik dari kartu dan bingkainya memudar. Warnanya cyan untuk semua tipe; layar bergetar hanya untuk Pokémon bernilai lebih dari 1 Kartu Point. HP baru berubah sesudah mendarat (o.hold) */
  evolve:async id=>{const T0=performance.now(),o=OV.get(id);if(o)o.hold=T0+(RMO?0:1380);sync();const g=M.get(id),it=LI.get(id),mon=it&&it.mon;if(!g||!mon)return;
   const u=g.userData,nc=mon.card,oc=mon.under[mon.under.length-1],P=new THREE.Vector3(it.x,it.y,it.z),col=0x2ff3ff;
   if(RMO||!oc){ring(P.x,P.z,0xfcd34d);u.pop=1;return}
@@ -367,9 +367,8 @@ Object.assign(FX,{
   FXL.push({o:gh,t0:T0,dur:300,upd(p){const e=1-(1-p)**3;gh.position.set(a.x+(P.x-a.x)*e,a.y+(P.y+.03-a.y)*e,a.z+(P.z-a.z)*e);gh.rotation.x=r0+(-Math.PI/2-r0)*e;gh.scale.setScalar(s0+(it.s-s0)*e)}});
   const halo=(c,dur,f,d=0)=>{const m=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:RG[0].material.map,color:c,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));m.rotation.x=-Math.PI/2;scene.add(m);
    FXL.push({o:m,t0:performance.now()+d,dur,upd(p){if(p<0)return;m.position.set(P.x,.21,P.z);f(m,p)}})};
-  halo(0x19ffff,520,(m,p)=>{m.scale.setScalar(it.s*1.16);m.material.opacity=Math.sin(Math.PI*p)});cahayaKartu(gh,'#19ffff',400,{d:120,naik:.45});   // kartu menyala selagi menumpuk
-  await sleep(300);u.evoT=0;sync();cahayaKartu(g,'#19ffff',720,{naik:.02});sunburst(g,col,1050);burst(P.x,P.z,0xb4fafe,30,2);   // tukar ke kartu baru di balik cahaya, langsung terangkat
-  await sleep(1060);dindingCahaya(P,it.s);halo(0x67e8f9,900,(m,p)=>{m.scale.setScalar(it.s*(1.13+p*.06));m.material.opacity=p<.15?p/.15:1-(p-.15)/.85});burst(P.x,P.z,col,26,1.6);if((nc.prize||1)>1)shake(.1);
+  await sleep(300);u.evoT=0;sync();cahayaEvolusi(g,330);   // kartu baru sudah menutupi yang lama: langsung terangkat, cahayanya menyusul di puncak
+  await sleep(1060);dindingCahaya(P,it.s);halo(col,560,(m,p)=>{m.scale.setScalar(it.s*(1.05+p*.07));m.material.opacity=p<.15?p/.15:1-(p-.15)/.85});if((nc.prize||1)>1)shake(.1);
   await sleep(380);u.evo=null},
  /* devolusi: kartu lama ditahan (evoT) sampai pusaran menutupinya di 0,5 dtk; lepas = kartu evolusi yang kembali ke tangan, melayang dari Pokémonnya */
  devolve:async(id,lepas=[])=>{const g=M.get(id),it=LI.get(id);if(!g||!it||RMO){sync();return}const P=new THREE.Vector3(it.x,it.y,it.z);

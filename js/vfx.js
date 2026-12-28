@@ -115,15 +115,12 @@ function benturan(p,T,k=1,besar=0){if(!TVX[T])T='C';const[,,pendar,tua]=TVX[T],h
   N(){mekar(bt('kira',T),.8,n(3.2,2.3),620,{d:110,put:.25});lontar(bt('lidah','_N'),n(11,7),{r1:n(1.25,.95),g:-1.2,s:.5,dur:1000,put:0,at:.5,tua:0xd9a520});mekar(VX.streak,1.5,n(4.6,3.2),460,{d:90,w:0xffe9b0,nb:0,ar:.12});lontar(VX.glow,n(12,6),{w:0xffc234,nb:0,d:200,r1:1.5,g:-.4,s:.26,dur:900})}})[T]()}
 Object.assign(TVX,{_D:['#ffffff','#1cffba','#1cffba',0x35c9a0],_M:['#35484b','#0a1012','#d0ffed',0x788985],_N:['#fff4c9','#ffc234','#ffa500',0xe0a52a],
  poison:['#ffc4e8','#c25cf5','#7a2fe0',0x8a3ae0],burn:['#fff3b8','#ff8b00','#ff3100',0xf0501a],asleep:['#ffffff','#acfefe','#6bd3ff',0x7da2ff],paralyzed:['#ffffff','#ffd100','#ffa600',0xffd23a],confused:['#f3ffb5','#7fd66b','#169311',0x7cc47a],pulih:['#ffffff','#e2ff68','#c6f03a',0xd8f58a],sembuh:['#ffffff','#ffda00','#ffda00',0xffe680]});   // kilat putih bertepi hijau laut (Kegelapan), petir gelap (Logam), api emas (Naga)
-/* titik tepat di belakang g dilihat dari kamera (sejauh k): sinar evolusi tampak memancar dari balik kartu, kartu menutupi pusatnya */
-const behind=(g,k=2)=>g.position.clone().add(g.position.clone().sub(cam.position).normalize().multiplyScalar(k));
-/* sunburst evolusi ala Pocket: dua lapis sinar berputar berlawanan + inti cahaya + kilau beterbangan, mengikuti kartu selama dur ms */
-function sunburst(g,col,dur){const sc=()=>g.scale.x*(1+2/g.position.distanceTo(cam.position)),fade=q=>Math.min(1,q/.18)*Math.min(1,(1-q)/.3);
- vsp(VX.glow,0xffffff,behind(g),1,dur,(m,q)=>{m.position.copy(behind(g));m.scale.setScalar(sc()*3.1);m.material.opacity=.85*fade(q)});
- vsp(VX.rays,col,behind(g),1,dur,(m,q)=>{m.position.copy(behind(g));m.scale.setScalar(sc()*(3.4+q*.8));m.material.rotation=-q*1.1;m.material.opacity=.9*fade(q)});
- vsp(VX.rays,0xffffff,behind(g),1,dur,(m,q)=>{m.position.copy(behind(g));m.scale.setScalar(sc()*(4.3+q*.6));m.material.rotation=.3+q*.8;m.material.opacity=fade(q)});
- for(let i=0;i<16;i++){const a=Math.random()*Math.PI*2,r=.7+Math.random()*.9,d=Math.random()*dur*.5,v=V3(Math.cos(a)*r,0,Math.sin(a)*r);
-  vsp(VX.star,i%3?0xffffff:col,g.position,.3,dur*.55,(m,q)=>{m.position.copy(g.position).addScaledVector(v,g.scale.x*(.5+q*1.4));m.position.y+=.1;m.scale.setScalar(g.scale.x*(.18+.22*Math.sin(Math.PI*q)));m.material.rotation=q*4;m.material.opacity=Math.sin(Math.PI*q)},{d})}}
+/* evolusi, saat kartu baru sudah terangkat: garis putih tipis melesat dari luar ke arah kartu, lalu kartunya sendiri memutih. Hanya itu: arena di belakangnya tetap terlihat, seperti di TCG Pocket */
+function cahayaEvolusi(g,d){const R=V3(1,0,0).applyQuaternion(cam.quaternion),U=SU();
+ for(let i=0;i<18;i++){const a=(i+(i*7%5)/8)/18*6.283,j=(i*37%10)/10,x=Math.cos(a),y=Math.sin(a),tepi=Math.min(.5/Math.abs(x),.7/Math.abs(y));   // tepi: jarak dari tengah ke pinggir kartu di arah ini
+  vsp(VX.streak,i%4?0xffffff:0x7ef6fc,g.position,.1,230,(m,q)=>{const s=g.scale.x,r=(tepi+.2+(.38+.25*j)*(1-q*q))*s;m.position.copy(g.position).addScaledVector(R,x*r).addScaledVector(U,y*r);
+   m.scale.set(s*(.62-.34*q)*(.7+.5*j),s*.1,1);m.material.opacity=Math.min(1,q*9)*Math.min(1,(1-q)*3)},{at:1,nb:1,r:a,d:d+(i*5%18)*7})}
+ cahayaKartu(g,'#2ff3ff',620,{puncak:.88,naik:.3,d:d+110,tipis:1})}
 /* heal ala TCG Pocket: kartu menyala hijau, cahaya hijau membesar, dua lengkung cahaya berputar mengelilingi kartu, cincin pelangi melebar,
    bintik hijau naik, lalu bintang kecil di sekitarnya */
 function healFx(g){const s=g.scale.x,A=()=>above(g,.25);
@@ -137,19 +134,19 @@ function cleanseFx(g){const u=g.userData,n=performance.now();if(n-u.plh<300)retu
  cahayaKartu(g,'#58f2ff',700,{puncak:.7,naik:.2});mekar(bt('kubah','pulih'),.5,2.1,800,{w:0xffffff,op:.9});mekar(bt('gelang','pulih'),.5,2.7,900,{d:120,w:0x58f2ff});
  lontar(bt('kira','pulih'),10,{r1:1.15,g:-.45,s:.3,dur:1200,d:380,put:.8});lontar(VX.glow,10,{w:0x8dfafe,nb:0,r1:1.2,g:-.4,s:.15,dur:1100,d:250})}
 /* cahaya berbentuk kartu (inti putih, tepi berpendar warna c) yang menempel di kartu g; puncak: opasitas tertinggi, naik: bagian waktu untuk menyala */
-const KCG=new THREE.PlaneGeometry(1.5,1.9),KCT={},kcTex=c=>KCT[c]||(KCT[c]=ctex(240,304,x=>{x.fillStyle='#fff';x.shadowColor=c;for(const b of[38,24,12]){x.shadowBlur=b;rr(x,40,40,160,224,12);x.fill()}}));
+const KCG=new THREE.PlaneGeometry(1.5,1.9),KCT={},kcTex=(c,tipis)=>KCT[c+!!tipis]||(KCT[c+!!tipis]=ctex(240,304,x=>{x.fillStyle='#fff';x.shadowColor=c;for(const b of tipis?[16,9]:[38,24,12]){x.shadowBlur=b;rr(x,40,40,160,224,12);x.fill()}}));
 const BST=ctex(8,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffffff40');g.addColorStop(1,'#fff');x.fillStyle=g;x.fillRect(0,0,w,h)});   // basuhan warna kondisi: pekat di bawah, tipis di atas
-function cahayaKartu(g,c,dur,{puncak=.95,naik=.25,d=0,basuh=0}={}){const m=new THREE.Mesh(basuh?GEO:KCG,new THREE.MeshBasicMaterial({map:basuh?BST:kcTex(c),color:basuh?c:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.renderOrder=28;scene.add(m);
+function cahayaKartu(g,c,dur,{puncak=.95,naik=.25,d=0,basuh=0,tipis=0}={}){const m=new THREE.Mesh(basuh?GEO:KCG,new THREE.MeshBasicMaterial({map:basuh?BST:kcTex(c,tipis),color:basuh?c:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.renderOrder=28;scene.add(m);
  FXL.push({o:m,t0:performance.now()+d,dur,upd(p){if(p<0)return;m.position.copy(g.position);m.position.y+=.03;m.rotation.copy(g.rotation);m.scale.copy(g.scale);m.material.opacity=puncak*(p<naik?p/naik:1-(p-naik)/(1-naik))}})}
-/* mendarat sesudah evolusi: dinding cahaya berdiri mengelilingi kartu + garis dan debu cahaya */
+/* mendarat sesudah evolusi: garis-garis cahaya tipis naik dari tepi kartu, lalu padam */
 const DDG=(()=>{const P=[],N=6,r=.07,w=.5,h=.7;for(const[cx,cz,a0]of[[w-r,h-r,0],[-w+r,h-r,1],[-w+r,-h+r,2],[w-r,-h+r,3]])for(let i=0;i<=N;i++){const a=(a0+i/N)*Math.PI/2;P.push([cx+Math.cos(a)*r,cz+Math.sin(a)*r])}P.push(P[0]);
   const v=[],u=[],ix=[];let L=0;P.forEach(([x,z],i)=>{if(i)L+=Math.hypot(x-P[i-1][0],z-P[i-1][1]);v.push(x,0,z,x,1,z);u.push(L/3.7,0,L/3.7,1);if(i){const a=i*2;ix.push(a-2,a-1,a,a-1,a+1,a)}});
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(v,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));G.setIndex(ix);return G})(),
- DDT=ctex(512,128,(x,w,h)=>{for(let i=0;i<w;i+=4){const t=h*(.5+.5*Math.abs(Math.sin(i*.113)*Math.cos(i*.047+1))),g=x.createLinearGradient(0,h,0,h-t);g.addColorStop(0,'#fff');g.addColorStop(.3,'#b4fafe');g.addColorStop(.65,'#19ffffa0');g.addColorStop(1,'#0d40ff00');x.fillStyle=g;x.fillRect(i,h-t,4,t)}});
+ DDT=ctex(1024,128,(x,w,h)=>{for(let i=0;i<58;i++){const l=2+i*37%6,t=h*(.45+(i*53%11)/20),g=x.createLinearGradient(0,h,0,h-t);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ddfdfd');g.addColorStop(.7,'#26e0ffb0');g.addColorStop(1,'#2ff3ff00');x.fillStyle=g;x.fillRect(i*w/58+(i*29%9),h-t,l,t)}});   // garis tipis yang renggang, bukan dinding penuh
 ren.initTexture(DDT);
 function dindingCahaya(P,s){const m=new THREE.Mesh(DDG,new THREE.MeshBasicMaterial({map:DDT,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.position.copy(P);m.renderOrder=28;m.scale.set(s,.01,s);scene.add(m);
- FXL.push({o:m,t0:performance.now(),dur:900,upd(q){const e=keluar(Math.min(1,q*2.4));m.scale.set(s*(1.02+q*.14),s*1.5*e,s*(1.02+q*.1));m.material.opacity=q<.35?1:(1-q)/.65}});
- const{lontar}=kuas(P,s,0x19ffff);lontar(VX.glow,16,{w:0x7ef6fc,nb:0,r1:1.25,g:-.55,s:.17,dur:950,d:0});lontar(VX.star,8,{w:0xffffff,nb:0,r1:1.05,g:-.7,s:.2,dur:900,d:80})}
+ FXL.push({o:m,t0:performance.now(),dur:480,upd(q){m.scale.set(s*1.02,s*2.3*keluar(Math.min(1,q*3)),s*1.02);m.material.opacity=q<.3?1:(1-q)/.7}});
+ kuas(P,s,0x19ffff).lontar(VX.glow,6,{w:0xb4fafe,nb:0,r1:1.05,g:-.3,s:.1,dur:800})}
 /* Kondisi Khusus baru saja kena, ala TCG Pocket: kartu dibasuh satu warna + simbol yang mudah dikenali; P = slotnya, d = giliran bila beberapa kondisi sekaligus */
 function kondisiFx(k,g,P,s,d=0){const p=P.clone().setY(P.y+.35),{lontar,A}=kuas(p,s,TVX[k][3]),U=SU(),R=V3(1,0,0).applyQuaternion(cam.quaternion),di=(x,y)=>p.clone().addScaledVector(R,x*s).addScaledVector(U,y*s),tua=TVX[k][3];
  if(g)cahayaKartu(g,{poison:0x5a18c8,burn:0xc4210a,asleep:0x325ae2,paralyzed:0xffa600,confused:0x169311}[k],1700,{puncak:.72,naik:.2,d,basuh:1});
