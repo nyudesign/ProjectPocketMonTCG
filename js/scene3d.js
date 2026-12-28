@@ -399,7 +399,7 @@ function ovBuild(o,mon){
  o.bset=bd;
  const tls=toolsOf(mon);o.tb={};tls.forEach((t,i)=>{const b=o.tb[t.id]=toolBox(t,i);o.sub.add(b);if(o.tl&&!o.tl.includes(t.id)&&!RMO){b.scale.setScalar(.001);FXL.push({o:new THREE.Object3D(),t0:now+330,dur:360,upd(p){if(p>=0)b.scale.setScalar(bkOut(p))}});setTimeout(()=>b.scale.setScalar(1),760)}});o.tl=tls.map(t=>t.id);   // Tool baru: kotaknya timbul begitu kartunya masuk (tuck)
  bd.forEach((k,i)=>{const b=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:kdTex(k),transparent:true,depthWrite:false}));b.scale.set(KDS,KDS,1);b.position.set(...KDXY(i),.055);o.sub.add(b);
-  if(bp[k]&&now-bp[k]<1970){b.scale.set(.001,.001,1);kdGerak(o.sub,b,bp[k]+1250,KDA,[[0,1]],[[0,.7],[.067,2],[.1,2],[.133,2.7],[.65,3]],[[0,0],[.067,1],[.133,1],[.65,0]])}});   // ikon timbul sesudah label besar
+  if(bp[k]&&now-bp[k]<1970){b.scale.set(.001,.001,1);const c=kdGerak(o.sub,b,bp[k]+1250,KDA,[[0,1]],[[0,.7],[.067,2],[.1,2],[.133,2.7],[.65,3]],[[0,0],[.067,1],[.133,1],[.65,0]]);setTimeout(()=>{b.scale.set(KDS,KDS,1);c.parent&&c.parent.remove(c)},bp[k]+2050-now)}});   // ikon timbul sesudah label besar; batas waktunya menjaga ukurannya bila aplikasi sempat ditinggal
  coinsFor(cd).forEach((v,i)=>{const c=new THREE.Mesh(CG,new THREE.MeshBasicMaterial({map:coinT(v),transparent:true,depthWrite:false})),[tx,ty]=tokXY(i,bd.length,tls.length);c.scale.setScalar(COINR[v]);c.position.set(tx,ty,.03+i*.001);o.sub.add(c)});   // baris berisi 5, di bawah badge kondisi
  const OL=orbList(mon),st=Math.min(.25,.75/Math.max(1,OL.length-1));OL.forEach(([k,n],i)=>{const px=-.375+i*st,sg=orbMesh(k);   // >4 kelompok: rapatkan supaya tetap di lebar kartu
 sg.userData.slot=i;sg.position.set(px,-.55,0);o.sub.add(sg);
