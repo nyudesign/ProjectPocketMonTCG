@@ -141,8 +141,9 @@ const VFX_FX={turbo:'fire',conf:'psy',draw2:'bite',jaw:'bite',arrow:'arrow',leda
  VFX_TY={D:'slash',M:'slash',P:'psy',R:'fire',W:'water',G:'leaf',L:'zap',F:'kick',N:'ram',C:'ram'};
 const vfxOf=(card,at)=>VFX_FX[at.fx]||(VFX_KW.find(([r])=>r.test(at.n.toLowerCase()))||[])[1]||VFX_TY[card.type]||'ram';
 const ATK={hc:null},VHC={fire:0xff7a1a,explode:0xff3b1f,arrow:0x9333ea,ghost:0x9333ea,phantom:0x9333ea,crystal:0xe0f2fe,water:0x38bdf8,leaf:0x22c55e,zap:0xfacc15,bite:0xff4d6d};   // warna benturan FX.hit per resep
+/* serangan Pokémon ex di HP, ala TCG Pocket: kamera mendekat ±1,3 dtk, merebah 10° dan miring 3,4°; pil dan tombol disembunyikan (body.dekat). Layar tinggi (LAY.k): kartunya sudah lebih besar, jadi mendekat lebih sedikit; x: ke arah penyerang, supaya kartunya utuh di layar */
 async function atkIntro(o){const a=o.mon,c=a.card,g=M.get(a.id),b=$('atkb');b.innerHTML=`<b>${o.name}</b><small>${cname(c)}</small>`;tyVars(b,c.type);b.style.setProperty('--by',(o.sd==='p'?-2:2)+'vh');   // geser sedikit ke arah bek
- if(g){stageAtk(a,o.sd);gather(g,VC(c.type))}camFx(1.14,0);   // tanpa pelat aura di belakang kartu (user: tidak perlu)
+ if(g){stageAtk(a,o.sd);gather(g,VC(c.type))}!LAYMODE&&/ ex$/.test(c.n)?camFx(1.5-.2*LAY.k,0,{x:o.sd==='p'?.5:-.4,el:-.175,rl:.06,t:350}):camFx(1.14,0);   // tanpa pelat aura di belakang kartu (user: tidak perlu)
  b.classList.remove('on');void b.offsetWidth;b.classList.add('on');/* pukulan mulai saat pita sedang keluar (85% animasinya), bukan sesudahnya */await sleep(1270);camFx();if(RMO)b.classList.remove('on');else b.onanimationend=()=>b.classList.remove('on');await sleep(60)}
 Object.assign(FX,{
  /* Pokémon Tool bereaksi, ala TCG Pocket: papan menggelap kecuali di sekitar kotak Tool yang membesar, garis cahaya memusat ke situ lalu berkilat putih, label nama

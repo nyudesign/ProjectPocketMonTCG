@@ -423,6 +423,7 @@ Object.assign(FX,{
   const note=first?(G.first==='p'?'Giliran pertama: belum boleh menyerang, memakai Supporter, atau evolusi':'Giliran pertama: belum boleh evolusi'):'';
   t.innerHTML=`<div class="tb"><small>Giliran ke-${S.tn}</small><b>${sd==='p'?'Kamu':'Bot'}</b>${note?`<span>${note}</span>`:''}</div>`;t.className='on '+sd;
   if(first)say('Seret kartu dari tangan ke arena. Pokémon bertepi kuning punya Ability yang bisa dipakai.',5200,'good');
+  if(!LAYMODE&&G.p.tn+G.o.tn>1){camFx(.92,ctT,{t:300});setTimeout(()=>{if(czk===.92)camFx()},1000)}   // HP: kamera mundur sejenak saat giliran berganti, ala TCG Pocket
   await sleep(RMO?1200:1900);t.className='';UI.tfx=0},
  end:r=>{catatMain(r);const g=G,masih=()=>G===g&&document.body.classList.contains('bt');setTimeout(async()=>{if(!masih())return;closeAm();hideHv();   // masih: pemain belum keluar atau mulai pertandingan lain
   goPita(r==='p'?'MENANG':r==='o'?'KALAH':'SERI',r==='o'?'kalah':'');await sleep(RMO?900:2100);if(!masih())return;$('go').className='';showEnd(r)},700)},
