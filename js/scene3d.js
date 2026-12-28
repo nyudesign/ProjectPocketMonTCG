@@ -194,8 +194,8 @@ function fit(jauh=1){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  document.documentElement.style.setProperty('--cadb',cadb+'px');   // HP: tepi atas Cadangan Bot (termasuk angka HP): batas bawah petunjuk, pesan, Kembali ke kartu
  if(!cd){cd=cdT;ct=ctT}
  if(G&&G.p){if(UI.pan||UI.kita)camFx();sync()}}
-/* kartu pegangan ke-n: e = maju ke arah mata, up = naik di layar. Di HP kartunya tegak lurus pandangan, jadi tumpukannya digeser searah pandangan supaya tepi atasnya tetap rata */
-const tumpuk=(e,up)=>LAYMODE?{y:.95+e,z:LAY.handZ-up}:{y:.95+e*Math.sin(ELEV)+up*Math.cos(ELEV),z:LAY.handZ+e*Math.cos(ELEV)-up*Math.sin(ELEV)},
+/* letak kartu pegangan: e = maju ke arah mata supaya menutupi kartu di kirinya, up = naik di layar. Majunya sepanjang garis pandang kartu itu sendiri dan ukurannya mengecil sebanding, jadi di layar barisnya rata dan sama besar, tidak seperti anak tangga */
+const tumpuk=(x,e,up)=>{const my=cdT*Math.sin(ELEV),mz=cdT*Math.cos(ELEV)+ctT,r=1-e/cdT,y=.95+(LAYMODE?0:up*Math.cos(ELEV)),z=LAY.handZ-up*(LAYMODE?1:Math.sin(ELEV));return{x:x*r,y:my+(y-my)*r,z:mz+(z-mz)*r,s:LAY.hs*r}},
  handTop=(dz=0)=>px2(0,.95+.7*LAY.hs*Math.sin(LAY.tilt),LAY.handZ-dz-.7*LAY.hs*Math.cos(LAY.tilt))[1];   // y layar tepi atas kartu pegangan
 const setCam=()=>{};
 /* zoom sinematik sesaat (pita serangan ala Pocket) + guncangan benturan; sudut kamera tetap, selalu kembali ke 1x. Mati bila reduced-motion */
@@ -449,7 +449,7 @@ function lay(){
    const ng=T.size,sp=Math.min(LAY.hsp,LAY.handW/Math.max(ng-1,1)),buka=ng>7?Math.max(0,.83*LAY.hs-sp):0;let gi=0;   // buka: tambahan jarak antar tumpukan selama jari menyentuh tangan yang penuh (loop, js/ui.js)
    for(const g of K){const ada=g.filter(q=>!sp0(q[0])),top=ada[0]||g[0];let j=0;
     for(const q of g){const[c,i]=q,b=q===top?0:Math.min(++j,2);   // b: lembar di bawahnya mengintip sedikit di kiri atas
-     add(c.id,c,{sd,zone:'hand',idx:i,gi,buka,top:top[0].id,n:q===top?ada.length:0,x:(gi-(ng-1)/2)*sp-b*.05,...tumpuk(gi*.03-b*.008,b*.05),s:LAY.hs,tilt:LAY.tilt,dl:D?{t1:D.hold?1e15:D.t0+i*85}:null,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // hide: selama ditunjukkan menghadap layar (mulligan, handShow)
+     add(c.id,c,{sd,zone:'hand',idx:i,gi,buka,top:top[0].id,n:q===top?ada.length:0,...tumpuk((gi-(ng-1)/2)*sp-b*.05,gi*.03-b*.008,b*.05),tilt:LAY.tilt,dl:D?{t1:D.hold?1e15:D.t0+i*85}:null,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})}   // hide: selama ditunjukkan menghadap layar (mulligan, handShow)
     gi++}}
   else{const st=n>1?Math.min(.1,.64/(n-1)):0,R=st&&Math.min(.62*LAY.ohs,(LAY.W-2)/n)/st;   // kartu Bot: kipas ala Pocket, porosnya di luar layar (sisi Bot), kartu tengah paling rendah
    S.hand.forEach((c,i)=>{const a=(i-(n-1)/2)*st,e=i*.02;   // e: lembar berikutnya maju ke arah mata, bukan ke atas (di kamera miring itu tampak seperti tangga)
@@ -458,7 +458,7 @@ function lay(){
  if(G.limbo&&UI.limbo&&UI.limbo.c===G.limbo){const l=UI.limbo,P=playSpot(l.sd);add(l.c.id,l.c,{sd:l.sd,zone:'limbo',x:P[0],y:P[1],z:P[2],s:P[3],up:1,hide:l.pos==='hidden'})}
  if(G.stadium){const[x,z,s]=LAY.stad;add(G.stadium.card.id,G.stadium.card,{sd:G.stadium.owner,zone:'stad',x,z,s,y:.1,up:1})}
  if(UI.attach){const ls=UI.attach.list,n=ls.length,sp=Math.min(LAY.hsp,LAY.handW/Math.max(n-1,1)),nk=LAYMODE&&!UI.drag?((1-LAY.hvis)*1.4*LAY.hs+.3)*.6:0;   // Energi dari efek (Akamatsu): menggantikan Kartu Pegangan selama dipasang, tempat dan ukurannya sama. Desktop: muncul sebagian, lalu turun selama satu kartu diseret supaya Cadangan (sasarannya) tidak tertutup
-  ls.forEach((c,i)=>{const t=tumpuk(i*.03,0);add(c.id,c,{sd:'p',zone:'pend',idx:i,x:(i-(n-1)/2)*sp,...t,z:t.z-nk,s:LAY.hs,tilt:LAY.tilt,up:1})})}
+  ls.forEach((c,i)=>{const t=tumpuk((i-(n-1)/2)*sp,i*.03,0);add(c.id,c,{sd:'p',zone:'pend',idx:i,...t,z:t.z-nk,tilt:LAY.tilt,up:1})})}
  return L}
 /* ---------- VFX ---------- */
 const FXL=[],shufT={p:0,o:0};

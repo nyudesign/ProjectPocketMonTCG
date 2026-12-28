@@ -517,14 +517,16 @@ function botDeck(fmt='std',recent=[]){const r=Math.random(),ra=recent.map(archOf
 
 function concede(sd){if(!G||G.over)return;log(`🏳️ ${who(sd)} menyerah`,1);G.why='menyerah';endGame(opp(sd))}
 
-/* pertanyaan "Akhiri giliran?": hanya tiga hal utama (permintaan user) */
+/* pertanyaan "Akhiri giliran?": hanya lima hal utama (permintaan user) */
 function pendingActions(sd){const S=G[sd],L=[];
  if(!S.en&&S.hand.some(isEn)&&inPlay(S).length)L.push('Belum pasang Energi');
  if(!S.sup&&S.hand.some(c=>c.k==='supporter'&&!whyTrainer(sd,c)))L.push('Belum pakai Supporter');
+ if(S.hand.some(c=>c.k==='item'&&!whyTrainer(sd,c)))L.push('Belum pakai Item');
  if(S.active&&atkList(S.active).some((_,k)=>!whyAttack(sd,k)))L.push('Belum menyerang');
+ if(stUseOf()&&!whyStadium(sd))L.push('Belum pakai efek Stadium');
  return L}
-/* masih ada langkah penting? tidak = tombol Akhiri bercincin. Item, Tool, dan Mundur sengaja tidak dihitung (hampir selalu bisa) */
+/* masih ada langkah penting? tidak = tombol Akhiri bercincin. Tool dan Mundur sengaja tidak dihitung (hampir selalu bisa) */
 function stepsLeft(sd){const S=G[sd],mons=inPlay(S);
- return pendingActions(sd).length>0||!S.stad&&S.hand.some(c=>c.k==='stadium'&&!whyTrainer(sd,c))||!!stUseOf()&&!whyStadium(sd)
+ return pendingActions(sd).length>0||!S.stad&&S.hand.some(c=>c.k==='stadium'&&!whyTrainer(sd,c))
   ||mons.some(m=>m.card.ab&&!m.card.ab.passive&&!m.card.ab.setup&&!abWhy(sd,m))
   ||S.hand.some(c=>canBench(sd,c)&&!whyBasic(sd,c)||isMon(c)&&c.stage>0&&mons.some(m=>!whyEvolve(sd,c,m)))}

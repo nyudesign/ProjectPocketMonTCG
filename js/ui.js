@@ -48,7 +48,8 @@ const say=(t,ms=2600,kind)=>{const m=$('msg');say.t0=performance.now();say.tx=t;
  m.className=kind;m.innerHTML=`<i>${ic({warn:'warn',bot:'bot',good:'spark'}[kind]||'info')}</i><span>${iconize(t)}</span>`;void m.offsetWidth;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),ms)};
 /* pesan susulan: menunggu pesan yang baru tampil terbaca dulu. Dilewati bila isinya (awal kalimat q) baru saja disampaikan, atau sudah terlambat */
 const susul=(t,q,t0=performance.now())=>setTimeout(()=>{const now=performance.now(),w=(say.t0||0)+1300-now;if(w<=0)say(t);else if(!say.tx.startsWith(q)&&now-t0<4000)setTimeout(susul,w,t,q,t0)},0);
-const tanganTurun=()=>UI.lempar||UI.stage||UI.pan||UI.attach||UI.am&&!UI.amLook;   // langkah koin, pasang Energi dari efek (kartu Energinya mengambil tempat Kartu Pegangan), menu Pokémon: kartu pegangan dan area sentuhnya turun keluar layar
+const gantiAktif=()=>{const w=UI.want;return!!(w&&w.mons.length&&/promote|retreat/.test(w.ctx)&&w.mons.every(m=>ownerOf(m)==='p'))},   // memilih pengganti Pokémon Bertarung kita: Mundur, KO, atau efek tukar
+ tanganTurun=()=>gantiAktif()?3*LAY.hs:UI.lempar||UI.stage||UI.pan||UI.attach||UI.am&&!UI.amLook?1.7*LAY.hs:0;   // sejauh apa kartu pegangan turun (gantiAktif lebih jauh: kameranya ikut turun ke Cadangan): langkah koin, pasang Energi dari efek (kartu Energinya mengambil tempat Kartu Pegangan), menu Pokémon: kartu pegangan dan area sentuhnya turun keluar layar
 const canAct=()=>G&&G.phase==='play'&&G.cur==='p'&&!G.busy&&!G.over&&!UI.want&&!UI.panel&&!UI.stage&&!UI.attach&&!UI.am&&!UI.tfx;   // tfx: pita giliran masih tampil, kartu awal giliran belum diambil
 const run=async fn=>{const r=await act(fn);if(typeof r==='string')say('⛔ '+r)};
 const imgOf=c=>IMG[c.img];
@@ -61,7 +62,8 @@ function hud(){
  be.disabled=setup?(!p.active||!!UI.panel||!UI.placing):!canAct();
  be.classList.toggle('habis',!setup&&!be.disabled&&!stepsLeft('p'));be.classList.toggle('ready',setup&&!be.disabled);   // Siap menyala kuning begitu Pokémon Bertarung sudah ditaruh
  UI.abl=canAct()?ownMons().filter(it=>it.mon.card.ab&&!it.mon.card.ab.passive&&!it.mon.card.ab.setup&&!abWhy('p',it.mon)).map(it=>it.id):[];UI.stl=canAct()&&stUseOf()&&!whyStadium('p')?G.stadium.card.id:null;UI.atk=canAct()&&p.active&&atkList(p.active).some((a,k)=>!whyAttack('p',k))?p.active.id:null;lemahCek()}   // stl: Stadium yang efeknya bisa dipakai ikut menyala
-$('b-end').onclick=()=>{if(G.phase==='setup'){if(UI.placing&&G.p.active){const r=UI.placing;UI.placing=null;r();hud()}}else if(canAct())confirmEnd()};
+$('b-end').onclick=e=>{if(!LAYMODE&&G.stadium&&G.phase!=='setup'&&e.detail&&e.clientX>$('b-end').getBoundingClientRect().right-8)return tap(G.stadium.card.id);   // HP: Stadium tepat di kanan tombol ini. Sentuhan di tepi kanannya dianggap meleset dari Stadium, jangan sampai giliran berakhir
+ if(G.phase==='setup'){if(UI.placing&&G.p.active){const r=UI.placing;UI.placing=null;r();hud()}}else if(canAct())confirmEnd()};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 async function confirmEnd(){const pend=pendingActions('p');if(!pend.length||lsGet('ptcg.confirmEnd','1')!=='1')return finishTurn();
  const v=await dlg(`<h2>Akhiri giliran?</h2><ul class="todo">${pend.map(t=>`<li><span>${ic('todo')}</span>${t}</li>`).join('')}</ul><label class="skip"><input type="checkbox" id="ce-skip"> Jangan tanya lagi (bisa dinyalakan lagi di Menu)</label>`,[['Akhiri giliran','y','go'],['Lanjut main','n','ghost',1]]);
@@ -271,7 +273,7 @@ function wantLook(on){UI.wl=on;$('pickbar').classList.toggle('on',!on);const pb=
 $('pk-l').onclick=()=>wantLook(1);
 function wantEnd(v){const w=UI.want;if(!w)return;UI.want=null;UI.drag=null;pickHide();if(UI.pan)v?panTahan(650):pan(false);hud();w.res(v)}   // terpilih: kamera menunggu Pokémonnya maju dulu
 /* kamera ke sisi kita, seperti TCG Pocket. 1 = sedikit mendekat: kartu dari pegangan diseret ke Pokémon atau kotak kita (Basic, evolusi, Energi, Tool; bukan Trainer yang dilepas di tengah, d.dz), atau efek meminta memilih Pokémon sendiri. 2 = bergeser ke Cadangan: memilih pengganti saat Mundur atau setelah KO. Dilepas, dibatalkan, atau terpilih = kembali. Dicek tiap frame, jadi semua jalan keluar tercakup */
-const sisiKita=()=>{const d=UI.drag,w=UI.want,k=RMO||UI.pan?0:w&&w.mons.length&&w.mons.every(m=>ownerOf(m)==='p')?/promote|retreat/.test(w.ctx)?2:1:d&&d.card&&!d.pend&&(d.dz===0||d.candy)?1:0,a=UI.kita||0;if(k===a)return;
+const sisiKita=()=>{const d=UI.drag,w=UI.want,k=RMO||UI.pan?0:gantiAktif()?2:w&&w.mons.length&&w.mons.every(m=>ownerOf(m)==='p')?1:d&&d.card&&!d.pend&&(d.dz===0||d.candy)?1:0,a=UI.kita||0;if(k===a)return;
  UI.kita=k;if(!czk)camFx();if(UI.pan)return;clearTimeout(panT);if(k===2)document.body.classList.add('pan');else if(a===2)panT=setTimeout(()=>document.body.classList.remove('pan'),450)};
 const setupTxt=()=>G.p.active?'Cadangan boleh diisi. Tekan Siap bila selesai.':'Seret Pokémon Basic ke Arena Bertarung.';   // satu langkah, satu baris
 /* pemilih angka berbentuk drum (wheel picker): gulir, seret mouse, ketuk, atau panah; berhenti pas di satu angka. Tanpa kemiringan di Efek Ringkas.
@@ -735,7 +737,8 @@ cvs.addEventListener('pointermove',e=>{
 const endDn=()=>{const dn=UI.dn;if(dn){clearTimeout(dn.lp);if(dn.lpOn){hideHv();if(hov===dn.i||dn.br)hov=null}}};
 cvs.addEventListener('pointerup',e=>{
  if(UI.drag){endDn();UI.dn=null;return drop()}
- const dn=UI.dn;endDn();UI.dn=null;if(!dn||dn.pan||dn.lpOn)return;if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<=9){if(dn.i!==null)tap(dn.i);else if(G&&G.p&&!UI.want&&!UI.panel&&!UI.stage){aim(e);const gp=ray.ray.intersectPlane(PL0,PT),ef=gp&&efTip(gp.x,gp.z),sl=gp&&slotAt(gp.x,gp.z);if(ef)say(ef.replace(/\n/g,'. '),3600);else if(sl)say(sl.t.replace(/\n/g,'. '),2600)}}});
+ const dn=UI.dn;endDn();UI.dn=null;if(!dn||dn.pan||dn.lpOn)return;if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<=9){if(dn.i===null&&G&&G.stadium&&!LAYMODE){const r=$('b-end').getBoundingClientRect();if(e.clientX>=r.right&&e.clientX<px2(LAY.stad[0],0,0)[0]&&e.clientY>r.top-4&&e.clientY<r.bottom+4)dn.i=G.stadium.card.id}   /* celah antara Akhiri dan Stadium: dihitung Stadium */
+  if(dn.i!==null)tap(dn.i);else if(G&&G.p&&!UI.want&&!UI.panel&&!UI.stage){aim(e);const gp=ray.ray.intersectPlane(PL0,PT),ef=gp&&efTip(gp.x,gp.z),sl=gp&&slotAt(gp.x,gp.z);if(ef)say(ef.replace(/\n/g,'. '),3600);else if(sl)say(sl.t.replace(/\n/g,'. '),2600)}}});
 cvs.addEventListener('pointercancel',()=>{endDn();UI.dn=null;if(UI.drag){UI.drag=null;cvs.style.cursor='';sync()}});
 cvs.addEventListener('pointerleave',()=>{UI.handUp=false;$('tip').style.display='none';UI.hp=null;if(!UI.dn)hideHv()});
 cvs.addEventListener('touchend',e=>e.preventDefault(),{passive:false});   // tanpa click sintetis dari ketukan papan: menu/zoom yang terbuka saat jari dilepas tidak ikut terklik (Ability jalan sendiri)
@@ -766,7 +769,7 @@ function loop(t){
    continue}
   if(d.fly){if(now>=d.fly.t0&&flyStep(g,d.fly,now,T.x,T.y,T.z,T.s,1))d.fly=null;continue}   // sedang terbang melengkung ke discard
   const dr=UI.drag&&UI.drag.id===id,hv=hov===id&&T.zone==='hand',ev=d.evo&&evoCurve((now-d.evo.t0)/1000),k=dr?.4:d.dash?.32:T.dl?.22:.17,ky=ev?1:k,lf=ev?ev[0]:d.lift||0;   // ev: timeline evolusi (tanpa lerp = tanpa jeda)
-  let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(T.zone==='hand'&&tanganTurun()?1.7*LAY.hs:0),ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv&&LAYMODE?.1:0):Math.PI/2;
+  let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(T.zone==='hand'?tanganTurun():0),ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv&&LAYMODE?.1:0):Math.PI/2;
   if(jr&&T.buka&&jr.gi>=0)tx+=(T.gi-jr.gi)*T.buka;   // seperti tangan TCG Pocket: kartu yang disentuh diam di tempat, tetangganya membuka, yang terjauh boleh lewat tepi layar. Area sentuh (PX) tidak ikut bergeser, jadi pilihan jari tidak meloncat
   if(T.zone==='dk'&&shufT[T.sd]>t){const i=+id.slice(3);tx+=Math.sin(t/60+i*2)*.5;tz+=Math.cos(t/55+i)*.18;ty+=.12*Math.abs(Math.sin(t/90+i))}
   if(UI.candy&&T.zone==='hand'&&!dr&&UI.candy.cards.includes(T.c)){ty+=.35;tz-=.3;ts*=1.04+Math.sin(s*6)*.025}   // Permen Langka: kartu Stage 2 yang bisa dipakai terangkat & berdenyut
@@ -779,7 +782,7 @@ function loop(t){
   d.sh*=.9;d.fl*=.92;d.pop*=.9;const c=d.fl>.02?1-d.fl*.7:1;if(d.fl>.02||d.glow){d.f.material.color.setRGB(1,d.glow?1:c,d.glow?Math.min(1,c+.2):c);if(d.fl<=.02)d.glow=0}else if(d.ko)d.f.material.color.setRGB(.6,.52,.56);else if(T.zone==='hand'&&UI.placing&&G&&G.phase==='setup'&&T.c&&!bolehTaruh(T.c))d.f.material.color.setRGB(.4,.41,.45);/* persiapan: kartu yang belum bisa ditaruh diredupkan */else d.f.material.color.setRGB(1,1,1);   // KO: meredup
   if(d.bd)d.bd.material.color.copy(d.f.material.color);   // lencana ×N ikut redup/terang bersama kartunya
   const o=OV.get(id);if(o){o.g.position.set(g.position.x,g.position.y+.045*g.scale.x,g.position.z);o.g.scale.setScalar(g.scale.x);o.g.rotation.x=g.rotation.x;o.g.rotation.z=d.st||0}   // ikut miring & skala kartu (stage ×1.5), kalau tidak panel HP tertutup kartu
-  if(T.zone==='hand'){const q=PX.get(id);if(q){q.position.z=T.z-((UI.handUp&&!UI.drag)?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(tanganTurun()?1.7*LAY.hs:0);q.updateMatrixWorld()}}}
+  if(T.zone==='hand'){const q=PX.get(id);if(q){q.position.z=T.z-((UI.handUp&&!UI.drag)?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+tanganTurun();q.updateMatrixWorld()}}}
  updHp();cfUpdate(s);
  for(const k in AURA_M)AURA_M[k].opacity=.55+Math.sin(s*3)*.2;
  ZH.visible=false;slbUpd();
