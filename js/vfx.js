@@ -192,6 +192,8 @@ function dome(g){const m=new THREE.Mesh(DOMEG,new THREE.MeshBasicMaterial({color
  FXL.push({o:m,t0:performance.now(),dur:1500,upd(p){m.position.copy(g.position);m.scale.set(g.scale.x*.78,g.scale.x*.5,g.scale.x);m.rotation.y=p*1.6;m.material.opacity=Math.sin(Math.PI*p)*.9}})}
 /* ---------- gerak penyerang: panggung (samping, menjauhi celah pita), terjang, kembali ---------- */
 const setOff=(gs,x,z,o)=>gs.forEach(g=>{const u=g.userData;u.off.x=x;u.off.z=z;Object.assign(u,o)});
+/* kartu serangan gagal: kanan, kiri, kanan, kiri, diam (detik → geser dalam lebar kartu, dari B_Card_fail) */
+const GOY=[[0,0],[.033,.078],[.067,.134],[.1,.154],[.233,-.138],[.367,.127],[.5,-.053],[.6,0]],goyang=t=>{const i=Math.max(1,GOY.findIndex(k=>t<=k[0])),[a,x]=GOY[i-1],[b,y]=GOY[i],q=(t-a)/(b-a);return x+(y-x)*(i<4?q:(1-Math.cos(Math.PI*q))/2)};
 const lekat=m=>[...m.en,...toolsOf(m)].map(c=>M.get(c.id)).filter(Boolean);   // kartu yang terpasang di bawah Pokémon
 function stageAtk(a,sd){const g=M.get(a.id);if(!g)return;UI.lone=a.id;lekat(a).forEach(q=>q.visible=false);/* menyerang: hanya kartu Pokémon itu yang tampak (user) */const m=sd==='p'?1:-1,P=portrait(),st=[(P?1.1:1.95)*m,P?.45*m+1.2/Math.tan(ELEV):.65*m,.16*m];/* HP: kamera miring membuat kartu terangkat (1,2) tampak naik; geser balik supaya pita tidak menutupi nama & HP */const u=g.userData;u.stg=st;u.off.x=st[0];u.off.z=st[1];Object.assign(u,{lift:1.2,stz:st[2],dash:0})}
 const restage=c=>c.gs.forEach(g=>{const u=g.userData,s=u.stg;if(s){u.off.x=s[0];u.off.z=s[1];Object.assign(u,{lift:1.2,stz:s[2]})}});
@@ -214,7 +216,6 @@ const VR={
    if(n){slash(q,0xffffff,-1.1+i*1.05,{len:1.3,th:.16,dur:220});vsp(VX.star,0xffffff,q,1,220,(m,k)=>m.material.opacity=1-k);shake(.05)}else spray(q,VX.puff,0xd1d5db,6,{nb:1,up:.3,g:0,s:.5});
    if(i<N-1){restage(c);await sleep(170)}}},
  landing:async c=>{const T=c.g.userData.t,tp=c.t.position;setOff(c.gs,tp.x-T.x,tp.z-T.z,{lift:3,stz:0,dash:0});await sleep(450);
-  if(!G.stadium){spray(above(c.g,0),VX.puff,0xd1d5db,8,{nb:1,up:.4,g:0,s:.6});await sleep(320);return}   // tanpa Stadium: gagal, hanya kepulan
   setOff(c.gs,(tp.x-T.x)*.95,(tp.z-T.z)*.95,{lift:0,dash:1});await sleep(150);const q=TPOS(c);boom(q,c.col,c.big*1.2);ring(q.x,q.z,0xffffff);spray(q,VX.puff,0xe5e7eb,9,{nb:1,sp:1.4,up:.3,g:0,s:.7})},
  psy:async c=>{const a=APOS(c),q=TPOS(c);c.g.userData.pop=.4;await waves(a,q,c.col,3,460,120);vsp(VX.glow,c.col,q,2.6,620,(m,k)=>m.material.opacity=.9*(1-k));spray(q,VX.hex,c.col,12,{sp:1,up:1.2,g:.4});shake(.06);
   if(c.at.fx==='conf')vsp(VX.swirl,0xffd6ff,q,1.4,950,(m,k)=>{m.material.rotation=-k*9;m.material.opacity=k<.7?1:(1-k)/.3})},
@@ -236,7 +237,10 @@ const VR={
  water:async c=>{const a=APOS(c),q=TPOS(c);for(let i=0;i<10;i++)setTimeout(()=>shot(a,q,{tex:bt('percik','W'),s:.4,dur:300,h:.3+i%3*.15,trail:i%2?0x61c5ff:null,nb:1,put:4}),i*35);await sleep(340);boom(q,0x38bdf8,c.big)},
  leaf:async c=>{const a=APOS(c),q=TPOS(c),F=bt('daun','G');for(let i=0;i<8;i++)setTimeout(()=>shot(a,q,{tex:F,s:.42,dur:460,h:.6,trail:null,wob:.35,nb:1,put:7}),i*45);await sleep(480);boom(q,0x22c55e,c.big)},
  zap:async c=>{const a=APOS(c),q=TPOS(c);bolt(a,q,0xfde047);await sleep(110);bolt(q.clone().add(V3(0,2.6,0)),q,0xffffff);boom(q,0xfacc15,c.big);await sleep(120)},
- fail:async c=>{[.5,-.5,0].forEach((z,i)=>setTimeout(()=>c.gs.forEach(g=>g.userData.stz=z),i*180));vsp(VX.swirl,0xfde68a,above(c.g,.9),1,800,(m,k)=>{m.material.rotation=k*10;m.material.opacity=1-k});await sleep(620)},   // Confused: limbung
+ /* serangan gagal ala TCG Pocket (AttackFailed, 1 dtk): panel HP hilang, kartu bergoyang di dtk 0,08-0,68, HP kembali di 0,52. Tanpa kilatan dan tanpa angka; pesannya dari log di engine.js (beserta alasannya) */
+ fail:async c=>{homeAtk(c);if(RMO)return sleep(500);
+  const o=OV.get(c.a.id),u=c.g.userData,s=u.t.s;if(o)o.g.visible=false;await sleep(80);
+  FXL.push({o:new THREE.Object3D(),t0:performance.now(),dur:600,upd(p){u.goy=p<1?goyang(p*.6)*s:0}});await sleep(440);if(o)o.g.visible=true;await sleep(480)},
  buff:async c=>{vsp(VX.glow,c.col,APOS(c),2.2,500,(m,k)=>m.material.opacity=Math.sin(Math.PI*k));await sleep(420)}};
 const VFX_FX={turbo:'fire',conf:'psy',draw2:'bite',jaw:'bite',arrow:'arrow',ledak:'explode',call:'call',en40:'enslap',union:'union',opal:'crystal',flip3:'stab',landing:'landing',dive:'phantom'},
  VFX_KW=[[/gigit|taring|kunyah|bite|fang|jaw/,'bite'],[/tendang|nendang|kick/,'kick'],[/tepuk|nepuk|tampar|nampar|pukul|mukul|tinju|slap|punch/,'slap'],[/sayap|wing/,'wing'],   // bentuk berimbuhan: menepuk, menyerang, menusuk...

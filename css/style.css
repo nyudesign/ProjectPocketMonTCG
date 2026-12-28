@@ -617,5 +617,5 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
  .sl.baru img,#lmh.on .lw,.dbox,#b-end.habis{animation:none}
  #zoom.db #zside{transform:none}#zoom.db .zc{transform:none}#zoom.db .zc,#zoom.db .znav,#zoom.db #zdb,#zoom.db .zbox .x{transition:none}
  #ann img,.box,#dlg.low .box,#pickbar.on,.amw{animation-duration:.01s}#atkb.on,#abt.on,#tl.on,#tl.start::before,#tl.start::after,#ban .rb,#ban .rb::after,#dhint path{animation:none}
- .dmg{animation-duration:.01s;animation-delay:.7s;animation-fill-mode:both}.stp{animation-duration:.01s}#go .gs,#go .gw::before,#go .gm,#go .gm path{animation:none}
+ .dmg{animation:none}.stp{animation-duration:.01s}#go .gs,#go .gw::before,#go .gm,#go .gm path{animation:none}
  #turn.on .tb,#turn.on::before{animation-duration:1.2s;animation-name:fadeio}@keyframes fadeio{0%,100%{opacity:0}10%,85%{opacity:1}}}

@@ -88,13 +88,13 @@ function calcDmg(att,def,defSd,base,X=G.gx||{ign:{}}){   // X: serangan umum yan
   berry=d>0&&tOps(def,'berry').find(s=>isT(att,s.t));if(berry)pr+=berry.n;if(pr)d=Math.max(0,d-pr);if(nd&&nd.ge&&d>=nd.ge)return nol(`${def.card.ab.n}: ${nm} tidak menerima kerusakan ${nd.ge} atau lebih`)}
  return{d,berry,ign,lw}}
 async function hitMon(att,def,defSd,base){
- const X=G.gx||{ign:{}},r=calcDmg(att,def,defSd,base,X),isAct=G[defSd].active===def,asd=opp(defSd),now=G[asd].tn,byOpp=!!(att&&G.cur===asd),berry=r.berry;let d=r.d;const pakai=berry?[berry.tl]:[];if(r.why){log(r.why);return 0}
+ const X=G.gx||{ign:{}},r=calcDmg(att,def,defSd,base,X),isAct=G[defSd].active===def,asd=opp(defSd),now=G[asd].tn,byOpp=!!(att&&G.cur===asd),berry=r.berry;let d=r.d;const pakai=berry?[berry.tl]:[];if(r.why){log(r.why);fx('hit',def.id,0,att&&att.card.type);return 0}
  if(d>0&&!r.ign&&(def.card.key==='cinccino'&&!abOff(def)||pab(def,'pFlipNoDmg'))&&await flip(defSd,def.card.ab.n,def.card.ab.tx)){log(`${def.card.ab.n} mencegah kerusakan`);d=0}
  if(d>0&&byOpp&&def.dmg===0&&d>=hp(def)){const tsv=tOps(def,'survive')[0],sv=pab(def,'pSurvive')||tsv;   // HP masih penuh: bertahan dgn sisa HP
   if(sv){d=hp(def)-sv.n;log(`${cname(def.card)} bertahan dengan sisa HP ${sv.n}`);if(sv===tsv)pakai.push(sv.tl)}}
  const sf=d>0&&byOpp&&d>=hp(def)&&pab(def,'pSurviveFlip');   // Annihilape: lempar koin, sisi depan = tidak KO, sisa HP 10
  if(sf&&await flip(defSd,def.card.ab.n,def.card.ab.tx)){d=Math.max(0,hp(def)-sf.n);log(`${cname(def.card)} bertahan dengan sisa HP ${sf.n}`)}
- if(d>0){def.dmg+=d;if(byOpp&&hp(def)<=0)def.koByAtk=1;if(G.gx&&isAct)G.gx.dealt=d;fx('hit',def.id,d,att&&att.card.type,0,r.lw&&'weak');log(`${cname(def.card)} menerima ${d} kerusakan`)}
+ if(d>0){def.dmg+=d;if(byOpp&&hp(def)<=0)def.koByAtk=1;if(G.gx&&isAct)G.gx.dealt=d;fx('hit',def.id,d,att&&att.card.type,0,r.lw&&'weak');log(`${cname(def.card)} menerima ${d} kerusakan`)}else fx('hit',def.id,0,att&&att.card.type);   // damage 0 bukan serangan gagal: serangannya tetap tampil, angkanya 0
  if(d>0&&byOpp&&isAct&&def.x&&def.x.reflect===now){att.dmg+=d;fx('hit',att.id,d,null,1);log(`${cname(att.card)} menerima ${d/10} Token Kerusakan (efek serangan sebelumnya)`)}
  if(d>0&&byOpp){if(def.hitT!==now){def.hitT=now;def.hitD=0}def.hitD+=d;const sp=def.x&&def.x.spiky;if(isAct&&sp&&sp.tn===now){await fx('settle');att.dmg+=10*sp.n;fx('hit',att.id,10*sp.n,null,1);log(`${cname(att.card)} menerima ${sp.n} Token Kerusakan`)}}   // catatan damage per giliran lawan
  for(const tl of pakai){await fx('settle');await fx('toolspot',tl,def);dropTool(defSd,def,tl);log(`${cname(tl)} ${berry&&tl===berry.tl?'mengurangi kerusakan lalu ':''}dibuang`);fx('sync')}   // Beri & Penyokong Bertahan Hidup
@@ -307,19 +307,19 @@ function dasarSerang(sd,a,at){const S=G[sd],bn=a.x&&a.x.boostN;let b=at.dmg;if(b
 async function actAttack(sd,k,second){const w=whyAttack(sd,k);if(w)return w;   // second: serangan kedua Orkes Festival
  const S=G[sd],E=G[opp(sd)],a=S.active,o=opp(sd);let at=atkList(a)[k];
  log(`⚔️ ${cname(a.card)} memakai ${at.n}`,2);await fx('announce',{mon:a,name:at.n,tx:at.tx,sd,kind:'Jurus'});
- if(a.sp==='confused'){const h=await flip(sd,'Pusing','Pusing: sisi belakang = serangan gagal dan Pokémon ini menerima 3 Token Kerusakan.');if(!h){await fx('strike',{a,at,sd,fail:1});const cn=10*(a.confN||3);a.dmg+=cn;fx('hit',a.id,cn);log(`${cname(a.card)} melukai dirinya sendiri (${cn})`);await resolveKO();return finishTurn()}}
- if(a.x&&a.x.atkFlip===S.tn&&!(await flips(sd,a.x.atkFlipK||1,'Efek serangan lawan','Sisi belakang = serangan gagal.')).every(Boolean)){await fx('strike',{a,at,sd,fail:1});log('Serangan gagal');return finishTurn()}   // efek serangan lawan sebelumnya
+ if(a.sp==='confused'){const h=await flip(sd,'Pusing','Pusing: sisi belakang = serangan gagal dan Pokémon ini menerima 3 Token Kerusakan.');if(!h){log('Serangan gagal');await fx('strike',{a,at,sd,fail:1});const cn=10*(a.confN||3);a.dmg+=cn;fx('hit',a.id,cn);log(`${cname(a.card)} melukai dirinya sendiri (${cn})`);await resolveKO();return finishTurn()}}
+ if(a.x&&a.x.atkFlip===S.tn&&!(await flips(sd,a.x.atkFlipK||1,'Efek serangan lawan','Sisi belakang = serangan gagal.')).every(Boolean)){log('Serangan gagal');await fx('strike',{a,at,sd,fail:1});return finishTurn()}   // efek serangan lawan sebelumnya
  const cp=(at.g||[]).find(s=>s.op==='copyAtk');   // Slowking, Mimikyu Tim Roket: serangan kartu lain dipakai sebagai serangan ini
  if(cp){const c2=await copyPick(sd,a,cp,at);if(!c2){log('Tidak ada serangan yang bisa ditiru');await fx('strike',{a,at,sd,fail:1});return finishTurn()}at=c2;log(`${cname(a.card)} memakai ${at.n}`);await fx('announce',{mon:a,name:at.n,tx:at.tx,sd,kind:'Jurus'})}
  let base=dasarSerang(sd,a,at),tgt=E.active;
  if(at.fx==='flip3'){G.atk={sd,a};G.gx={ign:{}};/* agar Lencana Ulang bisa melempar ulang */base=10*(await flips(sd,3,at.n,at.tx)).filter(Boolean).length;G.gx=null}
- if(at.fx==='landing'&&!G.stadium){base=0;log('Tidak ada Stadium: serangan gagal')}
  G.atk={sd,a,tera:!!a.card.tera,act:E.active};(S.atks=S.atks||[]).push({tn:S.tn,id:a.id,tag:a.card.tag});S.lastAtk={tn:S.tn,n:at.n};(a.atkBy=a.atkBy||{})[S.tn]=at.n;   // lastAtk: serangan yang tak boleh dipakai 2 giliran berturut-turut
+ if(at.fx==='landing'&&!G.stadium){log('Tidak ada Stadium: serangan gagal');await fx('strike',{a,at,sd,fail:1});G.atk=null;fx('sync');return finishTurn()}
  if(at.fx==='arrow'){tgt=await ask(sd,'mon',{title:'Pilih Pokémon lawan yang terkena 100 kerusakan',mons:sideMons(o),ctx:'target',sd:o,pref:x=>hp(x)<=100?1000+(x.card.prize||1)*10:-hp(x)})}
  const GX=at.g?{base,tgt,fail:0,ign:{},dealt:0}:null;   // kartu H/I/J: langkah efek umum (js/fx.js)
  if(GX){G.gx=GX;await genPre(sd,a,at,GX);base=GX.base;tgt=GX.tgt;if(GX.fail){log('Serangan gagal');await fx('strike',{a,at,sd,fail:1});G.gx=null;G.atk=null;fx('sync');if(!G.over)finishTurn();return}}
  await fx('strike',{a,at,sd,tgt,n:base/10});
- if((at.fx==='arrow'||base>0)&&tgt)await hitMon(a,tgt,o,at.fx==='arrow'?100:base);   // hasil dasar 0 (0 sisi depan, kelipatan 0): tidak ada kerusakan, bonus Tool/efek tidak diterapkan
+ if((at.fx==='arrow'||base>0)&&tgt)await hitMon(a,tgt,o,at.fx==='arrow'?100:base);else if(tgt&&berAngka(at)){fx('hit',tgt.id,0,a.card.type);log(`${cname(tgt.card)} menerima 0 kerusakan`)}   // hasil dasar 0 (0 sisi depan, kelipatan 0): angkanya 0, bonus Tool/efek tidak diterapkan
  if(GX){await genPost(sd,a,at,GX);G.gx=null}
  if(['conf','dive','draw2','call','turbo'].includes(at.fx))await fx('settle');
  switch(at.fx){

@@ -46,7 +46,7 @@ const snapHand=cards=>{for(const c of cards){const g=M.get(c.id),T=LI.get(c.id);
 const UI={limbo:null,want:null,panel:null,drag:null,dn:null,last:null,stage:null,themeI:Math.random()*3|0,hp:null};
 const say=(t,ms=2600,kind)=>{const m=$('msg');kind=kind||'info';if(t.startsWith('⛔')){kind='warn';t=t.replace(/^⛔\s*/,'')}   // awalan ⛔ = peringatan
  m.className=kind;m.innerHTML=`<i>${ic({warn:'warn',bot:'bot',good:'spark'}[kind]||'info')}</i><span>${iconize(t)}</span>`;void m.offsetWidth;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),ms)};
-const tanganTurun=()=>UI.lempar||UI.stage||UI.pan||UI.attach&&!LAYMODE||UI.am&&!UI.amLook;   // langkah koin, pasang Energi dari efek (HP), menu Pokémon: kartu pegangan dan area sentuhnya turun keluar layar
+const tanganTurun=()=>UI.lempar||UI.stage||UI.pan||UI.attach||UI.am&&!UI.amLook;   // langkah koin, pasang Energi dari efek (kartu Energinya mengambil tempat Kartu Pegangan), menu Pokémon: kartu pegangan dan area sentuhnya turun keluar layar
 const canAct=()=>G&&G.phase==='play'&&G.cur==='p'&&!G.busy&&!G.over&&!UI.want&&!UI.panel&&!UI.stage&&!UI.attach&&!UI.am&&!UI.tfx;   // tfx: pita giliran masih tampil, kartu awal giliran belum diambil
 const run=async fn=>{const r=await act(fn);if(typeof r==='string')say('⛔ '+r)};
 const imgOf=c=>IMG[c.img];
@@ -302,7 +302,7 @@ const UIDEC={
   const b=$('dlg-b'),ok=b.querySelector('.b.sel');drum(b.querySelector('.whs'),v,i=>{v=i;ok.textContent=v?`Ambil ${v} kartu`:'Tidak mengambil'});
   p.then(()=>res(v))}),
  prizes:o=>o.n>=o.prizes.length?Promise.resolve([...o.prizes]):   // sisa Kartu Point sama dgn jumlah yang diambil: langsung ambil semua, tanpa memilih
-  new Promise(res=>{const n=o.prizes.length,k=o.n,back=BACKT.image.toDataURL?BACKT.image.toDataURL():'',b=$('dlg-b'),sel=[];
+  new Promise(res=>{const n=o.prizes.length,k=o.n,back=backUrl(),b=$('dlg-b'),sel=[];
   b.innerHTML=`<h2>${ic('gift')} Ambil Kartu Point</h2><p>Pilih <b>${k}</b> dari ${n} Kartu Point.</p><div class="pzg" style="--pk:${n>3?3:n}"></div>`;
   const grid=b.querySelector('.pzg'),ok=document.createElement('button'),upd=()=>{ok.disabled=sel.length!==k;ok.textContent=sel.length===k?`Ambil ${k} kartu`:`Pilih ${k-sel.length} lagi`};ok.className='b go';
   o.prizes.forEach((c,i)=>{const e=document.createElement('button');e.className='pz';e.setAttribute('aria-pressed','false');e.innerHTML=`<img src="${c.up?imgOf(c):back}" alt=""><span>${c.up?cname(c):'Kartu '+(i+1)}</span>`;e.onclick=()=>{const j=sel.indexOf(c);if(j>=0){sel.splice(j,1);e.classList.remove('sel')}else if(sel.length<k){sel.push(c);e.classList.add('sel')}else if(k===1){grid.querySelectorAll('.pz').forEach(q=>{q.classList.remove('sel');q.setAttribute('aria-pressed','false')});sel.length=0;sel.push(c);e.classList.add('sel')}e.setAttribute('aria-pressed',e.classList.contains('sel'));upd()};grid.append(e)});
@@ -335,8 +335,9 @@ Object.assign(FX,{
   await sleep(D+40)},
  /* kena serangan ala Pocket: kilatan & semburan warna tipe, angka damage besar diam di tengah kartu 1 dtk, baru sesudahnya HP menghitung turun (o.hold) */
  hit:(id,d,type,ctr,tag)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:TEMPO.angka);sync();const g=M.get(id);if(!g)return;if(UI.pan&&!UI.want)panTahan(1450);/* angka terkunci di posisi layar: kamera kembali sesudah angkanya hilang */   // ctr: damage counter dari koin (efek mendaratnya di coinsUpd): getaran ringan, tanpa kilat layar
-  g.userData.sh=ctr?.6:1.2;g.userData.fl=ctr?.45:1;shake(ctr?.04:Math.min(.28,.05+d/500));const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position.clone(),besar=!ctr&&ATK.kena===id;if(besar)ATK.kena=null;   // posisi slot, bukan kartu yang masih menerjang: damage ke diri sendiri tampil di penyerang
+  g.userData.sh=ctr?.6:1.2;g.userData.fl=ctr?.45:1;shake(ctr?.04:d&&Math.min(.28,.05+d/500));const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position.clone(),besar=!ctr&&ATK.kena===id;if(besar)ATK.kena=null;   // posisi slot, bukan kartu yang masih menerjang: damage ke diri sendiri tampil di penyerang
   if(type&&!ctr)benturan(p.clone().setY(p.y+.4),type,g.scale.x,besar);
+  if(ctr&&!d)return;   // KO karena efek: tanpa angka. Angka 0 hanya untuk serangan yang kerusakannya memang 0
   const[cx,cy]=px2(p.x,p.y,p.z),w=Math.abs(px2(p.x+.5*g.scale.x,p.y,p.z)[0]-px2(p.x-.5*g.scale.x,p.y,p.z)[0]),e=document.createElement('div');e.className='dmg';e.innerHTML=(tag?`<small class="${tag}">${tag==='weak'?'Kelemahan':CONDN[tag]}</small>`:'')+d;
   e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e);setTimeout(()=>e.remove(),1450)},
  /* Bot menaruh/memindahkan damage counter: koin melompat dari kartu sumber lalu dilempar ke slot token sasaran (coinThrow); selesai saat mendarat */
@@ -346,11 +347,17 @@ Object.assign(FX,{
  heal:(id,n)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:TEMPO.angka);sync();const g=M.get(id);if(!g)return;if(!RMO)healFx(g);
   const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position,[cx,cy]=px2(p.x,p.y,p.z),w=Math.abs(px2(p.x+.5*g.scale.x,p.y,p.z)[0]-px2(p.x-.5*g.scale.x,p.y,p.z)[0]),e=document.createElement('div');
   e.className='dmg heal';setTimeout(()=>e.remove(),1450);e.textContent=n;e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e)},
- energy:async(m,e)=>{sync();const g=M.get(m.id),o=OV.get(m.id);if(!g||!o||!o.g.visible)return;o.g.updateMatrixWorld(true);
+ /* Energi menempel ala TCG Pocket (±0,9 dtk): bola Energi diam sejenak di tempat dilepas, pecah menjadi cahaya, kartu tersapu warna tipenya, percikan bintang di slotnya, lalu bola kecilnya muncul */
+ energy:async(m,e)=>{sync();const g=M.get(m.id),o=OV.get(m.id);if(!g||!o||!o.g.visible)return;if(RMO){g.userData.pop=.35;return}o.g.updateMatrixWorld(true);
   const k=orbKey(e),i=m.en.length<=4?m.en.indexOf(e):orbList(m).findIndex(x=>x[0]===k),sl=o.sub.children.find(c=>c.userData.slot===i);
-  const to=sl?sl.getWorldPosition(new THREE.Vector3()):g.position.clone(),fr=g.position.clone().setY(g.position.y+1),s1=g.scale.x,b=orbMesh(k,1);if(sl)sl.visible=false;b.rotation.x=-Math.PI/2;scene.add(b);
-  FXL.push({o:b,t0:performance.now(),dur:900,upd(p){const q=Math.min(1,p/.28),gr=1+2.6*(1-(1-q)**3)*(1+.22*Math.sin(q*Math.PI)),f=p<.45?0:(p-.45)/.55,ef=f*f*(3-2*f);b.position.lerpVectors(fr,to,ef);b.scale.setScalar(s1*(gr+(1-gr)*ef))}});
-  await sleep(900);if(sl)sl.visible=true;g.userData.pop=.35;ring(g.position.x,g.position.z,0x67e8f9);burst(to.x,to.z,AURAC[k]||0x67e8f9,24,1.2)},
+  const P=g.position,s=g.scale.x,c=AURAC[k]||0x67e8f9,to=sl?sl.getWorldPosition(new THREE.Vector3()):P.clone(),L=UI.lepas&&performance.now()-UI.lepas.t<400?UI.lepas:null,jp=(v,b)=>Math.max(-b,Math.min(b,v))*s;UI.lepas=null;   // lepas: titik jari melepas kartunya; tanpa itu (Bot, efek kartu) di tengah bawah kartu
+  const fr=new THREE.Vector3(P.x+(L?jp((L.x-P.x)/s,.32):(Math.max(i,0)%3-1)*.24*s),P.y+.35,P.z+(L?jp((L.z-P.z)/s,.5):.22*s)),b=orbMesh(k,1);if(sl)sl.visible=false;b.rotation.x=-Math.PI/2;b.position.copy(fr);scene.add(b);
+  FXL.push({o:b,t0:performance.now(),dur:370,upd(p){b.scale.setScalar(s*1.65*(p<.3?bkOut(p/.3):1))}});await sleep(370);
+  const T={at:1,nb:1};cahayaKartu(g,c,360,{basuh:1,puncak:.6,naik:.15});
+  vsp(VX.glow,c,fr,1,320,(m,q)=>{m.scale.setScalar(s*(.9+1.1*q));m.material.opacity=1-q},T);vsp(VX.glow,0xffffff,fr,1,190,(m,q)=>{m.scale.setScalar(s*(.75+.5*q));m.material.opacity=1-q*q},T);
+  for(let j=0;j<3;j++)vsp(VX.streak,j===1?0xffffff:c,fr,1,220,(m,q)=>{m.position.lerpVectors(fr,to,q*q);m.position.z+=(j-1)*.1*s*(1-q);m.scale.set(s*.5*(1-q*.4),s*.12,1);m.material.opacity=Math.min(1,q*6)*(1-q*.6)},{...T,r:sang(fr,to),d:40+j*40});
+  await sleep(320);vsp(VX.star,c,to,1,190,(m,q)=>{m.scale.setScalar(s*(.3+.35*Math.sin(Math.PI*q)));m.material.rotation=q*1.2;m.material.opacity=1-q*q},T);
+  await sleep(180);if(sl)sl.visible=true;vsp(VX.glow,0xffffff,to,1,240,(m,q)=>{m.scale.setScalar(s*(.42-.12*q));m.material.opacity=1-q},T);await sleep(160)},
  /* KO: kartu berkilat merah & bergetar, meredup abu-abu lalu terangkat miring; sesudahnya terbang melengkung ke discard (flyTo), Energi/Tool menyusul */
  ko:async id=>{const o=OV.get(id);if(o&&o.a&&!RMO)await sleep(Math.max(0,o.a.t0+o.a.D-performance.now())+200);   // tunggu angka damage & HP turun ke 0 dulu (ala Pocket)
   const g=M.get(id);if(!g){await sleep(300);return}const u=g.userData,p=g.position;u.sh=1.6;u.fl=1;shake(.22);getar([25,40,55]);ring(p.x,p.z,0xff4d4d);burst(p.x,p.z,0xffffff,40,2.4);burst(p.x,p.z,0xff5a3c,50,2.2,.2);flashc('#ff3b3b');
@@ -557,7 +564,7 @@ const bolehTaruh=c=>(isBasic(c)||!!(c.ab&&c.ab.setup&&!G.p.active))&&(!UI.placeO
 const sasaran=c=>G.phase!=='play'?null:isEn(c)?ownMons().filter(q=>!whyEnergy('p',q.mon)):c.k==='tool'?ownMons().filter(q=>!whyTool('p',c,q.mon)):c.k==='pokemon'&&c.stage>0?ownMons().filter(q=>!whyEvolve('p',c,q.mon)):null;
 function startDrag(it){
  if(it.zone==='hand'){const c=G.p.hand[it.idx];if(!c)return;if(!(UI.candy?UI.candy.cards.includes(c):G.phase==='setup'?UI.placing&&!UI.panel:canAct()))return;UI.drag={id:it.id,card:c,x:it.x,z:it.z,hi:null,txt:'',candy:!!UI.candy,tg:UI.candy?null:sasaran(c)};hov=null;if(it.n>1)sync()}
- else if(it.zone==='pend'&&UI.attach){UI.drag={id:it.id,card:UI.attach.list[it.idx],pend:1,x:it.x,z:it.z,hi:null,txt:''}}
+ else if(it.zone==='pend'&&UI.attach){UI.drag={id:it.id,card:UI.attach.list[it.idx],pend:1,x:it.x,z:it.z,hi:null,txt:''};if(LAYMODE)sync()}
  else if(UI.want&&!UI.wl&&UI.want.drag&&it.mon&&UI.want.mons.includes(it.mon)){UI.drag={id:it.id,mon:it.mon,x:it.x,z:it.z,hi:null,txt:''}}
  if(UI.drag){cvs.style.cursor='grabbing';hideHv();UI.hp=null;UI.handUp=false;$('tip').style.display='none'}}
 function moveDrag(e){
@@ -590,6 +597,7 @@ function drop(){
    coinThrow(m,t,()=>{st.apply(st.mon,t,1);st.fly--;if(!st.fly&&(st.end||st.moved>=st.max))finishStage()});   // damage diterapkan saat koin mendarat
    if(st.moved>=st.max)pickHide();else if(st.spread)pickShow(`Seret token ke Pokémon Cadangan lawan yang menyala (${st.moved}/${st.max})`,null);else{pickShow(`Seret token lagi ke ${cname(st.tgt.card)}, atau tekan Selesai (${st.moved}/${st.max})`,null);$('pk-ok').style.display='';$('pk-ok').onclick=finishStage}}
   else{say('Token kembali',1500);coinBack(m)}return}
+ if(d.ov&&d.card&&isEn(d.card))UI.lepas={x:d.x,z:d.z,t:performance.now()};
  if(d.pend){if(d.ov){const a=UI.attach;a.list.splice(a.list.indexOf(d.card),1);a.apply(d.card,d.ov.mon);fxCoin(d.ov.mon);if(!a.list.length){UI.attach=null;pickHide();sync();a.res()}else{attachTxt();sync()}}else say('Energi kembali. Seret ke Pokémon yang menyala.');return}
  if(d.mon){if(d.over)wantEnd(d.mon);else say('Kartu kembali. Seret tepat ke Arena Bertarung yang menyala.');return}
  if(d.candy){const k=UI.candy;if(d.ov&&k){UI.candy=null;pickHide();k.res({card:d.card,mon:d.ov.mon})}else say('Kartu kembali. Seret ke Pokémon Basic yang menyala.',2600);sync();return}
@@ -752,7 +760,7 @@ function loop(t){
   if(d.grow){if(now<d.grow)ts=.001;else d.grow=0}   // Energi/Tool baru: tumbuh di bawah Pokémon setelah hantunya masuk (tuck)
   if(dr){tx=UI.drag.x;tz=UI.drag.z;ty=1.6;ts=1.2;rx=-Math.PI/2+Math.max(.3,LAY.tilt)}
   else if(UI.drag&&UI.drag.hi&&T.mon&&Math.abs(T.x-UI.drag.hi.x)<.01&&Math.abs(T.z-UI.drag.hi.z)<.01)ts*=1.07+Math.sin(s*8)*.015;
-  g.position.x+=(tx+(d.sh>.02?(Math.random()-.5)*.25*d.sh:0)-g.position.x)*k;g.position.z+=(tz-g.position.z)*k;g.position.y+=(ty-g.position.y)*ky;
+  g.position.x+=(tx+(d.sh>.02?(Math.random()-.5)*.25*d.sh:0)-g.position.x)*k;if(d.goy)g.position.x=tx+d.goy;g.position.z+=(tz-g.position.z)*k;g.position.y+=(ty-g.position.y)*ky;
   g.scale.x+=(ts-g.scale.x)*ky;g.scale.y=g.scale.z=g.scale.x;g.rotation.x+=(rx-g.rotation.x)*(dr?.3:.14);d.rzb=(d.rzb??g.rotation.z)+((T.rz||0)-(d.rzb??g.rotation.z))*.12;d.st=(d.st||0)+((d.stz||0)-(d.st||0))*.12;g.rotation.z=d.rzb+d.st;
   d.sh*=.9;d.fl*=.92;d.pop*=.9;const c=d.fl>.02?1-d.fl*.7:1;if(d.fl>.02||d.glow){d.f.material.color.setRGB(1,d.glow?1:c,d.glow?Math.min(1,c+.2):c);if(d.fl<=.02)d.glow=0}else if(d.ko)d.f.material.color.setRGB(.6,.52,.56);else if(T.zone==='hand'&&UI.placing&&G&&G.phase==='setup'&&T.c&&!bolehTaruh(T.c))d.f.material.color.setRGB(.4,.41,.45);/* persiapan: kartu yang belum bisa ditaruh diredupkan */else d.f.material.color.setRGB(1,1,1);   // KO: meredup
   if(d.bd)d.bd.material.color.copy(d.f.material.color);   // lencana ×N ikut redup/terang bersama kartunya

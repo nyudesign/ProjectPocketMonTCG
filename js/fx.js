@@ -63,13 +63,14 @@ function praPasti(s,sd,a,at,X){const E=G[opp(sd)],d=E.active;switch(s.op){
   case'ignoreEff':X.ign.eff=1;return true;
   case'ignoreRes':X.ign.res=1;if(s.weak)X.ign.weak=1;return true;
   case'ignoreWeak':X.ign.weak=1;return true}return false}
+const berAngka=at=>at.dmg>0||(at.g||[]).some(s=>s.op==='mul');   // serangan yang memang memberi kerusakan (bukan hanya efek)
 /* kerusakan yang pasti diterima Pokémon Bertarung lawan, untuk menu serangan. null = tergantung koin, pilihan, sasaran lain, atau kartu tertutup */
 const TANPA_ANGKA=new Set(['atkFirstOk','onlyFirst2','notFirst2','prizePlus','altCost','needUsed']);   // langkah GPRE yang tidak mengubah kerusakan
 function kiraDmg(sd,at){const a=G[sd].active,o=opp(sd),d=G[o].active,X={ign:{},fail:0};if(!a||!d||G.cur!==sd||a.sp==='confused'||a.x&&a.x.atkFlip===G[sd].tn||['flip3','arrow'].includes(at.fx))return null;   // Pusing & efek "lempar koin untuk menyerang": serangan bisa gagal
  X.base=dasarSerang(sd,a,at);
  for(const s of at.g||[]){if(s.op==='copyAtk'||s.of==='oppHandP'||s.op==='ifFlip'&&s.then.some(t=>GPRE.has(t.op)))return null;
   if(!GPRE.has(s.op)||TANPA_ANGKA.has(s.op))continue;if(!praPasti(s,sd,a,at,X))return null;if(X.fail)return 0}
- if(X.base<=0)return at.dmg||(at.g||[]).some(s=>s.op==='mul')?0:null;   // serangan tanpa kerusakan: tidak ada angka
+ if(X.base<=0)return berAngka(at)?0:null;   // serangan tanpa kerusakan: tidak ada angka
  const n=calcDmg(a,d,o,X.base,X).d;
  return n>0&&!X.ign.eff&&(d.card.key==='cinccino'&&!abOff(d)||pab(d,'pFlipNoDmg'))||n>=hp(d)&&(pab(d,'pSurviveFlip')||d.dmg===0&&(pab(d,'pSurvive')||tOps(d,'survive')[0]))?null:n}
 /* pra: X={base,tgt,fail,ign} */
