@@ -69,8 +69,6 @@ function pilihKotak(i){const e=PRE.L[i],R=$('pre-row'),b=R.children[i],go=$('pre
  $('pre-nm').innerHTML=`<h3>${esc(e.n)}</h3>${e.sub?`<p>${esc(e.sub)}</p>`:''}`;$('pre-sp').innerHTML=e.sp?`<dl>${e.sp.map(([a,n])=>`<div><dt>${a}</dt><dd>${n}</dd></div>`).join('')}</dl><p class="${e.ok?'ok':'blm'}">${e.st}</p>`:'';
  go.textContent=e.tb||'Main';go.disabled=!e.ok;go.onclick=e.main;R.scrollTo({left:b.offsetLeft-(R.clientWidth-b.offsetWidth)/2,behavior:RMO?'auto':'smooth'})}
 const preGeser=s=>{const i=PRE.L.findIndex(e=>e.id===PRE.id)+s;if(i<0||i>=PRE.L.length)return;const f=$('pre-row').contains(document.activeElement);pilihKotak(i);if(f)$('pre-row').children[i].focus({preventScroll:true})};
-{const st=$('pre-st');let x0=null;const lepas=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;KT.geser(0);if(e.type==='pointerup'&&Math.abs(d)>50)preGeser(d<0?1:-1)};   // usap panggung: kotak ikut berputar sedikit, lewat 50px = deck berikutnya/sebelumnya
- st.onpointerdown=e=>{if(e.isPrimary&&!e.button)x0=e.clientX};addEventListener('pointermove',e=>{if(x0!==null&&e.isPrimary)KT.geser(Math.max(-.7,Math.min(.7,(e.clientX-x0)*.005)))});addEventListener('pointerup',lepas);addEventListener('pointercancel',lepas)}
 addEventListener('keydown',e=>{if(/^Arrow(Left|Right)$/.test(e.key)&&$('pre').classList.contains('on')&&!document.querySelector('.ov.on')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();preGeser(e.key==='ArrowLeft'?-1:1)}});
 $('pre-back').onclick=()=>showScr('menu');
 /* ----- susun deck ----- */
