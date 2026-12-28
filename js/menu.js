@@ -63,7 +63,7 @@ function renderPre(){
   {id:'acak',n:'Deck Acak',r:KT.khusus('?','#ffd21f'),ok:1,sub:'Pokémon, Trainer, dan Energi diacak',main:()=>startBattle(randomDeck(PRE.fmt),PRE.fmt,{nama:'Deck Acak'})},
   {id:'susun',n:'Tambah Deck',r:KT.khusus('+','#8b93a1'),ok:1,tb:'Susun Deck',sub:saved.length?'Buat deck baru':'Belum ada deck tersimpan',main:()=>{DB.list={};DB.art={};DB.id=null;DB.name='';renderDB();showScr('db')}}];
  const R=$('pre-row');R.innerHTML='';KT.kosongkan();
- PRE.L.forEach((e,i)=>{const b=document.createElement('button'),k=document.createElement('canvas');b.className='kb'+(e.ok?'':' blm');b.setAttribute('aria-label',e.n+(e.ok?'':', belum lengkap'));k.setAttribute('aria-hidden','true');b.append(k);b.onclick=()=>pilihKotak(i);R.append(b);KT.kecil(k,e.r,84,100)});
+ PRE.L.forEach((e,i)=>{const b=document.createElement('button'),k=document.createElement('canvas');b.className='kb'+(e.ok?'':' blm');b.setAttribute('aria-label',e.n+(e.ok?'':', belum lengkap'));k.setAttribute('aria-hidden','true');b.append(k);e.r.i=i;b.onclick=()=>pilihKotak(i);R.append(b);KT.kecil(k,e.r,84,100)});
  pilihKotak(Math.max(0,PRE.L.findIndex(e=>e.id===PRE.id)))}
 function pilihKotak(i){const e=PRE.L[i],R=$('pre-row'),b=R.children[i],go=$('pre-go');if(!e)return;PRE.id=e.id;KT.tampil(e.r);[...R.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));
  $('pre-nm').innerHTML=`<h3>${esc(e.n)}</h3>${e.sub?`<p>${esc(e.sub)}</p>`:''}`;$('pre-sp').innerHTML=e.sp?`<dl>${e.sp.map(([a,n])=>`<div><dt>${a}</dt><dd>${n}</dd></div>`).join('')}</dl><p class="${e.ok?'ok':'blm'}">${e.st}</p>`:'';
