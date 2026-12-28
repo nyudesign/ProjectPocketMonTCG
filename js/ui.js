@@ -451,11 +451,18 @@ const rollDice=v=>new Promise(res=>{const F=simDie(v),D=DIE;diePose(F[0]);D.m.vi
 /* alasan menang dari keadaan akhir (bukan teks karangan): Kartu Point habis, Arena kosong, Deck habis, atau menyerah */
 function endWhy(r){if(G.why==='menyerah')return r==='p'?'Bot menyerah':'Kamu menyerah';if(r==='tie')return'Kedua pemain memenuhi syarat menang bersamaan';
  const w=G[r],l=G[opp(r)];return!w.prizes.length?`${who(r)} mengambil semua Kartu Point`:!inPlay(l).length?`${who(opp(r))} tidak punya Pokémon di Arena`:`Deck ${who(opp(r))} habis saat harus mengambil kartu`}
+/* Deck Acak dapat disimpan dari layar hasil: tombolnya berganti menjadi isian nama. Sesudah tersimpan, Main lagi memakai deck bernama itu */
+function simpanAcak(tb){const L=UI.last,f=document.createElement('form');f.className='smp';
+ f.innerHTML=`<label class="fld"><span>Nama deck</span><input id="end-nm" placeholder="Contoh: ${esc(cname(CARDS[utamaDeck(L)]))}" maxlength="30" autocomplete="off" enterkeyhint="done" aria-describedby="end-nm-e"><small id="end-nm-e" role="alert"></small></label><button class="b go">${ic('save')} Simpan</button>`;
+ tb.replaceWith(f);const i=$('end-nm');i.oninput=()=>namaSalah(0,i);i.focus({preventScroll:true});f.scrollIntoView({block:'nearest'});
+ f.onsubmit=e=>{e.preventDefault();const name=i.value.trim();if(!name){namaSalah(1,i);i.focus();return}
+  store.set([...store.get(),{id:'d'+Date.now(),name,list:{...L.list},art:cpArt(L.art)}]);L.nama=name;L.acak=0;
+  const p=document.createElement('p');p.className='smpok';p.setAttribute('role','status');p.innerHTML=`${ic('check')} Tersimpan: ${esc(name)}`;f.replaceWith(p);$('end-b').querySelector('.b').focus({preventScroll:true})}}
 function showEnd(r){layarNyala(false);const b=$('end-b'),t=r==='p'?'Kamu menang':r==='o'?(G.why==='menyerah'?'Kamu menyerah':'Bot menang'):'Seri';
  b.innerHTML=`<div class="endh ${r==='tie'?'':r}"><small>Hasil pertandingan</small><b>${t}</b></div>${endWhy(r)===t?'':`<p>${endWhy(r)}.</p>`}<ul class="endl"><li>Kartu Point tersisa: kamu ${G.p.prizes.length}, Bot ${G.o.prizes.length}</li><li>Giliran dimainkan: kamu ${G.p.tn}, Bot ${G.o.tn}</li></ul>`;
- const add=(l,cls,f)=>{const e=document.createElement('button');e.className='b '+cls;e.textContent=l;e.onclick=()=>{$('end').classList.remove('on');f()};b.append(e)};
- if(r==='tie')add('Sudden Death (1 Kartu Point)','atk',()=>startBattle(UI.last.list,UI.last.fmt,{prizes:1,bot:UI.last.bot,art:UI.last.art,nama:UI.last.nama}));
- add('Main lagi','go',()=>startBattle(UI.last.list,UI.last.fmt,{art:UI.last.art,nama:UI.last.nama}));add('Ganti deck','ghost',()=>{toMenu();renderPre();showScr('pre')});add('Menu utama','ghost',()=>toMenu());$('end').classList.add('on');b.querySelector('.b').focus({preventScroll:true})}
+ const add=(l,cls,f)=>{const e=document.createElement('button');e.className='b '+cls;e.textContent=l;e.onclick=()=>{$('end').classList.remove('on');f()};b.append(e);return e},lagi=o=>{const{list,fmt,art,nama,acak}=UI.last;startBattle(list,fmt,{art,nama,acak,...o})};
+ if(r==='tie')add('Sudden Death (1 Kartu Point)','atk',()=>lagi({prizes:1,bot:UI.last.bot}));
+ add('Main lagi','go',()=>lagi());if(UI.last?.acak){const e=add('Simpan deck','ghost');e.onclick=()=>simpanAcak(e)}add('Ganti deck','ghost',()=>{toMenu();renderPre();showScr('pre')});add('Menu utama','ghost',()=>toMenu());$('end').classList.add('on');b.querySelector('.b').focus({preventScroll:true})}
 /* --- Lempar koin dalam permainan ala TCG Pocket: layar meredup, teks aturan di atas, pil jumlah Kepala/Ekor + jumlah lemparan.
    Koin pertama dilempar dari bawah ke tengah lalu pindah ke slotnya; koin berikutnya dilempar langsung di slotnya (3 per baris); hasil ditahan sebentar lalu tutup (tanpa layar biru muda: permintaan user) --- */
 const coinUrl=(()=>{const U={};return h=>U[h]||(U[h]=coinArt(h,256).toDataURL())})();
@@ -801,7 +808,7 @@ function resetScene(){for(const o of[EFD.p,EFD.o])if(o){o.ek=o.el=undefined;o.ei
 const botRecent=add=>{let a=[];try{a=JSON.parse(localStorage.getItem('ptcg.botRecent')||'[]')}catch(e){}if(!Array.isArray(a))a=[];   // nama deck Bot terakhir, terbaru di depan
  if(add){a=[add,...a.filter(x=>x!==add)].slice(0,3);try{localStorage.setItem('ptcg.botRecent',JSON.stringify(a))}catch(e){}}return a};
 async function startBattle(list,fmt,opt){layarNyala(true);
- UI.last={list,fmt,art:opt&&opt.art,nama:opt&&opt.nama};closeAll();resetScene();UI.placing=null;
+ UI.last={list,fmt,art:opt&&opt.art,nama:opt&&opt.nama,acak:opt&&opt.acak};closeAll();resetScene();UI.placing=null;
  ['menu','pre','db'].forEach(i=>$(i).classList.remove('on'));$('end').classList.remove('on');
  document.body.classList.add('bt');
  UI.themeI=(UI.themeI+1+rnd(2))%THEMES.length;const tn=setTheme(UI.themeI);
