@@ -60,7 +60,7 @@ function renderPre(){
  const saved=store.get(),deck=(d,tag)=>{const u=utamaDeck(d),lg=legal(d.list,PRE.fmt),j=f=>Object.keys(d.list).reduce((a,k)=>a+(CARDS[k]&&f(CARDS[k])?d.list[k]:0),0),un=u&&CARDS[u].ni;
   return{id:d.id,n:d.name,r:rupaDeck(d,u),ok:lg.ok,sub:[tag,un!==d.name&&un].filter(Boolean).join(' · '),sp:[['Pokémon',j(isMon)],['Trainer',j(isTrainer)],['Energi',j(isEn)]],st:lg.ok?`${ic('check')} Sah ${FORMATS[PRE.fmt].n}`:lg.n!==60?`Belum lengkap (${lg.n}/60)`:`Belum lengkap: ${esc((lg.cek.find(c=>!c[0])||[])[1]||'')}`,main:()=>startBattle(d.list,PRE.fmt,{art:d.art,nama:d.name})}};
  PRE.L=[...saved.map(d=>deck(d,'')),...BUILTINS.map(d=>deck(d,'Deck bawaan')),
-  {id:'acak',n:'Deck Acak',r:KT.khusus('?','#ffd21f'),ok:1,sub:'Pokémon acak, pola deck turnamen',main:()=>startBattle(randomDeck(PRE.fmt),PRE.fmt,{nama:'Deck Acak'})},
+  {id:'acak',n:'Deck Acak',r:KT.khusus('?','#ffd21f'),ok:1,sub:'Pokémon, Trainer, dan Energi diacak',main:()=>startBattle(randomDeck(PRE.fmt),PRE.fmt,{nama:'Deck Acak'})},
   {id:'susun',n:'Tambah Deck',r:KT.khusus('+','#8b93a1'),ok:1,tb:'Susun Deck',sub:saved.length?'Buat deck baru':'Belum ada deck tersimpan',main:()=>{DB.list={};DB.art={};DB.id=null;DB.name='';renderDB();showScr('db')}}];
  const R=$('pre-row');R.innerHTML='';KT.kosongkan();
  PRE.L.forEach((e,i)=>{const b=document.createElement('button'),k=document.createElement('canvas');b.className='kb'+(e.ok?'':' blm');b.setAttribute('aria-label',e.n+(e.ok?'':', belum lengkap'));k.setAttribute('aria-hidden','true');b.append(k);b.onclick=()=>pilihKotak(i);R.append(b);KT.kecil(k,e.r,84,100)});
