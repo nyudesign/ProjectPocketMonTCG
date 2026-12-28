@@ -17,10 +17,10 @@ let BENCHN={1:5,'-1':5};   // slot Cadangan per sisi (m=1 kamu, m=-1 Bot)
 /* HP: kamera TCG Pocket: 69° di semua HP, bidang pandang ±38° (layar pendek) sampai ±45° (layar tinggi). Layar pendek: papan mengecil sedikit sampai ruang pesan di atas Cadangan Bot cukup (fit) */
 const L_PORT={k:0,q:1.2,   // q: Cadangan Bot digambar lebih besar karena lebih jauh dari kamera, sehingga di layar selebar Cadanganmu
  as:()=>1.5+.6*L_PORT.k,az:()=>.745+.7*L_PORT.as(),act:m=>[0,L_PORT.az()*m,L_PORT.as()],ben:(i,m)=>{const n=BENCHN[m],big=n>5,q=m<0?L_PORT.q:1;return[(i-(n-1)/2)*(big?.74:1.2)*q,(.745+1.4*L_PORT.as()+.504+.686*q)*m,(big?.7:.98)*q]},pri:(i,m)=>[-m*(2.43-i*.165),(L_PORT.az()+.2)*m,.7],dk:m=>[m*1.5,(L_PORT.az()+.2)*m,.7],dis:m=>[m*2.4,(L_PORT.az()+.2)*m,.7],stad:[-1.32,0,.8],
- W:6.3,Hg:10.9,elev:1.204,tilt:Math.PI/2-1.204,get fov(){return 37.8+7.5*L_PORT.k},zc:.15,hs:1.3,ohs:1.15,hvis:.9,hmin:.62,ovis:.27,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
+ W:6.3,Hg:10.9,elev:1.204,tilt:Math.PI/2-1.204,get fov(){return 37.8+7.5*L_PORT.k},zc:.15,hs:1.3,ohs:1.15,ohy:.08,hvis:.9,hmin:.62,hsp:1.05,   // HP: tangan terlihat s/d hvis bila ada ruang kosong; papan tetap diposisikan dengan hmin (HP pendek: papan tidak terdorong ke bawah log atas)
  labels:T=>{for(const m of[1,-1]){T('ACTIVE',0,.36*m,'center',11);T('BENCH',-2.25,2.68*m,'center',11);T('PRIZE',-2.05,.7*m,'center',10);T('DECK',1.5,2.15*m,'center',10);T('DISCARD',2.4,2.1*m,'center',9);T('TRASH',2.4,2.28*m,'center',9)}T('STADIUM',2.35,0,'center',10)}};
 const L_LAND={act:m=>[0,1.6*m,1.3],ben:(i,m)=>{const n=BENCHN[m],big=n>5;return[(i-(n-1)/2)*(big?.9:1.32),3.72*m,big?.82:1.06]},pri:(i,m)=>[-m*(4.58-i*.15),1.95*m,.8],dk:m=>[m*4.25,1.95*m,.8],dis:m=>[m*4.25,3.4*m,.8],stad:[-1.45,0,1.06],   // Bench 8: lebih rapat
- W:10.6,Hg:10.5,elev:1.25,tilt:.15,fov:32,zc:.15,hs:1.7,ohs:.8,hvis:.64,ovis:.5,hsp:1.3,
+ W:10.6,Hg:10.5,elev:1.25,tilt:.15,fov:32,zc:.15,hs:1.7,ohs:.8,ohy:.4,hvis:.64,ovis:.5,hsp:1.3,
  labels:T=>{for(const m of[1,-1]){T('ACTIVE',-1.2,1.6*m,'right',13);T('BENCH',-3.75,3.72*m,'center',13);T('PRIZE',-4.05,.5*m,'center',12);T('DECK',4.25,1.28*m,'center',12);T('DISCARD',4.25,4.12*m,'center',11);T('TRASH',4.25,4.32*m,'center',11)}T('STADIUM',4.1,0,'center',12)}};
 let LAY=L_PORT,LAYMODE=null;
 const Z={act:m=>LAY.act(m),ben:(i,m)=>LAY.ben(i,m),pri:(i,m)=>LAY.pri(i,m),dk:m=>LAY.dk(m),dis:m=>LAY.dis(m)};
@@ -143,16 +143,17 @@ function fit(jauh=1){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
   const pz=(n,v)=>zAt(n,1)+v*hh/(sE-cE*f*n),nc=()=>ndc(0,bb)-12/h;   // tangan tegak lurus pandangan (LAY.tilt), sisinya lurus: pz = letak tengah kartu bila titik v×tinggi di atas tengahnya ada di NDC n; nc = 6px di bawah Cadangan
   const sh=Math.max(0,Math.min(pz(nc(),.5)-pz(2*sb/h-1,.5-LAY.hmin),((1-ndc(0,-bo))*h/2-10)*2*f*cdT/(sE*h)));
   ctT+=sh;LAY.handZ=Math.max(pz(2*(sb+20)/h-1,.5-LAY.hvis),pz(nc(),.5));LAY.handW=2*((cy-1)*sE+(cE*cdT+ctT-LAY.handZ)*cE)*f*(a-12/h)-LAY.hs;   // lebar layar pada kedalaman tangan, margin 6px   // tangan naik 20px dari tepi bawah (zona usap Home sistem) bila ada ruang; papan tetap
-  const b0=zAt(nc(),.9),b1=zAt(2*(sb+8)/h-1,.9);LAY.bs=Math.min(.8,(b1-b0)/1.4);LAY.bz=b0+.7*LAY.bs;   // baki Energi dari efek (kartu terangkat .9): pas di antara Cadangan dan tepi bawah layar
+  const b0=zAt(nc(),.9),b1=zAt(2*(sb+8)/h-1,.9);LAY.ohandZ=zAt(ndc(0,-bo)+34/h,LAY.ohy)-.72*LAY.ohs;   // kipas Bot ala Pocket: tepat di atas angka HP Cadangan Bot, juga dari kamera tegak lurus di sisi Bot (ohy rendah = tidak bergeser) (sela ±13px ke kartunya, ±4px ke angkanya)
+  LAY.bs=Math.min(.8,(b1-b0)/1.4);LAY.bz=b0+.7*LAY.bs;   // baki Energi dari efek (kartu terangkat .9): pas di antara Cadangan dan tepi bawah layar
   document.documentElement.style.setProperty('--hk',Math.min(1,(innerWidth*.35-22)/100).toFixed(2));   // layar sangat sempit atau halaman di-zoom: tombol, titik Kartu Point & petunjuk mengecil agar tidak menutupi Pokémon Bertarung (papan tidak ikut zoom). .35 = ruang di sisi kartu, 100 = lebar tombol/titik
  }
  /* posisi layar titik (x,0,z): garis tengah (--mid, untuk tombol & pita giliran) dan pil sisa Kartu Point, yang menempel di tepi dalam bingkai kipasnya */
  const pxAt=pxDiam=(x,z,y=0)=>{const ry=y-sE*cdT,rz=z-cE*cdT-ctT,d=-ry*sE-rz*cE;return[(1+x/(d*f*a))*w/2,(1-(ry*cE-rz*sE)/(d*f))*h/2]};
  document.documentElement.style.setProperty('--mid',Math.round(pxAt(0,0)[1])+'px');
  for(const[id,m]of[['hudb',1],['hudt',-1]]){const g=prizeBox(m),z=m>0?g.t:g.b,[x,y]=pxAt(m>0?g.l:g.r,z),e=$(id).style,[,az,as]=Z.act(m),q=pxAt((m>0?-.6:.5)*as,az-m*.7*as)[0];e.setProperty('--x',Math.round(m>0?x:w-x)+'px');e.setProperty('--y',Math.round(m>0?h-y:y)+'px');e.setProperty('--hp',Math.min(1,(Math.abs(x-q)-6)/104).toFixed(2))}   // --hp: pil mengecil bila ruang sampai kartu Bertarung (kamu: sampai kotak Tool di tepi kirinya) kurang dari 104px
- const hd=f*cdT/sE,upx=h/(2*hd);LAY.ohandZ=Math.min(ctT-hd+(land?0:8/upx)+LAY.ovis*oh-oh/2,-(bo+.18+oh/2));LAY.oe=Math.atan2(sE*cdT-.4,cE*cdT+ctT-LAY.ohandZ);   // oe: arah dari kartu pegangan Bot ke mata
- const fan=Math.round(pxAt(0,LAY.ohandZ+.72*LAY.ohs,.4)[1]),cadb=Math.round(pxAt(0,-bo)[1]-10);if(!land&&cadb-fan<44&&jauh<1.2)return fit(jauh+.01);   // 44 = satu baris pesan
- document.documentElement.style.setProperty('--fan',fan+'px');document.documentElement.style.setProperty('--cadb',cadb+'px');   // HP: ruang kosong antara kipas Bot (--fan) dan Cadangan Bot (--cadb, termasuk angka HP): tempat petunjuk, pesan, Kembali ke kartu
+ if(land)LAY.ohandZ=Math.min(ctT-f*cdT/sE+LAY.ovis*oh-oh/2,-(bo+.18+oh/2));LAY.oe=Math.atan2(sE*cdT-LAY.ohy,cE*cdT+ctT-LAY.ohandZ);   // oe: arah dari kartu pegangan Bot ke mata
+ const cadb=Math.round(pxAt(0,-bo)[1]-10);if(!land&&cadb<94&&jauh<1.2)return fit(jauh+.01);   // 94 = petunjuk + satu baris pesan dari tepi atas
+ document.documentElement.style.setProperty('--cadb',cadb+'px');   // HP: tepi atas Cadangan Bot (termasuk angka HP): batas bawah petunjuk, pesan, Kembali ke kartu
  if(!cd){cd=cdT;ct=ctT}
  if(G&&G.p){if(UI.pan)camFx();sync()}}
 /* kartu pegangan ke-n: e = maju ke arah mata, up = naik di layar. Di HP kartunya tegak lurus pandangan, jadi tumpukannya digeser searah pandangan supaya tepi atasnya tetap rata */
@@ -440,7 +441,7 @@ function lay(){
   else{const st=n>1?Math.min(.1,.64/(n-1)):0,R=st&&Math.min(.62*LAY.ohs,(LAY.W-2)/n)/st;   // kartu Bot: kipas ala Pocket, porosnya di luar layar (sisi Bot), kartu tengah paling rendah
    S.hand.forEach((c,i)=>{const a=(i-(n-1)/2)*st,e=i*.02;   // e: lembar berikutnya maju ke arah mata, bukan ke atas (di kamera miring itu tampak seperti tangga)
    const dl=D?{t1:D.hold?1e15:D.t0+i*85}:null;   // kartu Bot: tunggu di deck lalu keluar satu per satu
-   add(c.id,c,{sd,zone:'ohand',up:0,x:R*Math.sin(a),z:(LAY.ohandZ||-5)-R*(1-Math.cos(a))+e*Math.cos(LAY.oe),s:LAY.ohs,y:.4+e*Math.sin(LAY.oe),rz:-a,dl,hide:MU})})}}
+   add(c.id,c,{sd,zone:'ohand',up:0,x:R*Math.sin(a),z:(LAY.ohandZ||-5)-R*(1-Math.cos(a))+e*Math.cos(LAY.oe),s:LAY.ohs,y:LAY.ohy+e*Math.sin(LAY.oe),rz:-a,dl,hide:MU})})}}
  if(G.limbo&&UI.limbo&&UI.limbo.c===G.limbo){const l=UI.limbo,P=playSpot(l.sd);add(l.c.id,l.c,{sd:l.sd,zone:'limbo',x:P[0],y:P[1],z:P[2],s:P[3],up:1,hide:l.pos==='hidden'})}
  if(G.stadium){const[x,z,s]=LAY.stad;add(G.stadium.card.id,G.stadium.card,{sd:G.stadium.owner,zone:'stad',x,z,s,y:.1,up:1})}
  if(UI.attach){const ls=UI.attach.list,n=ls.length,[cx,cz,s,w]=LAYMODE?[2.02,2.15,.74,2.4]:[0,LAY.bz,LAY.bs,4],sp=Math.min(s+.1,w/Math.max(n-1,1));   // Energi dari efek: di separuh pemain dekat tujuan (desktop: kanan Pokémon Bertarung, dekat Deck/Trash; ponsel: di bawah Cadangan, Kartu Pegangan turun)

@@ -236,7 +236,7 @@ body.bt .hud{display:flex}
 /* panel pilih kartu ala PTCG Live: deretan kartu, pita perintah, slot tujuan. z 39: di bawah zoom & dialog */
 #panel{z-index:39;padding:0;background:rgb(6 7 10/.86)}
 body:has(#panel.on:not(.look)) :is(.hud,#bbar,#lmh),body:is(.pan,.dekat) :is(.hud,#bbar,#lmh){visibility:hidden}
-body.pan{--ub:calc(env(safe-area-inset-top,0px) + 6px);--cadb:999px}   /* kamera di sisi Bot: petunjuk & pesan naik ke tepi atas, kipas Bot ada di bawahnya */
+body.pan{--cadb:999px}   /* kamera di sisi Bot: Cadangan Bot turun, petunjuk & pesan tetap di tepi atas */
 .pk{width:100%;height:100%;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(12px + env(safe-area-inset-bottom,0px))}
 .pk-top{display:flex;align-items:center;gap:8px;padding:0 16px}#p-look{margin-left:auto}
 .pk-list{flex:1 1 0;min-height:0;position:relative;display:flex;align-items:center}
@@ -604,8 +604,8 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
  #bbar,#pickbar,#msg{scale:var(--hk,1)}.hud{scale:min(var(--hk,1),var(--hp,1))}#hudt{transform-origin:100% 0}#hudb{transform-origin:0 100%}#bbar{transform-origin:100% 50%}#pickbar,#msg{transform-origin:0 0;max-width:calc(94vw/var(--hk,1))}
  #turn .tb{padding:6px 26px 7px}#turn .tb span{font-size:12px;max-width:80vw;text-align:center}
  #go{--gw:86vw}
- /* petunjuk, pesan, Kembali ke kartu: di ruang kosong antara kipas Bot dan Cadangan Bot. Petunjuk tinggi naik lagi agar Cadangan tetap bisa diketuk */
- :root{--ub:calc(max(var(--fan,38px),env(safe-area-inset-top,0px)) + 8px)}
+ /* petunjuk, pesan, Kembali ke kartu: di tepi atas, kipas Bot tepat di atas Cadangan Bot. Di HP pendek sebentar menutupi ujung atas kipas */
+ :root{--ub:calc(env(safe-area-inset-top,0px) + 6px)}
  /* pesan: di bawah petunjuk/tombol bila masih muat di atas Cadangan Bot (sisa ruang positif ×999 = besar), kalau tidak sebentar di tepi atas */
  #msg{--x:var(--ub);top:max(env(safe-area-inset-top,0px) + 6px,min(var(--x),(var(--cadb,999px) - 40px*var(--hk,1) - var(--x))*999))}#pickbar{top:max(env(safe-area-inset-top,0px) + 6px,min(var(--ub),var(--cadb,999px) - var(--pkh,36px)*var(--hk,1)))}
  #pback{top:max(env(safe-area-inset-top,0px) + 6px,min(var(--ub),var(--cadb,999px) - 40px));left:0;right:0;margin-inline:auto;width:max-content}

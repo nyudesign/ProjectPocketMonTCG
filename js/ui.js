@@ -8,7 +8,7 @@ const muatGambar=(u,n=3)=>new Promise(r=>{const i=new Image();i.onload=()=>i.dec
  imgReady=(urls,ms=2500)=>Promise.race([Promise.all([...new Set(urls)].map(u=>muatGambar(u))),sleep(ms)]);   // lewat batas waktu: tampil skeleton kartu (img.sk), bukan bingkai kosong
 async function cardFlyIn(c,sd){await imgReady([imgOf(c)]);
  const box=$('cfx'),cf=document.createElement('div');cf.className='cf';cf.innerHTML=`<div class="face fr"><img class="sk" src="${imgOf(c)}" alt="${cname(c)}"></div>`;box.append(cf);box.style.display='block';
- const P=playSpot(sd),[sx,sy]=px2(0,.4,LAY.ohandZ||-5),[tx,ty]=px2(P[0],P[1],P[2]),th=Math.abs(px2(P[0],P[1],P[2]+.7*P[3])[1]-px2(P[0],P[1],P[2]-.7*P[3])[1]),
+ const P=playSpot(sd),[sx,sy]=px2(0,LAY.ohy,LAY.ohandZ||-5),[tx,ty]=px2(P[0],P[1],P[2]),th=Math.abs(px2(P[0],P[1],P[2]+.7*P[3])[1]-px2(P[0],P[1],P[2]-.7*P[3])[1]),
   ch=cf.offsetHeight||400,cx=innerWidth/2,cy=innerHeight/2;
  const A=(kf,o)=>cf.animate(kf,{fill:'forwards',...o}).finished;
  await A([{transform:`translate(${sx-cx}px,${sy-cy}px) scale(.16) rotate(-12deg)`,opacity:0},{transform:`translate(${(sx-cx)*.45}px,${(sy-cy)*.45}px) scale(.55) rotate(-6deg)`,opacity:.85,offset:.4},{transform:'translate(0,-8px) scale(1.02) rotate(1deg)',opacity:1,offset:.82},{transform:'translate(0,0) scale(1) rotate(0)',opacity:1}],{duration:1100,easing:'cubic-bezier(.45,.05,.3,1)'});
@@ -387,10 +387,10 @@ Object.assign(FX,{
   $('ann').innerHTML=`<div class="prz" style="--n:${ch.length};--k:${ch.length<3?ch.length:ch.length<5?2:3};--r:${ch.length<3?1:2}">${ch.map(c=>`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`).join('')}</div><b>Kartu Point yang kamu ambil</b>`;$('ann').classList.add('on');await sleep(2400);$('ann').classList.remove('on');await sleep(250)},
  /* kartu yang diambil Bot & wajib diperlihatkan (mis. hasil PokéPad): keluar dari deck Bot sambil berbalik, berjajar besar di tengah, lalu terbang ke tangan Bot (ala PTCGL) */
  reveal:async(sd,cards,src)=>{if(sd==='p')return;const dk=Z.dk(-1);say(`Bot memperlihatkan ${cards.map(cname).join(', ')} (${cname(src)})`,3400,'bot');
-  await cardShow(cards,px2(dk[0],.1,dk[1]),px2(0,.4,LAY.ohandZ||-5),2400)},
+  await cardShow(cards,px2(dk[0],.1,dk[1]),px2(0,LAY.ohy,LAY.ohandZ||-5),2400)},
  flips:(sd,rs,why,tx)=>pocketFlips(sd,rs,why,tx),
  /* efek "Lihat Kartu Pegangan lawan": kartu Bot ditunjukkan menghadap layar lalu kembali */
- lookHand:async cards=>{if(!cards.length){say('Kartu Pegangan Bot kosong',1800,'bot');return}say(`Kartu Pegangan Bot: ${cards.length} kartu`,2600,'bot');const P=px2(0,.4,LAY.ohandZ||-5);await cardShow(cards,P,P,2600)},
+ lookHand:async cards=>{if(!cards.length){say('Kartu Pegangan Bot kosong',1800,'bot');return}say(`Kartu Pegangan Bot: ${cards.length} kartu`,2600,'bot');const P=px2(0,LAY.ohy,LAY.ohandZ||-5);await cardShow(cards,P,P,2600)},
  /* kartu Trainer dimainkan: kartumu langsung ke tempat main di arena (tanpa pop-up; Bos/Prime Catcher langsung seret di arena), kartu Bot meluncur ala PTCGL */
  playcard:async(c,sd)=>{UI.limbo={c,sd,pos:sd==='p'?'side':'hidden'};sync();
   if(sd==='p'){playSplash(c,sd);await sleep(420)}
@@ -408,7 +408,7 @@ Object.assign(FX,{
  mullShow:async(sd,k)=>{if(sd==='o')await sleep(1500);   // Bot menunggu: kartu barumu selesai dibagi dan sempat kamu pegang dulu
   const me=sd==='p',m=me?1:-1,dk=Z.dk(m),D=px2(dk[0],.1,dk[1]);UI.mull={sd};sync();   // kartu 3D tangan disembunyikan selama ditunjukkan
   const hb=banner(`<i>${ic(me?'user':'bot')}</i><span><b>MULLIGAN!</b><small>${me?'Kamu':'Bot'} tidak punya Pokémon Basic${k>1?` · ke-${k}`:''}</small></span>`,sd);
-  await cardShow(G[sd].hand,me?px2(0,.95,LAY.handZ||5):px2(0,.4,LAY.ohandZ||-5),D,1700,{dy:innerHeight*.06,hk:.7});hb();UI.mull=null},
+  await cardShow(G[sd].hand,me?px2(0,.95,LAY.handZ||5):px2(0,LAY.ohy,LAY.ohandZ||-5),D,1700,{dy:innerHeight*.06,hk:.7});hb();UI.mull=null},
  mulligan:async(sd,hands)=>{const me=sd==='p',bx=$('dlg-b');bx.classList.add('mlw');   // panel lebar; daftar kartu bergulir sendiri, tombol Selesai selalu terlihat
   await dlg(`<div class="mlh ${sd}"><small>${me?'Kamu':'Bot'}</small><b>Mulligan ${hands.length}×</b></div><p>${me?'Kamu':'Bot'} mulligan ${hands.length} kali sebelum mendapat Pokémon Basic. Ini kartu yang diperlihatkan:</p><div class="mlsc">${hands.map((h,i)=>`<div class="mls"><b>Mulligan ${i+1}</b><div class="mlg">${h.map(c=>`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`).join('')}</div></div>`).join('')}</div>`,[['Lanjut',1,'go']]);bx.classList.remove('mlw')},
  dealPrizes:async()=>{say(`Menaruh ${G.prizeN} Kartu Point…`,1500);await sleep(900)},
