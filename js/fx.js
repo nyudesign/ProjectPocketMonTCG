@@ -768,10 +768,10 @@ function efekSisi(sd){const S=G[sd],o=opp(sd),P=inPlay(S),L=[],st=G.stadium&&G.s
   case'stNoCondEn':S1('lindung','Pokémon yang mengenakan Energi tidak terkena Kondisi Khusus',m=>m.en.length>0);break;
   case'stToolsOff':S1('larang','Pokémon Tool tidak memiliki efek',m=>toolsOf(m).length>0);break;
   case'stNoAb':S1('larang',`${tp(s.t)} tidak memiliki Ability`,m=>m.card.type===s.t&&!!m.card.ab);break;
-  case'stPoison':S1('buruk',`Racun menaruh ${s.n} Token Kerusakan lebih banyak`,m=>m.card.type!==s.not);break;
-  case'stBenchCtr':S1('buruk',`Basic yang masuk Cadangan menerima ${s.n} Token Kerusakan`,true);break;
-  case'stKeepConf':S1('buruk','Pusing tidak pulih walau berevolusi',m=>m.sp==='confused');break;
-  case'stTeraCost':S1('buruk','Serangan Pokémon Terastal butuh +1 Energi',m=>!!m.card.tera)}
+  case'stPoison':S1('medan',`Racun menaruh ${s.n} Token Kerusakan lebih banyak`,m=>m.card.type!==s.not);break;
+  case'stBenchCtr':S1('medan',`Basic yang masuk Cadangan menerima ${s.n} Token Kerusakan`,true);break;
+  case'stKeepConf':S1('medan','Pusing tidak pulih walau berevolusi',m=>m.sp==='confused');break;
+  case'stTeraCost':S1('medan','Serangan Pokémon Terastal butuh +1 Energi',m=>!!m.card.tera)}
  for(const b of S.boost||[])add('naik',`Kerusakan serangan ${b.t?tp(b.t)+' ':b.norule?'Pokémon tanpa Peraturan ':''}+${b.n}${b.ex?' ke Pokémon ex':''}`,sd,b.tn);
  for(const g of S.guard||[])add('lindung',`Kerusakan serangan yang diterima ${g.t?tp(g.t)+' ':''}-${g.n}`,o,g.tn);
  if(S.noItem)add('larang','Tidak bisa memainkan Item',sd,S.noItem);
