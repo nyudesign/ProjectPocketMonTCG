@@ -54,9 +54,8 @@ const run=async fn=>{const r=await act(fn);if(typeof r==='string')say('⛔ '+r)}
 const imgOf=c=>IMG[c.img];
 /* --- HUD --- */
 function hud(){
- if(!G||!G.p)return;const o=G.o,p=G.p,n=G.prizeN;
- const pips=(id,rem)=>$(id).innerHTML=G.hidden?'':Array.from({length:n},(_,i)=>`<i class="${i<rem?'on':''}"></i>`).join('');   // persiapan: Kartu Point belum ditaruh, jangan tampil seperti "sudah habis"
- pips('op',o.prizes.length);pips('pp',p.prizes.length);for(const[id,S,w]of[['hudt',o,'Bot'],['hudb',p,'Kamu']])$(id).setAttribute('aria-label',`${w}: ${S.prizes.length} Kartu Point tersisa`);
+ if(!G||!G.p)return;const o=G.o,p=G.p;
+ pilUpd();for(const[id,S,w]of[['hudt',o,'Bot'],['hudb',p,'Kamu']]){const e=$(id),x=G.hidden?'':`${w}: ${S.prizes.length} Kartu Point tersisa`;if(e.textContent!==x)e.textContent=x}   // teks untuk pembaca layar; yang terlihat = pil di meja (PIL, js/scene3d.js)
  const setup=G.phase==='setup',be=$('b-end');if(setup&&UI.placing&&!UI.placeOnly&&$('pk-t').textContent!==setupTxt())pickShow(setupTxt(),null);
  if(be.dataset.s!==String(setup)){be.dataset.s=setup;be.innerHTML=setup?`Siap ${ic('play')}`:`Akhiri<span class="lg"> giliran</span>`}be.hidden=setup?!UI.placing:G.cur!=='p';   // hanya ada saat kamu yang bermain
  be.disabled=setup?(!p.active||!!UI.panel||!UI.placing):!canAct();
@@ -794,7 +793,7 @@ function loop(t){
  KT.render(now)||ren.render(scene,cam)}
 requestAnimationFrame(loop);
 /* --- mulai / akhir pertandingan --- */
-function resetScene(){for(const o of[EFD.p,EFD.o])if(o){o.ek=o.el=undefined;o.ei=[]}EFSAMPAI=0;for(const g of M.values())scene.remove(g);for(const g of PX.values())scene.remove(g);for(const o of OV.values())scene.remove(o.g);for(const id of [...CF.keys()])cfDrop(id);M.clear();PX.clear();OV.clear();LI=new Map();DCS.forEach(m=>m.visible=false);DZ.visible=false;$('tl').className='';COIN.g.visible=COIN.sh.visible=DIE.m.visible=DIE.sh.visible=false;CS=DS=null}
+function resetScene(){for(const o of[EFD.p,EFD.o])if(o){o.ek=o.el=undefined;o.ei=[]}EFSAMPAI=0;for(const g of M.values())scene.remove(g);for(const g of PX.values())scene.remove(g);for(const o of OV.values())scene.remove(o.g);for(const id of [...CF.keys()])cfDrop(id);M.clear();PX.clear();OV.clear();LI=new Map();DCS.forEach(m=>m.visible=false);DZ.visible=PIL[1].visible=PIL[-1].visible=false;$('tl').className='';COIN.g.visible=COIN.sh.visible=DIE.m.visible=DIE.sh.visible=false;CS=DS=null}
 const botRecent=add=>{let a=[];try{a=JSON.parse(localStorage.getItem('ptcg.botRecent')||'[]')}catch(e){}if(!Array.isArray(a))a=[];   // nama deck Bot terakhir, terbaru di depan
  if(add){a=[add,...a.filter(x=>x!==add)].slice(0,3);try{localStorage.setItem('ptcg.botRecent',JSON.stringify(a))}catch(e){}}return a};
 async function startBattle(list,fmt,opt){layarNyala(true);
