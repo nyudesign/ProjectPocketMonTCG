@@ -305,55 +305,16 @@ function drawHp(o,now=performance.now()){
   x.lineWidth=10;x.strokeStyle='#232722';x.stroke();x.fillStyle=rgb(dc[1]);x.fill()}
  x.restore();o.tex.needsUpdate=true}
 function updHp(){const now=performance.now();efGanti(now);for(const o of OV.values())if(o.a)drawHp(o,now)}
-/* bola Energi 3D: sphere ber-shader (gradasi tubuh, kilap, rim, cincin tepi putih ala Pocket) + decal simbol 512px (tools/orb-sym.py)
-   yang dipetakan ke permukaan bola dan selalu menghadap kamera; warna [terang, gelap] per tipe */
-/* warna pembeda Energi Spesial bersimbol bintang (pendar, percikan, cincin efek ORBFX); tubuh bolanya tetap putih Bening seperti kartunya */
-const ORBX={kabut:'#ff5fae',bumerang:'#10b6c9',kaya:'#e8a800',duri:'#5b4dff',penyulut:'#ff5a1f'};
-const ORB={D:['#4cc4cf','#0d4b58'],P:['#e19be0','#71358a'],R:['#ff8a6a','#a3141a'],C:['#ffffff','#aab4c2'],G:['#7fe070','#16712a'],F:['#fbab4c','#934304'],W:['#6cd8ff','#0961b0'],L:['#ffeb6e','#d39306'],M:['#f1f3f5','#747d87'],prism:['#ffffff','#c9c1ec'],rocket:['#b04fa8','#160d2c']},
- orbC=k=>ORB[k]||ORB.C,AURAC=Object.fromEntries([...Object.entries(ORB).map(([k,v])=>[k,v[0]]),...Object.entries(ORBX)].map(([k,c])=>[k,new THREE.Color(c).getHex()])),SG=new THREE.SphereGeometry(.115,32,20),NT={};
-/* normal diputar ke bingkai "menghadap kamera" dari pusat bola, agar simbol tetap di tengah walau bola di pinggir layar */
-const ORB_VS=`varying vec3 vN;void main(){vec3 f=normalize(-(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz),rt=normalize(cross(vec3(0.,1.,0.),f)),up=cross(f,rt),n=normalize(normalMatrix*normal);
- vN=vec3(dot(n,rt),dot(n,up),dot(n,f));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- ORB_FS=`uniform vec3 cA,cB;uniform sampler2D map;uniform float ir;varying vec3 vN;
-void main(){vec3 n=normalize(vN);float r=min(length(n.xy),1.);vec3 L=normalize(vec3(-.45,.62,.64));
- vec3 c=mix(cB,cA,smoothstep(.12,.92,dot(n,L)*.5+.5));
- vec2 d=r>1e-4?n.xy/r*asin(r):vec2(0.);vec4 s=texture2D(map,d*.56+.5);c=mix(c,s.rgb,s.a);
- float h=max(dot(n,normalize(L+vec3(0.,0.,1.))),0.);c+=pow(h,64.)*.9+pow(h,8.)*.12;
- vec3 rim=mix(cA,.62+.38*cos(6.2832*(atan(n.y,n.x)/6.2832+vec3(0.,.33,.67))),ir);c=mix(c,rim,pow(1.-n.z,2.5)*.65);
- gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.915,.965,r)),1.);}`,
- ORB_M={},orbM=k=>ORB_M[k]||(ORB_M[k]=new THREE.ShaderMaterial({uniforms:{cA:{value:new THREE.Color(orbC(k)[0])},cB:{value:new THREE.Color(orbC(k)[1])},map:{value:TL.load(ICONS.orb[k]||ICONS.orb.C)},ir:{value:k==='prism'?1:0}},vertexShader:ORB_VS,fragmentShader:ORB_FS})),
+/* bola Energi ala TCG Live: kubah pipih yang rebah di kartu (setengah elipsoid, tinggi .457 × jari-jari). Tanpa cahaya: kilau, simbol, dan lukisan Energi Spesial sudah ada di gambarnya
+   (assets/icons/bola-*.webp, dilukis tools/bola-energi.mjs; dipakai juga di menu Pokémon) */
+const AURAC={D:0x4cc4cf,P:0xe19be0,R:0xff8a6a,C:0xffffff,G:0x7fe070,F:0xfbab4c,W:0x6cd8ff,L:0xffeb6e,M:0xf1f3f5,prism:0xffffff,rocket:0xb04fa8,kabut:0xff5fae,bumerang:0x10b6c9,kaya:0xe8a800,duri:0x5b4dff,penyulut:0xff5a1f,neo:0x9fe05a,legasi:0xe0a040,tumbuh:0x7fe070,telepati:0xb070e0,bebatuan:0xfbab4c},NT={},
+ SG=(()=>{const g=new THREE.SphereGeometry(.115,40,12,0,Math.PI*2,0,Math.PI/2).rotateX(Math.PI/2).scale(1,1,.457),p=g.attributes.position,u=g.attributes.uv;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=Math.min(1,Math.hypot(x,y)/.115),k=r?.495*(.92*r+.08*r**40)/r/.115:0;u.setXY(i,.5+x*k,.5+y*k)}return g})(),
+ ORB_M={},orbM=k=>ORB_M[k]||(ORB_M[k]=new THREE.MeshBasicMaterial({map:Object.assign(TL.load('assets/icons/bola-'+k+'.webp',t=>ren.initTexture(t)),{anisotropy:4})})),
  HALO_T=ctex(128,128,(x,w)=>{const g=x.createRadialGradient(64,64,0,64,64,64);[[0,'#fff0'],[.5,'#fff0'],[.66,'#ffffffd0'],[.8,'#ffffff40'],[1,'#fff0']].forEach(([t,c])=>g.addColorStop(t,c));x.fillStyle=g;x.fillRect(0,0,w,w)}),
  AURA_M={},auraM=k=>AURA_M[k]||(AURA_M[k]=new THREE.SpriteMaterial({map:HALO_T,color:AURAC[k]||0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})),
- SHAD_M=new THREE.MeshBasicMaterial({map:ctex(64,64,(x,w)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#000c');g.addColorStop(.5,'#0008');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,w,w)}),transparent:true,depthWrite:false}),SHG=new THREE.PlaneGeometry(.34,.34);
-/* aura halus Energi di kartu: cincin cahaya rapat di luar tepi bola (r>.62 tekstur), meredup ke arah atas agar teks serangan tetap terbaca.
-   Lapis 0 normal (rona, terlihat di kartu terang), lapis 1 aditif (pendar, terlihat di kartu gelap, kontras teks hitam tetap). Denyut & rona Prism: glowUpd */
-const orbGlowT=(fall,top)=>ctex(128,128,(x,w)=>{const d=x.createImageData(w,w),cl=v=>Math.min(1,Math.max(0,v));for(let j=0;j<w;j++)for(let i=0;i<w;i++){const u=(i+.5)/w*2-1,v=(j+.5)/w*2-1,r=Math.hypot(u,v);
-  d.data.set([255,255,255,255*cl((r-.58)/.05)*Math.pow(cl(1-(r-.62)/.38),fall)*(top+(1-top)*cl((v+.85)/.65))|0],(j*w+i)*4)}x.putImageData(d,0,0)}),   // v<0 = atas layar
- GLC={D:'#2fd3dc',P:'#d46bff',R:'#ff5a3c',G:'#4ee05f',W:'#3ab4ff',L:'#ffd21f',F:'#ff9a3c',M:'#d5dde6',C:'#ffffff',prism:'#ffffff',rocket:'#ff3c64'},GT=[orbGlowT(1.7,.22),orbGlowT(3.4,.3)],GLA=[.4,.85],GLK={C:.4,M:.55},   // putih/perak diredam: pendar putih di meja/kartu berwarna terlihat seperti kabut
- 
- GLOW_M={},glowM=k=>GLOW_M[k]||(GLOW_M[k]=GT.map((t,i)=>new THREE.SpriteMaterial({map:t,color:GLC[k]||ORBX[k]||'#ffffff',transparent:true,depthWrite:false,opacity:GLA[i]*(GLK[k]||1),blending:i?THREE.AdditiveBlending:THREE.NormalBlending})));
-/* cincin efek Energi Spesial bersimbol bintang: digambar DI DEPAN bola, menutupi pita tepinya (r .6 tekstur = tepi bola; isi .42-.78, simbol bintang di tengah tetap terlihat).
-   Di belakang bola tidak terbaca: bola tetangga hanya berjarak 0,02. Bentuknya sudah membedakan walau diam (gerak dilewati bila RMO). Lapis: [gambar, putar rad/dtk, kedip rad/dtk (0 = tetap), fase] */
-const ORBFX=(()=>{const P2=Math.PI*2;
- const mist=x=>{for(let i=0;i<10;i++){const a=i/10*P2,cx=Math.cos(a)*74,cy=Math.sin(a)*74,c=['255,80,165','175,110,255'][i%2],g=x.createRadialGradient(cx,cy,0,cx,cy,22);
-   g.addColorStop(0,`rgba(${c},.9)`);g.addColorStop(.55,`rgba(${c},.55)`);g.addColorStop(1,`rgba(${c},0)`);x.fillStyle=g;x.beginPath();x.arc(cx,cy,22,0,P2);x.fill()}};
- const boom=x=>{x.lineCap='round';for(const o of [0,Math.PI]){const a1=o+2,r=72,ex=Math.cos(a1)*r,ey=Math.sin(a1)*r,tx=-Math.sin(a1),ty=Math.cos(a1),nx=Math.cos(a1),ny=Math.sin(a1);   // dua panah melengkung searah jarum jam
-   [['#064f5a',17],['#2fe3f0',10]].forEach(([c,w])=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.arc(0,0,r,o,a1);x.stroke()});
-   x.beginPath();x.moveTo(ex+tx*24,ey+ty*24);x.lineTo(ex+nx*16,ey+ny*16);x.lineTo(ex-nx*16,ey-ny*16);x.closePath();x.fillStyle='#2fe3f0';x.fill();x.strokeStyle='#064f5a';x.lineWidth=3.5;x.stroke()}};
- const ring=x=>{x.strokeStyle='#7a4f00';x.lineWidth=13;x.beginPath();x.arc(0,0,70,0,P2);x.stroke();x.strokeStyle='#ffc21a';x.lineWidth=8;x.stroke()};   // cincin emas tetap, dua lapis kilau bergantian di atasnya
- const glints=b=>x=>{
-  for(let i=0;i<3;i++){const a=(i/3+b/6)*P2,s=b?17:21,cx=Math.cos(a)*72,cy=Math.sin(a)*72;x.beginPath();
-   for(let j=0;j<8;j++){const t=j/8*P2-Math.PI/2,q=j%2?s*.3:s;x.lineTo(cx+Math.cos(t)*q,cy+Math.sin(t)*q)}x.closePath();x.fillStyle='#ffe36a';x.fill();x.strokeStyle='#7a4f00';x.lineWidth=3;x.stroke();
-   x.fillStyle='#fff';x.beginPath();x.arc(cx,cy,s*.22,0,P2);x.fill()}};
- const spikes=x=>{x.strokeStyle='#1d1466';x.lineJoin='round';x.lineWidth=12;x.beginPath();x.arc(0,0,64,0,P2);x.stroke();x.strokeStyle='#5b4dff';x.lineWidth=7;x.stroke();
-   const g=x.createRadialGradient(0,0,62,0,0,98);g.addColorStop(0,'#4433e0');g.addColorStop(1,'#c8ccff');x.fillStyle=g;x.strokeStyle='#1d1466';x.lineWidth=3;
-   for(let i=0;i<10;i++){const a=i/10*P2;x.beginPath();x.moveTo(Math.cos(a-.2)*64,Math.sin(a-.2)*64);x.lineTo(Math.cos(a)*98,Math.sin(a)*98);x.lineTo(Math.cos(a+.2)*64,Math.sin(a+.2)*64);x.closePath();x.fill();x.stroke()}};
- const flames=(L,off)=>x=>{for(let i=0;i<8;i++){x.save();x.rotate((i+off)/8*P2);const g=x.createRadialGradient(0,0,54,0,0,L);g.addColorStop(0,'#fff3a0');g.addColorStop(.4,'#ff9a1f');g.addColorStop(1,'#e0281a');
-   x.beginPath();x.moveTo(54,-15);x.quadraticCurveTo(72,-17,L,0);x.quadraticCurveTo(72,17,54,15);x.closePath();x.fillStyle=g;x.fill();x.strokeStyle='#7a1206';x.lineWidth=2.5;x.stroke();x.restore()}};
- return{kabut:[[mist,.35,0,0]],bumerang:[[boom,-2.4,0,0]],kaya:[[ring,0,0,0],[glints(0),.25,5,0],[glints(1),.25,5,Math.PI]],duri:[[spikes,.6,0,0]],penyulut:[[flames(100,0),.15,9,0],[flames(90,.5),.15,9,Math.PI]]}})(),
- ORBFX_M={},orbFxM=k=>ORBFX_M[k]||(ORBFX_M[k]=ORBFX[k].map(([d,spin,tw,ph])=>Object.assign(new THREE.SpriteMaterial({map:ctex(256,256,x=>{x.translate(128,128);d(x)}),transparent:true,depthWrite:false}),{userData:{spin,tw,ph}})));
-function glowUpd(s){if(!RMO)for(const k in ORBFX_M)for(const m of ORBFX_M[k]){const u=m.userData;m.rotation=s*u.spin;if(u.tw)m.opacity=.35+.65*(.5+.5*Math.sin(s*u.tw+u.ph))}
- for(const k in GLOW_M){const m=GLOW_M[k],f=.8+.2*Math.sin(s*2.4+k.charCodeAt(0));m.forEach((x,i)=>x.opacity=GLA[i]*f*(GLK[k]||1));if(k==='prism'){m[0].color.setHSL(s*.1%1,.95,.62);m[1].color.copy(m[0].color)}}}
+ SHAD_M=new THREE.MeshBasicMaterial({map:ctex(64,64,(x,w)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#000c');g.addColorStop(.5,'#0008');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,w,w)}),transparent:true,depthWrite:false}),SHG=new THREE.PlaneGeometry(.34,.34),
+ ORBS_M=new THREE.MeshBasicMaterial({map:ctex(64,64,(x,w)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(.86,'#0007');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,w,w)}),transparent:true,depthWrite:false}),ORBS_G=new THREE.PlaneGeometry(.262,.262);   // bayangan bola: cakram sedikit lebih lebar dari bolanya, turun sepersepuluh jari-jari
 const cntTex=n=>NT[n]||(NT[n]=ctex(128,128,(x)=>{x.beginPath();x.arc(64,64,58,0,7);x.fillStyle='#0f2a43';x.fill();x.lineWidth=8;x.strokeStyle='#fff';x.stroke();x.font=`900 ${n>9?68:90}px `+FONT;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(String(n),64,70)}));   // jumlah Energi sejenis (badge)
 /* kondisi khusus: [ikon, warna, nama]. Badge = pil berwarna berikon + nama di sisi kiri kartu; saat baru didapat muncul label besar (statusPop) */
 /* Kondisi Khusus: cakram dua warna ala TCG Pocket, digambar ulang sebagai vektor menurut ukuran ikon aslinya (kotak 106, cakram r 51), berbingkai putih.
@@ -409,12 +370,9 @@ function ovBuild(o,mon){
  const OL=orbList(mon),st=Math.min(.25,.75/Math.max(1,OL.length-1));OL.forEach(([k,n],i)=>{const px=-.375+i*st,sg=orbMesh(k);   // >4 kelompok: rapatkan supaya tetap di lebar kartu
 sg.userData.slot=i;sg.position.set(px,-.55,0);o.sub.add(sg);
   if(n>1){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:cntTex(n),depthWrite:false}));q.scale.setScalar(.18);q.position.set(.105,.1,.3);q.renderOrder=1;sg.add(q)}})}
-/* satu bola Energi di titik 0,0; dipakai overlay & animasi pasang Energi. Di kartu: bayangan kontak + aura halus (di bawah permukaan bola,
-   jadi tak menimpa bola tetangga); air=1 (bola terbang): halo cahaya */
-function orbMesh(k,air){const sg=new THREE.Group(),b=new THREE.Mesh(SG,orbM(k)),x=air?new THREE.Sprite(auraM(k)):new THREE.Mesh(SHG,SHAD_M);b.position.z=.14;
- if(air){x.position.z=.14;x.scale.setScalar(.36)}else{x.position.set(.016,-.02,.02);for(const m of glowM(k)){const h=new THREE.Sprite(m);h.position.z=.06;h.scale.setScalar(2*.115/.62);sg.add(h)}}
- if(ORBFX[k])for(const m of orbFxM(k)){const h=new THREE.Sprite(m);h.position.z=.27;h.scale.setScalar(2*.115/.6);sg.add(h)}
- sg.add(b,x);return sg}
+/* satu bola Energi di titik 0,0; dipakai overlay & animasi Energi dibuang. Di kartu: bayangan; air=1 (bola terbang): halo cahaya */
+function orbMesh(k,air){const sg=new THREE.Group(),b=new THREE.Mesh(SG,orbM(k)),x=air?new THREE.Sprite(auraM(k)):new THREE.Mesh(ORBS_G,ORBS_M);b.position.z=.03;
+ if(air){x.position.z=.03;x.scale.setScalar(.36)}else x.position.set(0,-.0115,.02);sg.add(b,x);return sg}
 /* Energi/Tool baru menempel: hantu kartu terbang di ATAS Pokémon lalu mengecil masuk, kartu aslinya tumbuh di bawah Pokémon.
    Jadi kartu tak pernah turun menembus kartu Pokémon (dulu lerp lurus dari tangan ke bawah kartu) */
 function tuck(g,it){const P=M.get(it.par.id),d=g.userData,gh=newCardMesh(),a=g.position.clone(),r0=g.rotation.x,s0=g.scale.x,ti=toolsOf(it.par).indexOf(it.c),t=(P?P.position:new THREE.Vector3(it.x,it.y,it.z)).clone(),sk=ti<0?.8:.45;if(ti>=0){const[bx,by]=TBXY(ti);t.x+=bx*it.s;t.z-=by*it.s}   // Tool: masuk ke kotaknya

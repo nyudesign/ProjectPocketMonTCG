@@ -139,7 +139,7 @@ const EPT={C:['aabcc8 ffffff'],G:['1aad00 00f80f b5ff00 ffffff','00f80f b5ff00 f
   kilau:ctex(256,256,x=>{for(const[a,b,r]of[[9,9,1.8],[96,25,3],[33,32,1.8],[103,40,1.8],[45,42,2.2],[90,50,1.8],[24,68,1.8],[107,69,3]]){const u=a/120*256,v=(1-b/84)*256,g=x.createRadialGradient(u,v,0,u,v,r*9);g.addColorStop(0,'#ffffc840');g.addColorStop(1,'#ffffc800');x.fillStyle=g;x.fillRect(0,0,256,256);
    x.fillStyle='#ffffc8';x.beginPath();x.moveTo(u-r*2.13,v);x.lineTo(u,v-r*3.05);x.lineTo(u+r*2.13,v);x.lineTo(u,v+r*3.05);x.fill()}})};Object.values(T).forEach(q=>ren.initTexture(q));return T})(),
  ELAJU=[[0,10],[.042,6.1],[.084,1.37],[.097,.96],[.211,.61],[.337,.34],[.506,.12],[.717,.01],[1,0]];   // kecepatan titik menurut umurnya
-async function energiFx(k,s,fr,to,sl){const[titik,cincin,ekor,awal,sampai]=enTex(EPT[k]?k:'C'),U=s/.945,A={nb:1,at:1};
+async function energiFx(k,s,fr,to,sl){const[titik,cincin,ekor,awal,sampai]=enTex(EPT[k]?k:ORBT[k]||'C'),U=s/.945,A={nb:1,at:1};
  vsp(awal,0xffffff,fr,3.26*U,200,(m,q)=>m.scale.setScalar(3.26*U*(1-q)),A);
  for(let j=0;j<4;j++){const L=400+Math.random()*100,z=(.2+Math.random()*.05)*U,v=V3(Math.cos(j*Math.PI/2)*.824,.566,Math.sin(j*Math.PI/2)*.824),p=fr.clone(),H=[fr.clone()],N=12;   // semburan kerucut 55,5°
   vsp(titik,0xffffff,fr,z,L,(m,q)=>{while(H.length*5<=q*L){const n=H.length,u=n*5/L;p.addScaledVector(v,kunci(ELAJU,u)*.005*U);if(n%4===0)p.lerp(to,Math.max(0,2*u-1));H.push(p.clone())}   // tarikannya bertumpuk tiap 20 md (FixedUpdate), jadi lintasannya melengkung

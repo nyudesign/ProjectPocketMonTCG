@@ -349,7 +349,7 @@ Object.assign(FX,{
   e.className='dmg heal';setTimeout(()=>e.remove(),1450);e.textContent=n;e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e)},
  energy:async(m,e)=>{sync();const g=M.get(m.id),o=OV.get(m.id);if(!g||!o||!o.g.visible)return;if(RMO){g.userData.pop=.35;return}o.g.updateMatrixWorld(true);
   const k=orbKey(e),i=m.en.length<=4?m.en.indexOf(e):orbList(m).findIndex(x=>x[0]===k),sl=o.sub.children.find(c=>c.userData.slot===i);if(sl)sl.visible=false;
-  const P=g.position,s=g.scale.x,to=sl?sl.localToWorld(new THREE.Vector3(0,0,.14)):P.clone(),L=UI.lepas&&performance.now()-UI.lepas.t<400?UI.lepas:null,jp=(v,b)=>Math.max(-b,Math.min(b,v))*s;UI.lepas=null;   // lepas: titik jari melepas kartunya; tanpa itu (Bot, efek kartu) di tengah bawah kartu
+  const P=g.position,s=g.scale.x,to=sl?sl.localToWorld(new THREE.Vector3(0,0,.08)):P.clone(),L=UI.lepas&&performance.now()-UI.lepas.t<400?UI.lepas:null,jp=(v,b)=>Math.max(-b,Math.min(b,v))*s;UI.lepas=null;   // lepas: titik jari melepas kartunya; tanpa itu (Bot, efek kartu) di tengah bawah kartu
   await energiFx(k,s,new THREE.Vector3(P.x+(L?jp((L.x-P.x)/s,.32):(Math.max(i,0)%3-1)*.24*s),P.y+.35,P.z+(L?jp((L.z-P.z)/s,.5):.22*s)),to,sl)},
  /* KO: kartu berkilat merah & bergetar, meredup abu-abu lalu terangkat miring; sesudahnya terbang melengkung ke discard (flyTo), Energi/Tool menyusul */
  ko:async id=>{const o=OV.get(id);if(o&&o.a&&!RMO)await sleep(Math.max(0,o.a.t0+o.a.D-performance.now())+200);   // tunggu angka damage & HP turun ke 0 dulu (ala Pocket)
@@ -479,7 +479,6 @@ async function pocketFlips(sd,rs,why,tx){if(G.dadu){closeAm();await sleep(350);r
    serangan (biaya, nama, damage), kelemahan/resistansi, mundur. Tombol aksi hanya untuk Pokémon-mu di giliranmu; selain itu panel info.
    Desktop: di tengah layar; HP: di atas posisi Pokémon (dijepit di layar) --- */
 const costIcons=c=>[...c].map(t=>`<img class="ci" src="${ICONS.type[t]||ICONS.type.C}" alt="${(TYPES[t]||['Normal'])[0]}">`).join('');
-const OBP=new Set(['D','F','G','L','M','N','P','R','W','prism']);   // bola Energi pra-render (assets/icons/orb-*.png); C & rocket: bola CSS + decal sym-*.png
 function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct(),isAct=G[sd].active===mon,setup=me&&G.phase==='setup'&&UI.placing&&(!UI.placeOnly||!isAct&&UI.placeOnly.has(c.id)),
   dm=a=>a.dmg?a.dmg+(a.plus?'+':a.times?'×':''):'',T=TYB[c.type]||TYB.C,sc=spChip(mon),
   ab=c.ab&&!c.ab.passive&&!c.ab.setup,abw=my&&ab?abWhy('p',mon):null,rw=my&&isAct?whyRetreat('p'):null,rc=rcost(mon),
@@ -490,7 +489,7 @@ function monMenu(mon,sd,q){const c=mon.card,el=$('am'),me=sd==='p',my=me&&canAct
    return w===null?`<div class="amr info">${h}</div>`:`<button class="amr${w?' off':''}" data-a="${k}"${w?' disabled':''}>${h}${w?`<small>${w}</small>`:''}</button>`},
   info=(tag,cls,n,tx)=>`<div class="amr info amtl"><span class="amt"><em class="${cls}">${tag}</em><b>${n}</b>${tx?`<button class="amtg" aria-expanded="false" aria-label="Efek ${esc(n)}">${ic('plus')}${ic('minus')}</button>`:''}</span>${tx?`<p>${cardTx(tx)}</p>`:''}</div>`,   // amtl: pelat Tool/Energi Spesial, teks efek bisa diringkas (.cmp) bila ruang kurang
   sp=[...mon.en.filter(e=>e.k==='senergy').reduce((g,e)=>{const k=cname(e),o=g.get(k);o?o.n++:g.set(k,{e,n:1});return g},new Map()).values()],
-  orb=e=>{const k=orbKey(e);return OBP.has(k)?`<img class="orb" src="assets/icons/orb-${k}.png" alt="${cname(e)}">`:`<i class="orb orbx" role="img" aria-label="${cname(e)}"><img src="assets/icons/sym-${k==='rocket'?'rocket':'C'}.png" alt=""></i>`};
+  orb=e=>`<img class="orb" src="assets/icons/bola-${orbKey(e)}.webp" alt="${cname(e)}">`;
  const mundurBtn=biaya=>`<button class="amret" data-a="ret"${rw?` aria-disabled="true" data-tip="${esc(rw)}"`:''}>Mundur${biaya}</button>`;   // belum bisa mundur: tombol abu-abu, alasannya di tooltip (user); tanpa disabled supaya tetap bisa di-hover/ketuk
  let w,p=null,lay=null;
  if(act){
@@ -759,7 +758,7 @@ function loop(t){
   const o=OV.get(id);if(o){o.g.position.set(g.position.x,g.position.y+.045*g.scale.x,g.position.z);o.g.scale.setScalar(g.scale.x);o.g.rotation.x=g.rotation.x;o.g.rotation.z=d.st||0}   // ikut miring & skala kartu (stage ×1.5), kalau tidak panel HP tertutup kartu
   if(T.zone==='hand'){const q=PX.get(id);if(q){q.position.z=T.z-((UI.handUp&&!UI.drag)?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(tanganTurun()?1.7*LAY.hs:0);q.updateMatrixWorld()}}}
  updHp();cfUpdate(s);
- for(const k in AURA_M)AURA_M[k].opacity=.55+Math.sin(s*3)*.2;glowUpd(s);
+ for(const k in AURA_M)AURA_M[k].opacity=.55+Math.sin(s*3)*.2;
  ZH.visible=false;slbUpd();
  const dzv=!!(UI.drag&&UI.drag.dz);DZ.visible=dzv;if(dzv){const[dc,dw]=dropX();DZ.position.x=dc;DZ.scale.x=dw/2.3;DZ.material.color.setHex(UI.drag.dzc||0x4dff88);DZ.material.opacity=.75+Math.sin(s*7)*.25}
  coinsUpd(s,now);stageUI(now);
@@ -782,7 +781,8 @@ async function startBattle(list,fmt,opt){layarNyala(true);
  UI.themeI=(UI.themeI+1+rnd(2))%THEMES.length;const tn=setTheme(UI.themeI);
  DEC.p=UIDEC;DEC.o={...BOT,turn:s=>botTurn(s)};
  const bd=opt?.bot||botDeck(fmt,botRecent().slice(0,2+rnd(2)));if(!opt?.bot)botRecent(bd.name);UI.last.bot=bd;say(`Arena: ${tn} · Deck Bot: ${esc(bd.name)}`,3400);   // deck Bot 2-3 pertandingan terakhir tidak diulang; Sudden Death memakai deck yang sama
- const ids=[...new Set([[list,opt&&opt.art],[bd.L]].flatMap(([L,A])=>Object.keys(L).filter(k=>CARDS[k]).flatMap(k=>[CARDS[k].img,...Object.keys((A||{})[k]||{}).map(Number)])))];let ok=0;const t0=Date.now(),tm=setInterval(()=>{if(Date.now()-t0>700)say(`Memuat gambar kartu ${ok}/${ids.length}…`,1200)},700);
+ const ids=[...new Set([[list,opt&&opt.art],[bd.L]].flatMap(([L,A])=>Object.keys(L).filter(k=>CARDS[k]).flatMap(k=>[CARDS[k].img,...Object.keys((A||{})[k]||{}).map(Number)])))];for(const k of new Set([list,bd.L].flatMap(L=>Object.keys(L))))if(/energy/.test(CARDS[k]?.k))orbM(orbKey({...CARDS[k],key:k}));   // gambar bola Energi kedua deck
+ let ok=0;const t0=Date.now(),tm=setInterval(()=>{if(Date.now()-t0>700)say(`Memuat gambar kartu ${ok}/${ids.length}…`,1200)},700);
  await Promise.race([Promise.all(ids.map(i=>muatGambar(IMG[i]).then(()=>ok++))),sleep(30000)]);clearInterval(tm);   // semua gambar kartu kedua deck diunduh dulu (maks 30 dtk), jadi tak ada kartu kosong di tengah pertandingan
  try{await setup(list,bd.L,opt)}catch(e){console.error(e);say('⛔ Terjadi galat: '+e.message,8000)}}
 function toMenu(){layarNyala(false);closeAll();document.body.classList.remove('bt');resetScene();G=null;showScr('menu')}
