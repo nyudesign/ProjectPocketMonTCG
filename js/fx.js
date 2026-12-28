@@ -753,9 +753,9 @@ function efekMon(m){const sd=ownerOf(m),o=opp(sd),x=m.x||{},L=[],add=(ic,t,s,tn)
  if(x.doom)add('buruk',x.doom.kind==='ctr'?`Menerima ${x.doom.n} Token Kerusakan di akhir giliran`:'KO di akhir giliran',sd,tn(x.doom));
  if(x.bounty)add('buruk',`Bila KO, lawan mengambil +${x.bounty.n} Kartu Point`,x.bounty.sd,tn(x.bounty));
  return L}
-/* efek untuk seluruh sisi: Stadium yang mengenai Pokémon sisi itu, dan efek pada pemainnya */
+/* efek untuk seluruh sisi: Stadium yang mengenai Pokémon sisi itu, dan efek pada pemainnya. K = Pokémon yang terkena, b = asal efeknya (dua lembar kartu yang sama = dua efek) */
 function efekSisi(sd){const S=G[sd],o=opp(sd),P=inPlay(S),L=[],st=G.stadium&&G.stadium.card,tp=t=>'Pokémon '+tipeN(t),
- add=(ic,t,s,tn)=>{const k=s?kapanEf(s,tn):'';if(k!==null)L.push({ic,t,k})},S1=(ic,t,kena)=>{if(typeof kena==='function'?P.some(kena):kena)L.push({ic,t,k:'',st:cname(st)})},pn=s=>s.t?tp(s.t):`Pokémon ${s.o}`,STG=['Basic','Stage 1','Stage 2'];
+ add=(ic,t,s,tn,q)=>{const k=s?kapanEf(s,tn):'';if(k!==null)L.push({ic,t,k,...q})},S1=(ic,t,kena)=>{const K=typeof kena==='function'?P.filter(kena):P;if(kena===true||K.length&&kena)L.push({ic,t,k:'',st:cname(st),K})},pn=s=>s.t?tp(s.t):`Pokémon ${s.o}`,STG=['Basic','Stage 1','Stage 2'];
  if(st&&bmax(sd)===8)S1('baik','Cadangan muat 8 Pokémon',true);
  for(const s of st&&st.g||[])switch(s.op){
   case'stHp':S1(s.n>0?'naik':'turun',`HP maksimal ${s.name||'Pokémon '+STG[s.stage]} ${s.n>0?'+':''}${s.n}`,m=>s.name?m.card.n===s.name:m.card.stage===s.stage);break;
@@ -773,7 +773,7 @@ function efekSisi(sd){const S=G[sd],o=opp(sd),P=inPlay(S),L=[],st=G.stadium&&G.s
   case'stBenchCtr':S1('medan',`Basic yang masuk Cadangan menerima ${s.n} Token Kerusakan`,true);break;
   case'stKeepConf':S1('medan','Pusing tidak pulih walau berevolusi',m=>m.sp==='confused');break;
   case'stTeraCost':S1('medan','Serangan Pokémon Terastal butuh +1 Energi',m=>!!m.card.tera)}
- for(const b of S.boost||[])add('naik',`Kerusakan serangan ${b.t?tp(b.t)+' ':b.norule?'Pokémon tanpa Peraturan ':''}+${b.n}${b.ex?' ke Pokémon ex':''}`,sd,b.tn);
+ for(const b of S.boost||[])add('naik',`Kerusakan serangan ${b.t?tp(b.t)+' ':b.norule?'Pokémon tanpa Peraturan ':''}+${b.n}${b.ex?' ke Pokémon ex':''}`,sd,b.tn,{b,K:P.filter(m=>(!b.t||m.card.type===b.t)&&(!b.norule||!rule(m.card)))});   // syarat yang sama dengan hitMon
  for(const g of S.guard||[])add('lindung',`Kerusakan serangan yang diterima ${g.t?tp(g.t)+' ':''}-${g.n}`,o,g.tn);
  if(S.noItem)add('larang','Tidak bisa memainkan Item',sd,S.noItem);
  if(S.noEvoHand)add('larang','Tidak bisa berevolusi dari tangan',sd,S.noEvoHand);

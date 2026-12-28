@@ -238,11 +238,15 @@ let EFSAMPAI=0;   // sampai kapan animasi efek berjalan (ditunggu FX.settle)
 /* daftar efek berubah: pasang ikonnya; yang baru: cahaya (hanya naik/turun), ikon membesar lalu menciut ke tempatnya, dan artinya sebagai pesan */
 function efBaru(o,L,t0,tx,cahaya){const now=performance.now();EFSAMPAI=Math.max(EFSAMPAI,t0+(RMO?300:1500));
  const mulai=()=>{say(tx,2600);if(cahaya&&!RMO)cahaya()};t0>now+20?setTimeout(mulai,t0-now):mulai();ikMuncul(o,[...new Set(L.map(e=>e.ic))],t0+(cahaya?380:0))}
-const efDaftar=(o,L)=>{const k=efTeks(L);if(o.ek===k)return null;const lama=o.el;o.ek=k;o.el=L;o.ei=[...new Set(L.map(e=>e.ic))];return lama?L.filter(e=>!lama.some(q=>q.t===e.t&&q.st===e.st)):[]};
+const efDaftar=(o,L)=>{const k=efTeks(L);if(o.ek===k)return null;const lama=o.el;o.ek=k;o.el=L;o.ei=[...new Set(L.map(e=>e.ic))];return lama?L.filter(e=>!lama.some(q=>q.t===e.t&&q.st===e.st&&q.b===e.b)):[]};
 function efPasang(o,mon,it){const lama=o.ei||[],baru=efDaftar(o,efekMon(mon));if(!baru)return;const pergi=lama.filter(k=>!o.ei.includes(k));if(pergi.length)ikLepas(o,pergi);
  if(!baru.length)return;const c=baru.find(e=>e.ic==='naik'||e.ic==='turun');efBaru(o,baru,Math.max(performance.now(),o.hold||0)+(baru.some(e=>/^HP/.test(e.t))?500:120),`${cname(mon.card)}: ${efTeks(baru,'. ')}`,c&&(()=>{const T=LI.get(it.id);if(T)cahayaDaya(T,c.ic==='naik')}))}   // HP dari Tool: sesudah kartunya masuk ke kotak
-function efSisi(){let pesan=null;for(const sd of['p','o']){const o=EFD[sd]||(EFD[sd]={}),baru=efDaftar(o,G.phase==='setup'?[]:efekSisi(sd)),[x,z,s]=efDi(sd);if(!o.em){o.em=efMesh(scene,s);o.em.rotation.x=-Math.PI/2}
-  o.em.userData.s=s;o.em.position.set(x,.03,z);if(!baru||!baru.length){if(baru)o.em.scale.set(s,s,1);continue}const tx=efTeks(baru,'. ');efBaru(o,baru,performance.now()+700,baru[0].st?tx:`${who(sd)}: ${tx}`);if(tx===pesan)continue;pesan=tx}}   // 0,7 dtk: sesudah kartu Stadium/Trainer mendarat
+/* efek satu sisi: aura di tiap Pokémon yang baru terkena (Bertarung dan Cadangan), seperti sasaran per Pokémon di TCG Pocket (ContinuousEffectDiff.GetValidOperationTargets). o.K = efek → Pokémon yang sudah kena.
+   Efeknya sudah lama tetapi Pokémonnya baru: auranya saja, tanpa pesan */
+const sinarDaya=A=>{for(const[m,naik]of A){const T=[...LI.values()].find(i=>i.mon===m);if(T)cahayaDaya(T,naik)}};
+function efKena(o,L){const lama=o.K,A=new Map();o.K=new Map();for(const e of L)if(e.ic==='naik'||e.ic==='turun'){const k=e.b||e.st+e.t,d=lama&&lama.get(k)||[];o.K.set(k,e.K);if(lama)for(const m of e.K)if(!d.includes(m)&&!A.has(m))A.set(m,e.ic==='naik')}return A}
+function efSisi(){let pesan=null;for(const sd of['p','o']){const o=EFD[sd]||(EFD[sd]={}),L=G.phase==='setup'?[]:efekSisi(sd),A=efKena(o,L),baru=efDaftar(o,L),[x,z,s]=efDi(sd);if(!o.em){o.em=efMesh(scene,s);o.em.rotation.x=-Math.PI/2}
+  o.em.userData.s=s;o.em.position.set(x,.03,z);if(!baru||!baru.length){if(baru)o.em.scale.set(s,s,1);if(A.size&&!RMO)setTimeout(sinarDaya,700,A);continue}const tx=efTeks(baru,'. ');efBaru(o,baru,performance.now()+700,baru[0].st?tx:`${who(sd)}: ${tx}`,A.size&&(()=>sinarDaya(A)));if(tx===pesan)continue;pesan=tx}}   // 0,7 dtk: sesudah kartu Stadium/Trainer mendarat
 /* satu tempat ikon, seperti BattleCardHudStatusEffectView TCG Pocket: Kondisi Khusus dan efek bergantian di sana, 1,5 dtk per ikon (_intervalTime), mulai dari yang terakhir timbul.
    o.tiba[k] = saat ikon k timbul, o.lepas = sampai kapan tempatnya dipakai ikon yang sedang lepas, o.ik = ikon yang sedang bergiliran */
 function efGanti(now){const g=o=>{const m=o&&o.em;if(!m)return;const T=o.tiba||{},ada=o.ik||[],I=o.ik=[...(o.bset||[]),...(o.ei||[])].filter(k=>!(T[k]>now)||ada.includes(k));m.visible=I.length>0&&!(o.lepas>now);if(!m.visible)return;
