@@ -324,7 +324,7 @@ DEC.p=UIDEC;DEC.o={...BOT,turn:s=>botTurn(s)};
 const TYB={D:['#2f9ea3','#13585d','#fff'],C:['#f1f5f9','#b8c0cc','#1e293b'],P:['#c084fc','#7e22ce','#fff'],R:['#f87171','#b91c1c','#fff'],G:['#86efac','#15803d','#fff'],W:['#7dd3fc','#0369a1','#fff'],L:['#fde047','#eab308','#1e293b'],F:['#d6a26a','#92400e','#fff'],M:['#e2e8f0','#94a3b8','#1e293b'],N:['#e6c65a','#a07c1c','#fff']};
 const tyVars=(el,t)=>['--b1','--b2','--tt'].forEach((k,i)=>el.style.setProperty(k,(TYB[t]||TYB.C)[i]));
 /* label #abt (Ability / Pokémon Tool) di atas kartu g; bila terpotong tepi atas layar pindah ke bawah kartu; dijepit di dalam layar */
-const showTag=(html,g,tool)=>{const t=$('abt');t.innerHTML=html;t.classList.remove('on');t.classList.toggle('tool',!!tool);void t.offsetWidth;t.classList.add('on');
+const showTag=(html,g,tool)=>{const t=$('abt');t.innerHTML=html;t.classList.remove('on','lepas');t.classList.toggle('tool',!!tool);void t.offsetWidth;t.classList.add('on');
  if(!g){t.style.left='50%';t.style.top='16%';return t}const p=g.position,sy=z=>(1-p.clone().setZ(z).project(cam).y)/2*innerHeight,y=sy(p.z-.9*g.scale.x),hw=t.offsetWidth/2;
  t.style.left=Math.min(innerWidth-6-hw,Math.max(6+hw,(p.clone().project(cam).x+1)/2*innerWidth))+'px';t.style.top=(y-t.offsetHeight<6?sy(p.z+.8*g.scale.x)+t.offsetHeight:y)+'px';return t};
 Object.assign(FX,{
@@ -378,10 +378,10 @@ Object.assign(FX,{
  
   if(o.kind==='Jurus')return atkIntro(o);
   /* Ability: kartu menyala kuning dengan sinar dan debu cahaya, label nama menempel di atas kartu sampai efeknya selesai (abend) */
-  const g=M.get(o.mon.id);tyVars(showTag(`<b><em>Ability</em>${o.name}</b>`,g),c.type);
+  const g=M.get(o.mon.id),t=showTag(`<b><em>Ability</em><span>${o.name}</span></b>`,g);tyVars(t,c.type);t.style.setProperty('--sx',o.sd==='p'?1:-1);
   if(g){abilityFx(g);g.userData.pop=.6}
   await sleep(1100)},
- abend:()=>$('abt').classList.remove('on'),
+ abend:()=>{const t=$('abt'),c=t.classList;if(c.contains('on')&&!RMO&&!c.contains('tool')){c.add('lepas');t.onanimationend=e=>{if(e.animationName==='abo')c.remove('lepas')}}c.remove('on')},
  revealPrizes:async(sd,ch)=>{if(sd!=='p'){await sleep(500);return}   // kartu Prize di meja tetap tertutup; hanya ditampilkan di depan layar
   $('ann').innerHTML=`<div class="prz" style="--n:${ch.length};--k:${ch.length<3?ch.length:ch.length<5?2:3};--r:${ch.length<3?1:2}">${ch.map(c=>`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`).join('')}</div><b>Kartu Point yang kamu ambil</b>`;$('ann').classList.add('on');await sleep(2400);$('ann').classList.remove('on');await sleep(250)},
  /* kartu yang diambil Bot & wajib diperlihatkan (mis. hasil PokéPad): keluar dari deck Bot sambil berbalik, berjajar besar di tengah, lalu terbang ke tangan Bot (ala PTCGL) */

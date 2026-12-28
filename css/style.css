@@ -305,7 +305,11 @@ body.pan{--cadb:999px}   /* kamera di sisi Bot: Cadangan Bot turun, petunjuk & p
 #tfx.on i{animation:tfk .95s .42s ease-out}#tfx.on s{animation:tfs .42s var(--d) cubic-bezier(.5,0,.9,.6)}
 @keyframes tfk{0%{scale:.25;opacity:0}14%{scale:1;opacity:1}40%{scale:.92;opacity:.9}100%{scale:.7;opacity:0}}@keyframes tfs{0%{transform:translateY(calc(var(--r)*3.2)) scaleY(.5);opacity:0}35%{opacity:1}100%{transform:translateY(calc(var(--r)*.2)) scaleY(.15);opacity:0}}
 #abt{position:fixed;z-index:16;transform:translate(-50%,-100%);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
-#abt.on{display:flex;animation:abt .3s ease-out}@keyframes abt{from{opacity:0;transform:translate(-50%,-60%) scale(.8)}}
+#abt.on,#abt.lepas{display:flex}@keyframes abt{from{opacity:0;transform:translate(-50%,-60%) scale(.8)}}
+/* pita Ability masuk .167 dtk dan keluar .1 dtk menurut klip TCG Pocket: milikmu melintas ke kanan (--sx 1), milik Bot ke kiri; 60 satuan Pocket = 40px di pita setinggi ini */
+#abt.on{animation:abi .167s linear}#abt.on b>*{animation:abit .167s linear}#abt.tool.on{animation:abt .3s ease-out}#abt.tool.on b>*{animation:none}#abt.lepas{animation:abo .1s linear both}#abt.lepas b>*{animation:abot .1s linear both}
+@keyframes abi{0%{opacity:0;translate:calc(var(--sx)*-40px)}10%{opacity:1;translate:calc(var(--sx)*-25px)}20%{translate:calc(var(--sx)*-10px)}50%{translate:calc(var(--sx)*-1.6px)}}@keyframes abit{0%,10%{opacity:0}20%{opacity:.5}30%{opacity:1}}
+@keyframes abo{17%{translate:calc(var(--sx)*2.7px)}33%{translate:calc(var(--sx)*5.3px)}50%{opacity:1;translate:calc(var(--sx)*10.7px)}67%{opacity:.74;translate:calc(var(--sx)*16px)}83%{opacity:.26;translate:calc(var(--sx)*28px)}100%{opacity:0;translate:calc(var(--sx)*40px)}}@keyframes abot{17%{opacity:.74}33%{opacity:.26}50%,100%{opacity:0}}
 #abt b{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:4px 12px 4px 4px;background:linear-gradient(90deg,var(--b1,#fde047),var(--b2,#facc15));color:var(--tt,var(--ink));font:700 15px var(--fd);box-shadow:0 3px 10px rgb(0 0 0/.4);border-radius:var(--rs)}
 #abt em{font:italic 700 11px var(--fd);letter-spacing:.06em;text-transform:uppercase;background:var(--redd);color:#fff;padding:3px 9px;transform:skewX(-12deg)}
 #abt.tool b{background:var(--paper);color:var(--ink)}#abt.tool em{background:var(--ink)}
@@ -616,6 +620,6 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
  .wm *{animation:none!important}
  .sl.baru img,#lmh.on .lw,.dbox,#b-end.habis{animation:none}
  #zoom.db #zside{transform:none}#zoom.db .zc{transform:none}#zoom.db .zc,#zoom.db .znav,#zoom.db #zdb,#zoom.db .zbox .x{transition:none}
- #ann img,.box,#dlg.low .box,#pickbar.on,.amw{animation-duration:.01s}#atkb.on,#abt.on,#tl.on,#tl.start::before,#tl.start::after,#ban .rb,#ban .rb::after,#dhint path{animation:none}
+ #ann img,.box,#dlg.low .box,#pickbar.on,.amw{animation-duration:.01s}#atkb.on,#abt.on,#abt.tool.on,#abt.on b>*,#tl.on,#tl.start::before,#tl.start::after,#ban .rb,#ban .rb::after,#dhint path{animation:none}
  .dmg{animation:none}.stp{animation-duration:.01s}#go .gs,#go .gw::before,#go .gm,#go .gm path{animation:none}
  #turn.on .tb,#turn.on::before{animation-duration:1.2s;animation-name:fadeio}@keyframes fadeio{0%,100%{opacity:0}10%,85%{opacity:1}}}

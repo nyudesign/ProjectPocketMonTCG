@@ -371,6 +371,12 @@ const BADGE={asleep:['#006ebb','TIDUR'],confused:['#00823a','PUSING'],paralyzed:
 /* kondisi khusus hilang (Checkup, mundur, evolusi, item): label hijau "PULIH" berikon kondisi + cleanseFx */
 function statusCure(k,P,g){if(RMO)return;const[c]=BADGE[k],v=stTitik(P,g&&g.scale.x),e=document.createElement('div');e.className='stp cure';e.style.cssText=`left:${(v.x+1)/2*innerWidth}px;top:${(1-v.y)/2*innerHeight}px;--c:${c}`;
  e.innerHTML=`${kdSvg(k)}<b>PULIH</b>`;document.body.append(e);setTimeout(()=>e.remove(),1700);if(g)cleanseFx(g)}
+/* ikon kondisi timbul dan lepas = klip battle_ui_status_icn_add_effect dan _disappear_effect TCG Pocket: [detik, skala] dan [detik, kepekatan] ikonnya, lalu lingkaran cahaya di sekitarnya */
+const KDA=[[0,.7],[.017,1.12],[.033,1.54],[.05,1.87],[.067,2],[.1,1.96],[.133,1.86],[.167,1.74],[.2,1.64],[.233,1.6],[.567,1.6],[.6,1.43],[.633,1.18],[.667,1.07],[.717,1]];
+function kdGerak(g,b,t0,uk,al,ukC,alC){const c=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:IKT.lembut,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));c.position.copy(b.position);c.position.z+=.002;g.add(c);
+ FXL.push({o:new THREE.Object3D(),t0,dur:800,upd(q){if(q<0)return;const s=q*.8,f=KDS*kunci(uk,s),h=KDS*kunci(ukC,s);b.scale.set(f,f,1);b.material.opacity=kunci(al,s);c.scale.set(h,h,1);c.visible=(c.material.opacity=kunci(alC,s))>0}});return c}
+function kdLepas(g,k,i){const b=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:kdTex(k),transparent:true,depthWrite:false}));b.position.set(...KDXY(i),.06);g.add(b);
+ const c=kdGerak(g,b,performance.now(),[[0,1],[.1,1.3],[.2,1],[.3,1.3],[.4,1],[.5,1.3]],[[.4,1],[.467,.7],[.5,.43],[.533,.18],[.6,0]],[[.45,1.18],[.483,2.65],[.567,3.29],[.7,3.5]],[[0,0],[.449,0],[.45,1],[.517,.5],[.583,.2],[.7,0]]);setTimeout(()=>g.remove(b,c),800)}
 const ROTC=['asleep','confused','paralyzed'];
 /* label nama kondisi di tepi bawah kartu, supaya simbol efeknya di tengah kartu tetap tampak; s = skala kartu */
 const STZ=.6,stTitik=(P,s=1)=>P.clone().setZ(P.z+STZ*s).project(cam);
@@ -389,11 +395,11 @@ function ovBuild(o,mon){
  const bp=o.bpop||(o.bpop={}),cg=M.get(mon.id);
  const baru=o.bset?bd.filter(k=>!o.bset.includes(k)):[];if(baru.length)say(`${cname(mon.card)} ${baru.some(k=>ROTC.includes(k))?'sekarang':'terkena'} ${baru.map(k=>CONDN[k]).join(' dan ')}`,2600);
  for(const k of baru)if(!RMO){bp[k]=now;const T=cg&&cg.userData.t,q=T?new THREE.Vector3(T.x,T.y,T.z):cg?cg.position:o.g.position;/* slot tujuan: kartu yang baru ditarik mungkin masih terbang */const i=baru.indexOf(k);kondisiFx(k,cg,q,T?T.s:o.g.scale.x,i*500);statusPop(k,q,i,T?T.s:o.g.scale.x);if(cg)cg.userData.sh=.9}   // kondisi baru: label besar, efeknya (bergantian bila beberapa), kartu bergetar
- if(o.bset)for(const k of o.bset)if(!bd.includes(k)&&!(ROTC.includes(k)&&bd.some(x=>ROTC.includes(x))))statusCure(k,cg?cg.position:o.g.position,cg);   // pulih (bukan diganti kondisi rotasi lain)
+ if(o.bset)o.bset.forEach((k,i)=>{if(!bd.includes(k)&&!(ROTC.includes(k)&&bd.some(x=>ROTC.includes(x)))){statusCure(k,cg?cg.position:o.g.position,cg);if(!RMO)kdLepas(o.g,k,i)}});   // pulih (bukan diganti kondisi rotasi lain)
  o.bset=bd;
  const tls=toolsOf(mon);o.tb={};tls.forEach((t,i)=>{const b=o.tb[t.id]=toolBox(t,i);o.sub.add(b);if(o.tl&&!o.tl.includes(t.id)&&!RMO){b.scale.setScalar(.001);FXL.push({o:new THREE.Object3D(),t0:now+330,dur:360,upd(p){if(p>=0)b.scale.setScalar(bkOut(p))}});setTimeout(()=>b.scale.setScalar(1),760)}});o.tl=tls.map(t=>t.id);   // Tool baru: kotaknya timbul begitu kartunya masuk (tuck)
  bd.forEach((k,i)=>{const b=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:kdTex(k),transparent:true,depthWrite:false}));b.scale.set(KDS,KDS,1);b.position.set(...KDXY(i),.055);o.sub.add(b);
-  if(bp[k]&&now-bp[k]<1500){b.scale.set(.001,.001,1);FXL.push({o:new THREE.Object3D(),t0:bp[k]+1250,dur:700,upd(p){if(p<0)return;const f=p<.55?1.35*Math.sin(p/.55*Math.PI/2):1.35-.35*(p-.55)/.45;b.scale.set(KDS*f,KDS*f,1)}})}});   // ikon timbul sesudah label besar
+  if(bp[k]&&now-bp[k]<1970){b.scale.set(.001,.001,1);kdGerak(o.sub,b,bp[k]+1250,KDA,[[0,1]],[[0,.7],[.067,2],[.1,2],[.133,2.7],[.65,3]],[[0,0],[.067,1],[.133,1],[.65,0]])}});   // ikon timbul sesudah label besar
  coinsFor(cd).forEach((v,i)=>{const c=new THREE.Mesh(CG,new THREE.MeshBasicMaterial({map:coinT(v),transparent:true,depthWrite:false})),[tx,ty]=tokXY(i,bd.length,tls.length);c.scale.setScalar(COINR[v]);c.position.set(tx,ty,.03+i*.001);o.sub.add(c)});   // baris berisi 5, di bawah badge kondisi
  const OL=orbList(mon),st=Math.min(.25,.75/Math.max(1,OL.length-1));OL.forEach(([k,n],i)=>{const px=-.375+i*st,sg=orbMesh(k);   // >4 kelompok: rapatkan supaya tetap di lebar kartu
 sg.userData.slot=i;sg.position.set(px,-.55,0);o.sub.add(sg);
