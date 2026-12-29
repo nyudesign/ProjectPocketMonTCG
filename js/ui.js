@@ -50,18 +50,18 @@ const say=(t,ms=2600,kind)=>{const m=$('msg');say.t0=performance.now();say.tx=t;
 const susul=(t,q,t0=performance.now())=>setTimeout(()=>{const now=performance.now(),w=(say.t0||0)+1300-now;if(w<=0)say(t);else if(!say.tx.startsWith(q)&&now-t0<4000)setTimeout(susul,w,t,q,t0)},0);
 const gantiAktif=()=>{const w=UI.want;return!!(w&&w.mons.length&&/promote|retreat/.test(w.ctx)&&w.mons.every(m=>ownerOf(m)==='p'))},   // memilih pengganti Pokémon Bertarung kita: Mundur, KO, atau efek tukar
  tanganTurun=()=>gantiAktif()?3*LAY.hs:UI.lempar||UI.stage||UI.pan||UI.attach||UI.am&&!UI.amLook?1.7*LAY.hs:0;   // sejauh apa kartu pegangan turun (gantiAktif lebih jauh: kameranya ikut turun ke Cadangan): langkah koin, pasang Energi dari efek (kartu Energinya mengambil tempat Kartu Pegangan), menu Pokémon: kartu pegangan dan area sentuhnya turun keluar layar
-const canAct=()=>G&&G.phase==='play'&&G.cur==='p'&&!G.busy&&!G.over&&!UI.want&&!UI.panel&&!UI.stage&&!UI.attach&&!UI.am&&!UI.tfx;   // tfx: pita giliran masih tampil, kartu awal giliran belum diambil
+const canAct=()=>G&&G.phase==='play'&&G.cur==='p'&&!G.busy&&!G.over&&!UI.want&&!UI.panel&&!UI.stage&&!UI.attach&&!UI.am&&!UI.tfx&&!LMH.kunci;   // tfx: pita giliran masih tampil, kartu awal giliran belum diambil
 const run=async fn=>{const r=await act(fn);if(typeof r==='string')say('⛔ '+r)};
 const imgOf=c=>IMG[c.img];
 /* --- HUD --- */
 function hud(){
- if(!G||!G.p)return;const o=G.o,p=G.p;
+ if(!G||!G.p)return;const o=G.o,p=G.p;lemahCek();   // paling awal: kunci labelnya ikut dihitung canAct di bawah
  pilUpd();for(const[id,S,w]of[['hudt',o,'Bot'],['hudb',p,'Kamu']]){const e=$(id),x=G.hidden?'':`${w}: ${S.prizes.length} Kartu Point tersisa`;if(e.textContent!==x)e.textContent=x}   // teks untuk pembaca layar; yang terlihat = pil di meja (PIL, js/scene3d.js)
  const setup=G.phase==='setup',be=$('b-end');if(setup&&UI.placing&&!UI.placeOnly&&$('pk-t').textContent!==setupTxt())pickShow(setupTxt(),null);
  if(be.dataset.s!==String(setup)){be.dataset.s=setup;be.innerHTML=setup?`Siap ${ic('play')}`:`Akhiri<span class="lg"> giliran</span>`}be.hidden=setup?!UI.placing:G.cur!=='p';   // hanya ada saat kamu yang bermain
  be.disabled=setup?(!p.active||!!UI.panel||!UI.placing):!canAct();
  be.classList.toggle('habis',!setup&&!be.disabled&&!stepsLeft('p'));be.classList.toggle('ready',setup&&!be.disabled);   // Siap menyala kuning begitu Pokémon Bertarung sudah ditaruh
- UI.abl=canAct()?ownMons().filter(it=>it.mon.card.ab&&!it.mon.card.ab.passive&&!it.mon.card.ab.setup&&!abWhy('p',it.mon)).map(it=>it.id):[];UI.stl=canAct()&&stUseOf()&&!whyStadium('p')?G.stadium.card.id:null;UI.atk=canAct()&&p.active&&atkList(p.active).some((a,k)=>!whyAttack('p',k))?p.active.id:null;lemahCek()}   // stl: Stadium yang efeknya bisa dipakai ikut menyala
+ UI.abl=canAct()?ownMons().filter(it=>it.mon.card.ab&&!it.mon.card.ab.passive&&!it.mon.card.ab.setup&&!abWhy('p',it.mon)).map(it=>it.id):[];UI.stl=canAct()&&stUseOf()&&!whyStadium('p')?G.stadium.card.id:null;UI.atk=canAct()&&p.active&&atkList(p.active).some((a,k)=>!whyAttack('p',k))?p.active.id:null}   // stl: Stadium yang efeknya bisa dipakai ikut menyala
 $('b-end').onclick=e=>{if(!LAYMODE&&G.stadium&&G.phase!=='setup'&&e.detail&&e.clientX>$('b-end').getBoundingClientRect().right-8)return tap(G.stadium.card.id);   // HP: Stadium tepat di kanan tombol ini. Sentuhan di tepi kanannya dianggap meleset dari Stadium, jangan sampai giliran berakhir
  if(G.phase==='setup'){if(UI.placing&&G.p.active){const r=UI.placing;UI.placing=null;r();hud()}}else if(canAct())confirmEnd()};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -75,7 +75,7 @@ const bisaPenuh=()=>!!document.fullscreenEnabled&&matchMedia('(pointer:coarse)')
 let KUNCI=null;const layarNyala=async on=>{try{if(!on){const k=KUNCI;KUNCI=null;if(k)await k.release()}else if(navigator.wakeLock&&!(KUNCI&&!KUNCI.released))KUNCI=await navigator.wakeLock.request('screen')}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!G.over&&document.body.classList.contains('bt'))layarNyala(true)});   // kunci layar dilepas browser saat pindah aplikasi
 /* tempo pertandingan, satu untuk semua (diukur dari video TCG Pocket & PTCG Live): angka kerusakan 1 dtk, lalu HP turun, lalu jeda; langkah berikutnya mulai ±2,3 dtk sesudah pukulan */
-const TEMPO={angka:1000,langkah:650,bot:1400,giliran:700};let TENANG=-1e9;FX.pause=()=>sleep(TEMPO.bot);   // langkah: jeda antar langkah; bot: jeda antar tindakan Bot; TENANG: saat animasi terakhir selesai
+const TEMPO={angka:1000,langkah:650,bot:1400,giliran:700};let TENANG=-1e9;FX.pause=()=>Promise.all([sleep(TEMPO.bot),lmhTunggu()]);   // langkah: jeda antar langkah; bot: jeda antar tindakan Bot; TENANG: saat animasi terakhir selesai
 /* Menu: pengaturan berubah langsung di tempat (tanpa menutup dialog); aksi di bawahnya */
 $('b-menu').onclick=async()=>{if(!G)return;const on=lsGet('ptcg.confirmEnd','1')==='1';
  const p=dlg(`<h2>Menu</h2><div class="set"><span>Efek animasi</span><div class="seg" id="mn-fx"></div></div>${bisaPenuh()?`<label class="tgl">Layar penuh<input type="checkbox" id="mn-fs"${document.fullscreenElement?' checked':''}></label>`:''}<label class="tgl">Tanya dulu sebelum akhiri giliran<input type="checkbox" id="mn-ce"${on?' checked':''}></label>`,[[`${ic('log')} Battle Log`,'log','ghost'],[`${ic('rules')} Aturan main`,'rules','ghost'],[`${ic('flag')} Menyerah`,'conc','atk'],['Tutup',0,'go',1]]);
@@ -248,17 +248,21 @@ function panelPick(o){return new Promise(res=>{
   panelClose();res([...sel])}})}
 const KORD={pokemon:0,supporter:1,item:2,tool:3,stadium:4,senergy:5,energy:6},byKind=(a,b)=>(KORD[a.k]-KORD[b.k])||(a.stage||0)-(b.stage||0)||cname(a).localeCompare(cname(b));
 const panelPay=o=>panelPick({cards:o.mon.en,min:o.cost,max:o.cost,cost:true,card:o.mon.card,title:`Mundur ke ${cname(o.to.card)}. Pilih ${o.cost} Energi untuk dibuang ke Trash.`});
-/* --- Label Kelemahan ala TCG Pocket: tampil sebentar di sisi yang berhadapan tiap kali pasangan Pokémon Bertarung berubah (awal main, evolusi, ganti Pokémon) --- */
-const LMH={k:'',t:0},lmhOff=()=>{clearTimeout(LMH.t);$('lmh').className=''};
-const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&(!z||!LAYMODE))return'';const[l,t]=pxDiam(it.x-(s<0||!LAYMODE?.5:0)*it.s,it.z+s*(s>0?.7:LAYMODE?.9:1.09)*it.s,it.y),x=LAYMODE?l:Math.max(l,pxDiam(LAY.stad[0]+LAY.stad[2]/2,0)[0]+4);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':LAYMODE||z?'ba':'bw'}" style="left:${x}px;top:${t}px">${w?`Kelemahan ${costIcons(w.t)}×${w.x}`:'Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot). HP: hanya Kelemahan, di celah antara kedua kartu (kanan Stadium) dengan panah ke Pokémon yang lemah, supaya Energi tidak tertutup
+/* --- Label Kelemahan ala TCG Pocket: tampil sebentar di sisi yang berhadapan tiap kali pasangan Pokémon Bertarung berubah (awal main, evolusi, ganti Pokémon).
+   Selama label ditunggu dan tampil, kartu dan tombol terkunci (canAct) dan Bot menunggu (FX.pause, akhir turnstart), sama seperti Pocket yang menjalankannya sebagai perintah tersendiri (BattleCommandAdvantageGuidePresenter) --- */
+const LMH={k:'',t:0,kunci:0,p:null,r:null},lmhBuka=()=>{if(!LMH.kunci)return;LMH.kunci=0;LMH.r()},lmhOff=()=>{clearTimeout(LMH.t);$('lmh').className='';lmhBuka()},
+ lmhTunggu=()=>LMH.kunci?Promise.race([LMH.p,sleep(5000)]):0;   // 5 dtk: Trash atau zoom yang dibuka pemain menunda labelnya, jangan sampai Bot ikut berhenti
+const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&(!z||!LAYMODE))return'';const[l,t]=pxDiam(it.x-(s<0||!LAYMODE?.5:0)*it.s,it.z+s*(s>0?.7:LAYMODE?.9:1.09)*it.s,it.y),x=LAYMODE?l:Math.max(l,pxDiam(LAY.stad[0]+LAY.stad[2]/2,0)[0]+4);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':LAYMODE||z?'ba':'bw'}" style="left:${x}px;top:${t}px">${w?`<i></i><i></i>Kelemahan ${costIcons(w.t)}×${w.x}`:'<i></i>Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot). HP: hanya Kelemahan, di celah antara kedua kartu (kanan Stadium) dengan panah ke Pokémon yang lemah, supaya Energi tidak tertutup
 /* menu serangan terbuka: label di Pokémon Bot tetap tampil sampai menu ditutup */
 const lmhMenu=()=>{const b=G.o.active,y=b&&lemah(G.p.active,b,'o');clearTimeout(LMH.t);$('lmh').innerHTML=y?lmhTg(b,y,null,1):'';$('lmh').className=y?'on':''};
 const lmhSibuk=()=>UI.tfx||UI.stage||UI.drag||document.querySelector('.ov.on,#disc.on,#turn.on,#go.on,#am.on,#atkb.on,#abt.on,#ann.on,#ban.on,.dmg')||[...M.values()].some(g=>g.userData.fly||g.userData.evoT>performance.now());
 function lemahCek(){
  const a=G.phase==='play'&&!G.hidden&&!G.over&&G.p.active,b=a&&G.o.active,x=b&&lemah(b,a,'p'),y=b&&lemah(a,b,'o'),k=b?[a.id,a.card.id,b.id,b.card.id,x&&x.t,y&&y.t].join():'';   // x: Pokémon-mu yang lemah, y: Pokémon Bot
- if(k===LMH.k)return;lmhOff();LMH.k=k;if(!x&&!y)return;let sepi=0;
- const coba=()=>{sepi=lmhSibuk()?0:sepi+1;if(sepi<3){LMH.t=setTimeout(coba,120);return}   // tunggu pita giliran, evolusi, dan kartu terbang selesai
-  $('lmh').innerHTML=lmhTg(b,y,x,1)+lmhTg(a,x,y,-1);$('lmh').className='on';LMH.t=setTimeout(()=>$('lmh').className='',2200)};
+ if(k===LMH.k)return;LMH.k=k;clearTimeout(LMH.t);$('lmh').className='';if(!x&&!y)return lmhBuka();let sepi=0,n=0;
+ if(!LMH.kunci){LMH.kunci=1;LMH.p=new Promise(r=>LMH.r=r)}
+ const lepas=()=>{lmhBuka();if(G){sync();hud()}},coba=()=>{sepi=lmhSibuk()?0:sepi+1;if(sepi<3){if(!UI.tfx&&!document.querySelector('.ov.on,#disc.on')&&++n>60)return lepas();LMH.t=setTimeout(coba,120);return}   // n: pengaman, papan yang tak kunjung tenang (7 dtk) tidak boleh mengunci permainan
+    // tunggu pita giliran, evolusi, dan kartu terbang selesai
+  $('lmh').innerHTML=lmhTg(b,y,x,1)+lmhTg(a,x,y,-1);$('lmh').className='on';LMH.t=setTimeout(()=>{$('lmh').className='on pergi';LMH.t=setTimeout(()=>{$('lmh').className='';lepas()},100)},2100)};
  LMH.t=setTimeout(coba,120)}
 /* --- Pickbar (petunjuk + tombol Batal di dalam pop-up, bukan di arena) --- */
 const attachTxt=()=>{const a=UI.attach;if(a)pickShow(`${cname(a.card)}: seret Energi ke Pokémon yang menyala (${a.total-a.list.length}/${a.total})`,null)};   // penghitung pasang Energi dari efek
@@ -435,7 +439,7 @@ Object.assign(FX,{
   t.innerHTML=`<div class="tb"><small>Giliran ke-${S.tn}</small><b>${sd==='p'?'Kamu':'Bot'}</b>${note?`<span>${note}</span>`:''}</div>`;t.className='on '+sd;
   if(first)say('Seret kartu dari tangan ke arena. Pokémon bertepi kuning punya Ability yang bisa dipakai.',5200,'good');
   if(!LAYMODE&&G.p.tn+G.o.tn>1){camFx(.92,ctT,{t:300});setTimeout(()=>{if(czk===.92)camFx()},1000)}   // HP: kamera mundur sejenak saat giliran berganti, ala TCG Pocket
-  await sleep(RMO?1200:1900);t.className='';UI.tfx=0},
+  await sleep(RMO?1200:1900);t.className='';UI.tfx=0;hud();await lmhTunggu()},
  end:r=>{catatMain(r);const g=G,masih=()=>G===g&&document.body.classList.contains('bt');setTimeout(async()=>{if(!masih())return;closeAm();hideHv();   // masih: pemain belum keluar atau mulai pertandingan lain
   goPita(r==='p'?'MENANG':r==='o'?'KALAH':'SERI',r==='o'?'kalah':'');await sleep(RMO?900:2100);if(!masih())return;$('go').className='';showEnd(r)},700)},
  /* siapa jalan duluan: satu dialog (tebak sisi koin / ganjil-genap), lempar 3D, lalu pemenang memilih urutan */
