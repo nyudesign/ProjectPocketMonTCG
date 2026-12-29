@@ -11,7 +11,7 @@ const riwayat={get(){try{const v=JSON.parse(localStorage.getItem('ptcg.riwayat')
  catatMain=r=>{if(UI.last&&!G.dicatat){G.dicatat=1;riwayat.set([...riwayat.get(),{w:Date.now(),d:UI.last.nama||'Deck',h:r,m:+(G.why==='menyerah'),g:G.p.tn,s:G.srg||{}}])}};
 const showScr=id=>{['menu','pre','db'].forEach(i=>$(i).classList.toggle('on',i===id));const f=$(id).querySelector(id==='menu'?'#m-battle':'.b.ib');if(f)f.focus({preventScroll:true});if(id==='pre')pasNama()};
 function seg(el,opts,cur,f){el.innerHTML='';opts.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=k===cur?'on':'';b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{f(k)};el.append(b)})}
-const kePilih=()=>{PRE.fmt=PRE.fmt||'std';renderPre();showScr('pre')};$('m-battle').onclick=kePilih;
+const kePilih=()=>{PRE.fmt=PRE.fmt||'std';renderPre();showScr('pre')};$('m-battle').onclick=kePilih;if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('m-battle').firstChild.textContent='Klik untuk memulai';   // mouse: "sentuh layar" tidak nyambung
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(e.key==='Escape'&&!document.querySelector('.ov.on')){if($('pre').classList.contains('on'))showScr('menu');else if($('db').classList.contains('on'))keluarDB()}});
 /* ----- aturan main: satu gagasan per halaman. Teks = klip assets/aturan/<nama>.mp4, direkam dari permainannya sendiri (tools/anim/rekam-aturan.mjs; rekam ulang bila tampilan arena berubah); fungsi = gambar kartu ----- */
@@ -281,7 +281,7 @@ $('db-t').onclick=()=>{const p=dlg(`<i class="peg" aria-hidden="true"></i><div c
  const D=$('dlg'),r=$('db-t').getBoundingClientRect();D.classList.add('flt');D.style.setProperty('--ft',r.bottom+10+'px');D.style.setProperty('--fr',innerWidth-r.right+'px');   // desktop: popup tepat di bawah tombolnya; HP: lembar bawah
  $('dlg-b').querySelector('.tpf').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;DB.tipe[DB.tipe.has(t)?'delete':'add'](t);tipeSync()};$('dlg-b').querySelector('.tpx').onclick=()=>{DB.tipe.clear();tipeSync()};tipeSync();return p};
 /* lembar bawah HP. tarik = tarikan tegak pada pegangannya: gerak(dy) selama jari turun-naik, lepas(dy, kecepatan px/md) saat diangkat; ketukan biasa tetap klik */
-const hpKecil=matchMedia('(max-width:760px)');
+const hpKecil=matchMedia('(max-width:760px)'),layarSentuh=matchMedia('(max-width:760px),(pointer:coarse)');
 function tarik(el,boleh,gerak,lepas){let p=null;
  el.addEventListener('pointerdown',e=>{if(!e.button&&e.isPrimary&&hpKecil.matches&&boleh(e.target))p={id:e.pointerId,y:e.clientY,h:[[e.timeStamp,e.clientY]]}});
  el.addEventListener('pointermove',e=>{if(!p||e.pointerId!==p.id)return;const d=e.clientY-p.y;if(!p.on){if(Math.abs(d)<8)return;p.on=1;el.setPointerCapture(p.id)}p.h.push([e.timeStamp,e.clientY]);while(p.h.length>2&&e.timeStamp-p.h[0][0]>100)p.h.shift();gerak(d)});
@@ -297,7 +297,7 @@ function dbBuka(on){const s=$('db-side'),a=s.offsetHeight;s.classList.remove('ge
  tarik(s,kepala,d=>{if(!s.style.maxHeight){s.getAnimations().forEach(a=>a.cancel());h0=s.offsetHeight;s.classList.add('gerak')}s.style.maxHeight=Math.max(dbTutupH(),Math.min(s.parentNode.clientHeight-16,h0-d))+'px'},(d,v)=>dbBuka(Math.abs(v)>.4?v<0:Math.abs(d)>60?d<0:s.classList.contains('open')))}
 /* lembar Filter di HP: ditarik ke bawah atau disentuh di luarnya = Selesai */
 {const D=$('dlg'),b=$('dlg-b'),flt=()=>D.classList.contains('flt'),selesai=()=>{b.style.transform='';b.querySelector('[data-esc]').click()};
- D.addEventListener('click',e=>{if(e.target===D&&flt()&&hpKecil.matches)selesai()});
+ D.addEventListener('click',e=>{if(e.target===D&&flt()&&layarSentuh.matches)selesai()});
  tarik(D,t=>flt()&&t.closest('.peg,.tph')&&!t.closest('button'),d=>{b.style.transform=`translateY(${d>0?d:d/6}px)`},(d,v)=>{const tutup=Math.abs(v)>.4?v>0:d>b.offsetHeight*.25,ke=tutup?'translateY(110%)':'none';if(RMO)return tutup?selesai():b.style.transform='';
   b.animate([{transform:b.style.transform||'none'},{transform:ke}],{duration:180,easing:'ease-out'}).onfinish=()=>tutup?selesai():b.style.transform=''})}
 function dbView(only){DB.only=only;[...$('db-view').children].forEach((b,i)=>{b.className=!!i===only?'on':'';b.setAttribute('aria-pressed',!!i===only)});
@@ -326,7 +326,7 @@ const NAMA_MAX=16,namaSalah=(t,e=$('db-name'))=>{const s=e.nextElementSibling,n=
 $('db-name').maxLength=NAMA_MAX;$('db-name').addEventListener('input',()=>namaSalah());
 $('db-save').onclick=()=>{const name=namaDeck($('db-name'));if(!name)return;
  const a=store.get();let id=DB.id&&!isBuiltin(DB.id)?DB.id:null;const rec={id:id||('d'+Date.now()),name,list:{...DB.list},art:cpArt(DB.art)};const i=a.findIndex(x=>x.id===rec.id);if(i>=0)a[i]=rec;else a.push(rec);store.set(a);DB.id=rec.id;DB.name=name;renderDB();DB.asal=kunciDB();
- $('db-chk').insertAdjacentHTML('afterbegin',`<div class="chk ok">${ic('save')} Tersimpan di perangkat ini: ${esc(name)}${legal(DB.list,DB.fmt).ok?'':'. Belum lengkap'}</div>`)};
+ $('db-chk').insertAdjacentHTML('afterbegin',`<div class="chk ok">${ic('save')} Tersimpan di perangkat ini: ${esc(name)}${legal(DB.list,DB.fmt).ok?'':'. Tidak Sah'}</div>`)};
 $('db-del').onclick=async()=>{if(!DB.id||isBuiltin(DB.id))return;const d=store.get().find(x=>x.id===DB.id);if(!d)return;
  if(await dlg(`<h2>Hapus deck?</h2><p>Deck <b>${esc(d.name)}</b> dihapus dari perangkat ini dan tidak bisa dikembalikan.</p>`,[['Hapus deck','y','atk'],['Batal','n','ghost']])!=='y')return;
  store.set(store.get().filter(x=>x.id!==DB.id));DB.id=null;DB.name='';renderDB();DB.asal=kunciDB();$('db-chk').insertAdjacentHTML('afterbegin',`<div class="chk ok">${ic('check')} Deck dihapus: ${esc(d.name)}</div>`)};
