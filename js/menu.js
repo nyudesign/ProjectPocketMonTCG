@@ -61,20 +61,20 @@ function renderPre(){
  PRE.L.forEach((e,i)=>{const b=document.createElement('button'),k=document.createElement('canvas');b.className='kb'+(e.ok?'':' blm');b.setAttribute('aria-label',e.n+(e.ok?'':', belum lengkap'));k.setAttribute('aria-hidden','true');b.append(k);e.r.i=i;b.onclick=()=>pilihKotak(i);R.append(b);KT.kecil(k,e.r)});
  pilihKotak(Math.max(0,PRE.L.findIndex(e=>e.id===PRE.id)))}
 function pilihKotak(i){const e=PRE.L[i],R=$('pre-row'),b=R.children[i],go=$('pre-go');if(!e)return;PRE.id=e.id;KT.tampil(e.r);[...R.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));
- $('pre-nm').innerHTML=`<h3>${esc(e.n)}</h3>${e.sub?`<p>${esc(e.sub)}</p>`:''}`;$('pre-sp').innerHTML=e.sp?`<dl>${e.sp.map(([a,n])=>`<div><dt>${a}</dt><dd>${n}</dd></div>`).join('')}</dl>`:'';$('pre-ubah').hidden=!e.d;$('pre-why').textContent=e.why||'';pasNama();
- go.textContent=e.tb||'Main';go.disabled=!e.ok;go.onclick=e.main;R.scrollTo({left:b.offsetLeft-(R.clientWidth-b.offsetWidth)/2,behavior:RMO?'auto':'smooth'})}
+ $('pre-nm').innerHTML=`<h3>${esc(e.n)}</h3>${e.sub?`<p>${esc(e.sub)}</p>`:''}`;$('pre-sp').innerHTML=e.sp?`<dl>${e.sp.map(([a,n])=>`<div><dt>${a}</dt><dd>${n}</dd></div>`).join('')}</dl>`:'';{const s=$('pre-st');s.disabled=!(e.d||e.buka);s.style.cursor='';s.setAttribute('aria-label',e.buka?'Buat deck baru':'Lihat isi deck '+e.n)}$('pre-why').textContent=e.why||'';pasNama();
+ go.innerHTML=`${ic(e.tb?'edit':'swords')}<b>${e.tb||'Main'}</b>`;go.disabled=!e.ok;go.onclick=e.main;R.scrollTo({left:b.offsetLeft-(R.clientWidth-b.offsetWidth)/2,behavior:RMO?'auto':'smooth'})}
 const preGeser=s=>{const i=PRE.L.findIndex(e=>e.id===PRE.id)+s;if(i<0||i>=PRE.L.length)return;const f=$('pre-row').contains(document.activeElement);pilihKotak(i);if(f)$('pre-row').children[i].focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(/^Arrow(Left|Right)$/.test(e.key)&&$('pre').classList.contains('on')&&!document.querySelector('.ov.on')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();preGeser(e.key==='ArrowLeft'?-1:1)}});
-$('pre-back').onclick=()=>showScr('menu');$('pre-ubah').onclick=()=>bukaKotak();
-/* kotak besar diketuk (atau Ubah Deck): kotaknya terbuka, kartunya terbang keluar, lalu mendarat di Deck Anda. Ketuk atau tombol apa pun = lewati; Efek Ringkas = langsung pindah */
-function bukaKotak(){const e=PRE.L.find(e=>e.id===PRE.id),P=$('pre');if(!e||!(e.d||e.buka)||P.classList.contains('buka'))return;if(RMO)return masukDB(e.d);
+$('pre-back').onclick=()=>showScr('menu');
+/* kotak besar diketuk: kotaknya terbuka, kartunya terbang keluar, lalu mendarat di isi decknya (dbLihat). Ketuk atau tombol apa pun = lewati; Efek Ringkas = langsung pindah */
+function bukaKotak(){const e=PRE.L.find(e=>e.id===PRE.id),P=$('pre');if(!e||!(e.d||e.buka)||P.classList.contains('buka'))return;if(RMO)return masukDB(e.d,1);
  const K=e.d?CLUSTERS.flatMap(([,fn])=>Object.keys(e.d.list).filter(k=>CARDS[k]&&fn(CARDS[k]))):[],img=k=>+Object.keys((e.d.art||{})[k]||{})[0]||CARDS[k].img,sisa=K.flatMap(k=>Array(e.d.list[k]-1).fill(k)),
   lewati=q=>{q.preventDefault();q.stopPropagation();if(!q.repeat)KT.lewati()};   // Enter yang ditahan tidak langsung melewati
  P.classList.add('buka');addEventListener('click',lewati,true);addEventListener('keydown',lewati,true);
- KT.buka([...K,...sisa].slice(0,12).map(img),()=>{removeEventListener('click',lewati,true);removeEventListener('keydown',lewati,true);P.classList.remove('buka');masukDB(e.d);if(e.d)mendarat()})}
-/* kartu yang terlihat di Deck Anda jatuh ke tempatnya, melanjutkan kartu yang tadi terbang */
+ KT.buka([...K,...sisa].slice(0,12).map(img),()=>{removeEventListener('click',lewati,true);removeEventListener('keydown',lewati,true);P.classList.remove('buka');masukDB(e.d,1);if(e.d)mendarat()})}
+/* kartu yang terlihat di isi deck jatuh ke tempatnya, melanjutkan kartu yang tadi terbang */
 function mendarat(){const g=$('db-grid').getBoundingClientRect();let i=0;for(const m of $('db-grid').querySelectorAll('.tile.on img')){const r=m.getBoundingClientRect();if(r.top>g.bottom)break;if(r.width)m.animate([{transform:`translateY(${g.top-r.bottom-20}px) rotate(${i%2?5:-5}deg)`},{transform:'none'}],{duration:420,delay:i++*30,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'})}}
-{const P=$('pre-st');let a=null;P.onpointerdown=e=>a=[e.clientX,e.clientY];P.onclick=e=>{if(a&&Math.hypot(e.clientX-a[0],e.clientY-a[1])<10&&KT.kena(e.clientX,e.clientY))bukaKotak()};
+{const P=$('pre-st');let a=null;P.onpointerdown=e=>a=[e.clientX,e.clientY];P.onclick=e=>{if(!e.detail||a&&Math.hypot(e.clientX-a[0],e.clientY-a[1])<10&&KT.kena(e.clientX,e.clientY))bukaKotak()};   // detail 0 = Enter/Spasi
  P.onpointermove=e=>{if(e.pointerType==='mouse')P.style.cursor=PRE.id==='acak'||!KT.kena(e.clientX,e.clientY)?'':'pointer'}}
 /* HP tegak: nama deck sebaris dengan jumlah kartu dan selalu utuh, tanpa "…". Satu baris dulu, lalu dua baris, hurufnya mengecil seperlunya (nama lama boleh lebih dari NAMA_MAX) */
 function pasNama(){const h=$('pre-nm').firstChild;if(!h)return;h.removeAttribute('style');if(matchMedia('(min-aspect-ratio:23/20)').matches)return;
@@ -132,7 +132,9 @@ function renderDB(){
 /* satu-satunya jalan mengisi Susun Deck: deck tersimpan/bawaan, atau kosong (tanpa d) */
 const kunciDB=()=>JSON.stringify([Object.entries(DB.list).sort(),Object.entries(DB.art).sort(),$('db-name').value.trim()]);
 function bukaDeck(d){DB.list=d?{...d.list}:{};DB.art=cpArt(d&&d.art);DB.id=d?d.id:null;DB.name=d&&!isBuiltin(d.id)?d.name:'';$('db-name').value=DB.name;$('db-load').value=DB.id||'';namaSalah();DB.asal=kunciDB();updDB()}
-const masukDB=d=>{$('db-side').classList.remove('open');bukaDeck(d);DB.only=!!d;renderDB();showScr('db')};
+const masukDB=(d,lihat)=>{$('db-side').classList.remove('open');bukaDeck(d);DB.only=!!d;if(lihat)DB.shutD.clear();renderDB();dbLihat(lihat&&total()?d.name:'');showScr('db')};
+/* isi deck dari Pilih Deck (nama terisi): hanya kartunya dan tombol Ubah Deck, layarnya tetap Susun Deck supaya kartu yang diketuk memakai zoom geser yang sama */
+const dbLihat=n=>{$('db').classList.toggle('lihat',!!n);$('db-h').innerHTML=n?`${esc(n)} <small>${total()}/60</small>`:'Susun Deck'};$('db-ubah').onclick=()=>{dbLihat('');$('db-grid').scrollTop=0;$('db-back').focus({preventScroll:true})};
 /* kembali ke Pilih Deck; perubahan yang belum disimpan tidak hilang diam-diam */
 async function keluarDB(){if(total()&&kunciDB()!==DB.asal&&!await dlg('<h2>Keluar tanpa menyimpan?</h2><p>Perubahan di deck ini belum disimpan dan akan hilang.</p>',[['Keluar',1,'atk'],['Lanjut menyusun',0,'ghost',1]]))return;
  if(DB.id)PRE.id=DB.id;kePilih()}
@@ -143,7 +145,7 @@ function dbZoom(k,v){if(zOut)zEnd();const z=$('zoom'),open=z.matches('.on.db'),i
 function zRender(){const{k,v}=DB.z,c=CARDS[k],n=vCnt(k,v),vs=vars(k);
  $('zvar').innerHTML=vs.length>1?vs.map((id,i)=>{const q=vCnt(k,id),l=(c.altl||{})[id];return`<button data-v="${id}" class="${id===v?'on':''}" aria-pressed="${id===v}" aria-label="Varian ${i+1}${l?', '+esc(l):''}${q?`, ${q} di deck`:''}"${l?` title="${esc(l)}"`:''}>Varian ${i+1}${q?`<b>${q}</b>`:''}</button>`}).join(''):'';
  const no=noAdd(k);
- $('zn').textContent=n;$('zmin').disabled=!n;$('zplus').setAttribute('aria-disabled',!!no);$('ztip').textContent=no;if(!no)$('ztip').classList.remove('on');$('zdk').innerHTML=`<b>${total()}/60</b> kartu di deck`;zNav();   // + tidak memakai disabled: tombol mati tidak menerima hover/tap, padahal alasannya harus bisa dibaca (user 2026-11-22)
+ $('zn').textContent=n;$('zmin').disabled=!n;$('zplus').setAttribute('aria-disabled',!!no);$('ztip').textContent=no;if(!no)$('ztip').classList.remove('on');$('zdk').innerHTML=$('db').classList.contains('lihat')?`<b>${DB.list[k]}</b> lembar di deck`:`<b>${total()}/60</b> kartu di deck`;zNav();   // + tidak memakai disabled: tombol mati tidak menerima hover/tap, padahal alasannya harus bisa dibaca (user 2026-11-22)
  const s=$('zvar').querySelector('.on');if(s)s.scrollIntoView({block:'nearest',inline:'nearest'})}
 $('zvar').onclick=e=>{const b=e.target.closest('button');if(!b)return;DB.z.v=+b.dataset.v;crSync(true);zRender()};
 $('zmin').onclick=()=>vAdd(DB.z.k,DB.z.v,-1);
