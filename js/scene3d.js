@@ -623,9 +623,9 @@ const KT=(()=>{const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,1,.5,8
  /* carousel cekung: kotak berdiri di lingkaran berjari-jari R yang mengelilingi penonton; a = 0 di tengah (paling jauh), makin ke samping makin dekat dan tetap menghadap ke pusat lingkaran */
  const BUSUR=Math.PI/3,taruh=(k,a,R)=>{k.g.position.set(R*Math.sin(a),0,R*(1-Math.cos(a)));k.g.rotation.y=SUDUT-a};
  let kini=null,mau=null,usai=null,t0=0,tl=0,c=1,arah=0;const antre=[];
- function potret({k,r,w,h}){const p=ren.getPixelRatio(),x=Math.floor(w*p),y=Math.floor(h*p);depan.pasang(r);taruh(depan,0,0);depan.g.visible=true;lalu.g.visible=false;bidik(w/h,4.3,3.3);ren.setViewport(0,0,w,h);ren.render(S,C);k.width=x;k.height=y;k.getContext('2d').drawImage(cvs,0,cvs.height-y,x,y,0,0,x,y);k.parentNode&&k.parentNode.classList.add('siap')}
+ function potret({k,r}){const w=k.clientWidth,h=k.clientHeight,p=ren.getPixelRatio(),x=Math.floor(w*p),y=Math.floor(h*p);depan.pasang(r);taruh(depan,0,0);depan.g.visible=true;lalu.g.visible=false;bidik(w/h,4.3,3.3);ren.setViewport(0,0,w,h);ren.render(S,C);k.width=x;k.height=y;k.getContext('2d').drawImage(cvs,0,cvs.height-y,x,y,0,0,x,y);k.parentNode&&k.parentNode.classList.add('siap')}
  return{rupa:(t,img,tera)=>({t:tera,w:TUTUP[t]||TYC2[t]||TUTUP.C,e:!img,m:img?cardTex({img}):muka(''),s:orbM('CDFGLMPRW'.includes(t)?t:'prism').map}),khusus:(t,w)=>({w,m:muka(t),s:orbM('prism').map}),
-  tampil(r){mau=r;t0=performance.now()},kecil(k,r,w,h){antre.push({k,r,w,h})},kosongkan(){antre.length=0},
+  tampil(r){mau=r;t0=performance.now()},kecil(k,r){antre.push({k,r})},kosongkan(){antre.length=0},
   lihat:()=>({c,sama:mau===kini,antre:antre.length,x:depan.g.position.x,z:depan.g.position.z,ry:depan.g.rotation.y-SUDUT}),
   render(now){const el=$('pre');if(!el.classList.contains('on')){kini=null;c=1;return false}
    const dt=Math.min(50,now-tl);tl=now;const i=antre.findIndex(q=>siap(q.r));if(i>=0)potret(antre.splice(i,1)[0]);   // satu kotak kecil per frame, digambar di pojok kanvas lalu disalin

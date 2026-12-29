@@ -453,9 +453,9 @@ function endWhy(r){if(G.why==='menyerah')return r==='p'?'Bot menyerah':'Kamu men
  const w=G[r],l=G[opp(r)];return!w.prizes.length?`${who(r)} mengambil semua Kartu Point`:!inPlay(l).length?`${who(opp(r))} tidak punya Pokémon di Arena`:`Deck ${who(opp(r))} habis saat harus mengambil kartu`}
 /* Deck Acak dapat disimpan dari layar hasil: tombolnya berganti menjadi isian nama. Sesudah tersimpan, Main lagi memakai deck bernama itu */
 function simpanAcak(tb){const L=UI.last,f=document.createElement('form');f.className='smp';
- f.innerHTML=`<label class="fld"><span>Nama deck</span><input id="end-nm" placeholder="Contoh: ${esc(cname(CARDS[utamaDeck(L)]))}" maxlength="30" autocomplete="off" enterkeyhint="done" aria-describedby="end-nm-e"><small id="end-nm-e" role="alert"></small></label><button class="b go">${ic('save')} Simpan</button>`;
- tb.replaceWith(f);const i=$('end-nm');i.oninput=()=>namaSalah(0,i);i.focus({preventScroll:true});f.scrollIntoView({block:'nearest'});
- f.onsubmit=e=>{e.preventDefault();const name=i.value.trim();if(!name){namaSalah(1,i);i.focus();return}
+ f.innerHTML=`<label class="fld"><span>Nama deck</span><input id="end-nm" placeholder="Contoh: ${esc(cname(CARDS[utamaDeck(L)]))}" maxlength="${NAMA_MAX}" autocomplete="off" enterkeyhint="done" aria-describedby="end-nm-e"><span class="bwh"><small id="end-nm-e" role="alert"></small><i aria-hidden="true"></i></span></label><button class="b go">${ic('save')} Simpan</button>`;
+ tb.replaceWith(f);const i=$('end-nm');i.oninput=()=>namaSalah('',i);i.oninput();i.focus({preventScroll:true});f.scrollIntoView({block:'nearest'});
+ f.onsubmit=e=>{e.preventDefault();const name=namaDeck(i);if(!name)return;
   store.set([...store.get(),{id:'d'+Date.now(),name,list:{...L.list},art:cpArt(L.art)}]);L.nama=name;L.acak=0;
   const p=document.createElement('p');p.className='smpok';p.setAttribute('role','status');p.innerHTML=`${ic('check')} Tersimpan: ${esc(name)}`;f.replaceWith(p);$('end-b').querySelector('.b').focus({preventScroll:true})}}
 function showEnd(r){layarNyala(false);const b=$('end-b'),t=r==='p'?'Kamu menang':r==='o'?(G.why==='menyerah'?'Kamu menyerah':'Bot menang'):'Seri';
