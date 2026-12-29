@@ -181,12 +181,12 @@ function discIsi(sd,f){
  mp.forEach(({c,n})=>{const d=document.createElement('button');d.className='dc';d.setAttribute('aria-label',cname(c)+(n>1?`, ${n} lembar`:''));d.innerHTML=`<img class="sk" src="${imgOf(c)}" alt="" draggable="false">${n>1?`<i>${n}</i>`:''}`;d.onclick=()=>zoomCard(c);$('disc-b').append(d)})}
 function openDisc(sd){discIsi(sd,0);$('disc-b').scrollTop=0;$('disc').firstElementChild.focus({preventScroll:true})}
 $('disc-x').onclick=()=>$('disc').classList.remove('on');$('disc').onclick=e=>{if(e.target.id==='disc')$('disc').classList.remove('on')};
-/* geser laci ke kiri = tutup (pengganti ✕, user 2026-12-29). Hanya itu fungsinya: geser ke kanan diam, geser tegak tetap menggulung daftar */
+/* HP: geser laci ke kiri = tutup (pengganti ✕, user 2026-12-29); mouse tidak, cukup klik di luarnya. Hanya itu fungsinya: geser ke kanan diam, geser tegak tetap menggulung daftar */
 {const L=$('disc').firstElementChild;let p=null;
- L.onpointerdown=e=>{if(!e.button&&e.isPrimary)p={x:e.clientX,y:e.clientY,t:e.timeStamp,d:0}};
+ L.onpointerdown=e=>{if(e.pointerType==='touch'&&e.isPrimary)p={x:e.clientX,y:e.clientY,t:e.timeStamp,d:0}};
  L.onpointermove=e=>{if(!p||!e.isPrimary)return;const dx=e.clientX-p.x;if(!p.on){if(Math.abs(e.clientY-p.y)>10||dx>10)return p=null;if(dx>-10)return;p.on=1;L.setPointerCapture(e.pointerId);L.style.transition='none'}p.d=Math.min(0,dx);L.style.transform=`translateX(${p.d}px)`};
  L.onpointerup=L.onpointercancel=e=>{const q=p;p=null;if(!q||!q.on)return;const pergi=e.type==='pointerup'&&(q.d<-L.offsetWidth*.25||q.d<-24&&q.d/(e.timeStamp-q.t)<-.4),habis=()=>{if(pergi)$('disc').classList.remove('on');L.style.transition=L.style.transform=''};
-  if(RMO)return habis();L.style.transition='transform .18s ease-out';L.style.transform=pergi?'translateX(-105%)':'none';setTimeout(habis,190)}}
+  if(RMO)return habis();L.style.transition='transform .18s ease-out';L.style.transform=pergi?'translateX(-110%)':'none';setTimeout(habis,190)}}
 /* --- Dialog --- */
 const dlgRupa=c=>{$('dlg').classList.remove('low','pzf','atl','flt');if(c)$('dlg').classList.add(c)};   // low = lembar bawah, pzf = layar penuh (Kartu Point), atl = layar penuh (Aturan)
 function dlg(html,btns,rupa){return new Promise(res=>{dlgRupa(rupa);const b=$('dlg-b'),back=document.activeElement;b.innerHTML=html;btns.forEach(([l,v,cls,esc])=>{const e=document.createElement('button');e.className='b '+(cls||'go');e.innerHTML=l;if(esc)e.dataset.esc=1;e.onclick=()=>{$('dlg').classList.remove('on');if(back&&back.focus)back.focus({preventScroll:true});res(v)};b.append(e)});$('dlg').classList.add('on');
@@ -463,7 +463,7 @@ function endWhy(r){if(G.why==='menyerah')return r==='p'?'Bot menyerah':'Kamu men
  const w=G[r],l=G[opp(r)];return!w.prizes.length?`${who(r)} mengambil semua Kartu Point`:!inPlay(l).length?`${who(opp(r))} tidak punya Pokémon di Arena`:`Deck ${who(opp(r))} habis saat harus mengambil kartu`}
 /* Deck Acak dapat disimpan dari layar hasil: tombolnya berganti menjadi isian nama. Sesudah tersimpan, Main lagi memakai deck bernama itu */
 function simpanAcak(tb){const L=UI.last,f=document.createElement('form');f.className='smp';
- f.innerHTML=`<label class="fld"><span>Nama deck</span><input id="end-nm" placeholder="Contoh: ${esc(cname(CARDS[utamaDeck(L)]))}" maxlength="${NAMA_MAX}" autocomplete="off" enterkeyhint="done" aria-describedby="end-nm-e"><span class="bwh"><small id="end-nm-e" role="alert"></small><i aria-hidden="true"></i></span></label><button class="b go">${ic('save')} Simpan</button>`;
+ f.innerHTML=`<label class="fld"><span>Nama Deck<i aria-hidden="true"></i></span><input id="end-nm" placeholder="Contoh: ${esc(cname(CARDS[utamaDeck(L)]))}" maxlength="${NAMA_MAX}" autocomplete="off" enterkeyhint="done" aria-describedby="end-nm-e"><small id="end-nm-e" role="alert"></small></label><button class="b go">${ic('save')} Simpan</button>`;
  tb.replaceWith(f);const i=$('end-nm');i.oninput=()=>namaSalah('',i);i.oninput();i.focus({preventScroll:true});f.scrollIntoView({block:'nearest'});
  f.onsubmit=e=>{e.preventDefault();const name=namaDeck(i);if(!name)return;
   store.set([...store.get(),{id:'d'+Date.now(),name,list:{...L.list},art:cpArt(L.art)}]);L.nama=name;L.acak=0;

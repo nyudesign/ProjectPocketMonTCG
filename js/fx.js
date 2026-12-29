@@ -1021,15 +1021,13 @@ function buildRecDeck(fmt='std',awal=null,gaya=null){const M=typeof META_POLA===
    Tiap pertandingan menambah bobot ciri penyerang yang dipakai pemain (tipe, tahap, ex, biaya serangan terkuat); menang dihitung lebih berat daripada kalah.
    Bobot ciri = seberapa sering dipakai dibanding peluang undian acak, disusutkan ke 1 selama datanya sedikit (ALFA pertandingan semu) dan dibatasi 0,5-5, supaya rekomendasi tetap beragam. Dasarnya tetap pola Limitless:
    model hanya menggeser undian Pokémon di buildRecDeck. Catatan r: {h: 'p' menang | 'o' kalah | 'tie', s: {kunci kartu: jumlah serangan}} */
-const GAYA_MIN=5,ALFA=5,ciri=c=>['t'+c.type,'s'+c.stage,c.prize>1?'ex':'biasa',(c.atk.reduce((a,b)=>(b.dmg||0)>=(a.dmg||0)?b:a,{cost:''}).cost.length<3)?'ringan':'berat'],
- CIRI={s0:'Pokémon Basic',s1:'Pokémon Stage 1',s2:'Pokémon Stage 2',ex:'Pokémon ex',biasa:'Pokémon bukan ex',ringan:'serangan 1-2 Energi',berat:'serangan 3 Energi atau lebih'};
+const GAYA_MIN=5,ALFA=5,ciri=c=>['t'+c.type,'s'+c.stage,c.prize>1?'ex':'biasa',(c.atk.reduce((a,b)=>(b.dmg||0)>=(a.dmg||0)?b:a,{cost:''}).cost.length<3)?'ringan':'berat'];
 function gayaMain(R){const M=R.map(r=>[r,Object.keys(r.s).filter(k=>CARDS[k])]).filter(([,ks])=>ks.length),F=genFams();if(M.length<GAYA_MIN)return{n:M.length};
- const dasar={},pakai={},main={},menang={},tb=(o,c,n)=>o[c]=(o[c]||0)+n;let N=0;for(const f of F)for(const c of ciri(CARDS[f[f.length-1]]))tb(dasar,c,1/F.length);
- for(const[r,ks]of M){const tot=ks.reduce((a,k)=>a+r.s[k],0),b=r.h==='p'?1.25:r.h==='o'?.75:1,ada=new Set();N+=b;for(const k of ks)for(const c of ciri(CARDS[k])){tb(pakai,c,b*r.s[k]/tot);ada.add(c)}for(const c of ada){tb(main,c,1);if(r.h==='p')tb(menang,c,1)}}
+ const dasar={},pakai={},tb=(o,c,n)=>o[c]=(o[c]||0)+n;let N=0;for(const f of F)for(const c of ciri(CARDS[f[f.length-1]]))tb(dasar,c,1/F.length);
+ for(const[r,ks]of M){const tot=ks.reduce((a,k)=>a+r.s[k],0),b=r.h==='p'?1.25:r.h==='o'?.75:1;N+=b;for(const k of ks)for(const c of ciri(CARDS[k]))tb(pakai,c,b*r.s[k]/tot)}
  const w=c=>Math.max(.5,Math.min(5,((pakai[c]||0)+ALFA*(dasar[c]||0))/((N+ALFA)*(dasar[c]||.01))));
  const bobot=f=>ciri(CARDS[f[f.length-1]]).reduce((a,c)=>a*(c[0]==='s'?1:w(c)),1);bobot.tahap=n=>w('s'+(n-1));   // tahap: menggeser undian bentuk lini, karena panjang lini ditentukan pola
- return{n:M.length,bobot,
-  alasan:f=>{const c=ciri(CARDS[f[f.length-1]]).filter(c=>w(c)>1.15&&main[c]).sort((a,b)=>w(b)-w(a))[0];return c?`Kamu menyerang dengan ${c[0]==='t'?'Pokémon '+TYPES[c.slice(1)][0]:CIRI[c]} di ${main[c]} dari ${M.length} pertandingan, menang ${menang[c]||0}.`:`Belum ada gaya yang menonjol dari ${M.length} pertandinganmu.`}}}
+ return{n:M.length,bobot}}
 /* Lengkapi otomatis: deck pemain diteruskan sampai 60 kartu dengan pola turnamen; kalau polanya tidak muat (mis. 55 Trainer), cukup Pokémon Basic dan Energi */
 function recommend(cur,fmt='std'){const A=Object.fromEntries(Object.entries(cur).filter(([,n])=>n));if(countDeck(A)>=60)return A;const d=buildRecDeck(fmt,A);if(d)return d.L;
  const L=A,ms=Object.keys(L).filter(k=>isMon(CARDS[k])),ts=ms.reduce((t,k)=>enSet(CARDS[k],t,9,1),new Set());if(!ms.some(k=>CARDS[k].stage===0)){const b=genFams().filter(f=>f.length===1&&(!ts.size||enSet(CARDS[f[0]],ts,ts.size)));L[b[rnd(b.length)][0]]=Math.min(4,60-countDeck(L))}
