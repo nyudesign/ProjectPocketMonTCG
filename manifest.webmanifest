@@ -1,6 +1,6 @@
 {
- "name": "Pokémon TCG Simulator",
- "short_name": "TCG Sim",
+ "name": "PocketMon TCG",
+ "short_name": "PocketMon",
  "lang": "id",
  "start_url": "./",
  "scope": "./",
