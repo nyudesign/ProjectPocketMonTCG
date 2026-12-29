@@ -596,12 +596,12 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
 .tile .skb{position:absolute;top:9px;right:9px;display:flex;align-items:center;gap:3px;height:28px;padding:0 8px;border:0;border-radius:var(--rs);background:rgb(17 18 20/.88);color:var(--paper);font:700 12px var(--fd);cursor:pointer}   /* jumlah varian kartu; kuning bila deck memakai varian selain cetakan utama */
 .tile .skb .ic{width:14px;height:14px}.tile .skb.on{background:var(--yel);color:var(--ink)}.tile .skb:hover{filter:brightness(1.15)}.tile .skb:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
 #db-side{flex:none;width:326px;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:18px 20px 20px;margin-bottom:10px;background:var(--ink2);color:var(--paper);border-radius:var(--r)}
-/* isi deck (.lihat): susunan ala TCG Live, Pokémon 3 kolom lebih besar, sisanya 4 kolom; Ubah Deck selalu di bawah */
-#db-ubah{display:none}#db.lihat #db-ubah{display:flex;flex:none;width:min(100% - 24px,420px);margin:10px auto 12px}#db.lihat :is(.cari,#db-view,#db-side,.skb,.ctl button),#db.lihat.on~#zoom :is(.zctl,#zvar){display:none}
+/* isi deck (.lihat): susunan ala TCG Live, Pokémon 3 kolom lebih besar, sisanya 4 kolom; Ubah Deck di kanan atas, sebaris tombol kembali */
+#db:not(.lihat) #db-ubah{display:none}#db-ubah{flex:none}#db.lihat #db-grid{padding-bottom:16px}#db.lihat :is(.cari,#db-view,#db-side,.skb,.ctl button),#db.lihat.on~#zoom :is(.zctl,#zvar){display:none}
 #db.lihat .dbtop h2{display:block;flex:1;min-width:0;margin:0;overflow-wrap:anywhere;line-height:1.2}#db-h small{margin-left:6px;font:600 14px var(--fb);color:var(--mute);white-space:nowrap}
 #db.lihat .dbmain{max-width:1180px;margin:0 auto}#db.lihat .tiles{grid-template-columns:repeat(var(--kol,8),minmax(0,1fr));gap:14px 10px;padding-bottom:4px}#db.lihat h3[data-n="Pokémon"]+.tiles{--kol:6;gap:16px 14px}
 .lihat .tile{padding:0;background:none}.lihat .tile .ctl{position:absolute;left:50%;bottom:-5px;translate:-50%;margin:0;padding:1px 9px 2px;border-radius:99px;background:var(--ink);pointer-events:none}.lihat .tile .ctl span{font-size:14px}.lihat .ctl span::before{content:'×'}
-@media (max-width:760px){#db.lihat .tiles{--kol:4}#db.lihat h3[data-n="Pokémon"]+.tiles{--kol:3}}
+@media (max-width:760px){#db.lihat .dbtop h2{font-size:18px}#db-h small{display:block;margin:0}#db.lihat .tiles{--kol:4}#db.lihat h3[data-n="Pokémon"]+.tiles{--kol:3}}
 .dcount{display:flex;align-items:baseline;justify-content:space-between}.dcount b{font:700 30px/1 var(--fd)}.dcount span{font:600 13px var(--fb);color:var(--mute)}
 #db-isi{display:contents}
 .bar{height:8px;border-radius:99px;background:var(--ink3);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}#db-sum .bar{margin:10px 0 12px}.bar.full i{background:var(--grnl)}
@@ -614,7 +614,7 @@ img.sk{background:linear-gradient(var(--sk2),var(--sk2)) 8% 4.5%/52% 4% no-repea
 .dcount em{display:none;font:700 13.5px var(--fb)}.dcount em.ok{color:var(--grnl)}
 @media (max-width:1180px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (max-width:900px){.dbtop h2{display:none}}
 /* HP: dua baris ringkas di atas, grid mengisi layar, panel deck jadi lembar yang mengambang di bawah: tertutup = jumlah dan Sah/Tidak Sah, ditarik ke atas = rincian */
-@media (max-width:760px){.dbtop{padding:8px 12px}.cari{flex:1 1 calc(100% - 54px)}.dbtop .seg{flex:1 1 100%;padding:3px}.dbtop .seg button{padding:8px 6px}#db-q,.fld input,.fld select{font-size:16px}#db-q,#db-back{min-height:44px}#db-back{min-width:44px}.dbtop .seg button{min-height:38px}   /* 16px: iOS tidak memperbesar halaman saat field difokus; kontrol baris atas setinggi 44px */
+@media (max-width:760px){.dbtop{padding:8px 12px}.cari{flex:1 1 calc(100% - 54px)}.dbtop .seg{flex:1 1 100%;padding:3px}.dbtop .seg button{padding:8px 6px}#db-q,.fld input,.fld select{font-size:16px}#db-q,#db-back,#db-ubah{min-height:44px}#db-back{min-width:44px}.dbtop .seg button{min-height:38px}   /* 16px: iOS tidak memperbesar halaman saat field difokus; kontrol baris atas setinggi 44px */
  .dbmain{position:relative;flex-direction:column;gap:12px;padding:8px 12px 96px}#db.lihat .dbmain{padding-bottom:0}#db-grid{padding-right:0}#db-grid h3 button{min-height:44px;padding:8px 12px}#db-grid{flex:1 1 auto;min-height:0}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  #db-side{position:absolute;z-index:2;inset:auto 8px 8px;width:auto;max-height:calc(100% - 16px);margin:0;padding:0 12px 12px;gap:0;overflow:hidden;box-shadow:var(--shadow),inset 0 0 0 1px var(--line)}#db-sum{flex:none;touch-action:none;cursor:pointer}#db-sum .bar{margin:8px 0 0}#db-sum .kinds{margin-top:12px}
  #db-isi{display:flex;flex-direction:column;gap:10px;min-height:0;margin:12px -4px 0;padding:0 4px;overflow:hidden auto;overscroll-behavior:contain}#db-side .row .b{padding:9px 6px;font-size:12px}
