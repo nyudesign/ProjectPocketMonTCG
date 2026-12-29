@@ -632,7 +632,8 @@ const KT=(()=>{const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,1,.5,8
  function potret({k,r}){const w=k.clientWidth,h=k.clientHeight,p=ren.getPixelRatio(),x=Math.floor(w*p),y=Math.floor(h*p);depan.pasang(r);taruh(depan,0,0);depan.g.visible=true;lalu.g.visible=false;bidik(w/h,4.3,3.3);ren.setViewport(0,0,w,h);ren.render(S,C);k.width=x;k.height=y;k.getContext('2d').drawImage(cvs,0,cvs.height-y,x,y,0,0,x,y);k.parentNode&&k.parentNode.classList.add('siap')}
  return{rupa:(t,img,tera)=>({t:tera,w:TUTUP[t]||TYC2[t]||TUTUP.C,e:!img,m:img?cardTex({img}):muka(''),s:orbM('CDFGLMPRW'.includes(t)?t:'prism').map}),khusus:(t,w)=>({w,m:muka(t),s:orbM('prism').map}),
   tampil(r){mau=r;t0=performance.now()},kecil(k,r){antre.push({k,r})},kosongkan(){antre.length=0},
-  buka(imgs,selesai){if(bk||!kini)return;c=1;if(mau!==kini)kini=mau;bk={t:0,selesai,K:imgs.map((img,i,L)=>{const t=cardTex({img}),o=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:BACKT,transparent:true,depthWrite:false,side:THREE.DoubleSide}));o.renderOrder=1+i;o.userData={t,z:L.length<2?0:-.5+i/(L.length-1)};   // yang di belakang keluar dulu; digambar berurutan supaya kartu tidak saling memotong
+  buka(imgs,selesai){if(bk)return;if(!kini)return selesai();c=1;   // kotaknya belum sempat tampil (gambar masih dimuat): langsung pindah
+   if(mau!==kini)kini=mau;bk={t:0,selesai,K:imgs.map((img,i,L)=>{const t=cardTex({img}),o=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:BACKT,transparent:true,depthWrite:false,side:THREE.DoubleSide}));o.renderOrder=1+i;o.userData={t,z:L.length<2?0:-.5+i/(L.length-1)};   // yang di belakang keluar dulu; digambar berurutan supaya kartu tidak saling memotong
    o.scale.setScalar(2.15);o.visible=false;S.add(o);return o})}},
   lewati:tutupLagi,
   /* titik layar (px) mengenai kotak besar? pantulannya di lantai tidak dihitung */
