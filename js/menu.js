@@ -59,7 +59,7 @@ function renderPre(){
  pilihKotak(Math.max(0,PRE.L.findIndex(e=>e.id===PRE.id)))}
 function pilihKotak(i){const e=PRE.L[i],R=$('pre-row'),b=R.children[i],go=$('pre-go');if(!e)return;PRE.id=e.id;KT.tampil(e.r);[...R.children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));
  $('pre-nm').innerHTML=`<h3>${esc(e.n)}</h3>${e.sub?`<p>${esc(e.sub)}</p>`:''}`;$('pre-sp').innerHTML=e.sp?`<dl>${e.sp.map(([a,n])=>`<div><dt>${a}</dt><dd>${n}</dd></div>`).join('')}</dl>`:'';{const s=$('pre-st');s.disabled=!(e.d||e.buka);s.style.cursor='';s.setAttribute('aria-label',e.buka?'Buat deck baru':'Lihat isi deck '+e.n)}$('pre-why').textContent=e.why||'';pasNama();
- go.innerHTML=`${ic(e.tb?'edit':'swords')}<b>${e.tb||'Main'}</b>`;go.disabled=!e.ok;go.onclick=e.main;R.scrollTo({left:b.offsetLeft-(R.clientWidth-b.offsetWidth)/2,behavior:RMO?'auto':'smooth'})}
+ go.innerHTML=`${ic(e.tb?'deck':'swords')}<b>${e.tb||'Main'}</b>`;go.disabled=!e.ok;go.onclick=e.main;R.scrollTo({left:b.offsetLeft-(R.clientWidth-b.offsetWidth)/2,behavior:RMO?'auto':'smooth'})}
 const preGeser=s=>{const i=PRE.L.findIndex(e=>e.id===PRE.id)+s;if(i<0||i>=PRE.L.length)return;const f=$('pre-row').contains(document.activeElement);pilihKotak(i);if(f)$('pre-row').children[i].focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(/^Arrow(Left|Right)$/.test(e.key)&&$('pre').classList.contains('on')&&!document.querySelector('.ov.on')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();preGeser(e.key==='ArrowLeft'?-1:1)}});
 $('pre-back').onclick=()=>showScr('menu');
