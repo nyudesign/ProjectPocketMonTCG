@@ -620,17 +620,19 @@ const KT=(()=>{const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,1,.5,8
  const muka=t=>khusus[t]=khusus[t]||ctex(500,700,(x,w)=>{x.fillStyle='#17181c';x.fillRect(0,0,w,700);x.fillStyle='#ffd21f';x.font='700 190px "Chakra Petch",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,211)});   // tanda di titik yang sama dengan ilustrasi kartu
  const siap=r=>[r.m,r.s].every(t=>{const i=t.image;return!!i&&i.complete!==false&&i.naturalWidth!==0});
  const bidik=(a,H,L)=>{const d=Math.max(H/2,L/2/a)/Math.tan(C.fov*Math.PI/360);C.aspect=a;C.position.set(0,1.32+d*.2,d*.98);C.lookAt(0,1.32,0);C.updateProjectionMatrix()};
+ /* carousel cekung: kotak berdiri di lingkaran berjari-jari R yang mengelilingi penonton; a = 0 di tengah (paling jauh), makin ke samping makin dekat dan tetap menghadap ke pusat lingkaran */
+ const BUSUR=Math.PI/3,taruh=(k,a,R)=>{k.g.position.set(R*Math.sin(a),0,R*(1-Math.cos(a)));k.g.rotation.y=SUDUT-a};
  let kini=null,mau=null,usai=null,t0=0,tl=0,c=1,arah=0;const antre=[];
- function potret({k,r,w,h}){const p=ren.getPixelRatio(),x=Math.floor(w*p),y=Math.floor(h*p);depan.pasang(r);depan.g.position.x=0;depan.g.visible=true;lalu.g.visible=false;bidik(w/h,4.3,3.3);ren.setViewport(0,0,w,h);ren.render(S,C);k.width=x;k.height=y;k.getContext('2d').drawImage(cvs,0,cvs.height-y,x,y,0,0,x,y);k.parentNode&&k.parentNode.classList.add('siap')}
+ function potret({k,r,w,h}){const p=ren.getPixelRatio(),x=Math.floor(w*p),y=Math.floor(h*p);depan.pasang(r);taruh(depan,0,0);depan.g.visible=true;lalu.g.visible=false;bidik(w/h,4.3,3.3);ren.setViewport(0,0,w,h);ren.render(S,C);k.width=x;k.height=y;k.getContext('2d').drawImage(cvs,0,cvs.height-y,x,y,0,0,x,y);k.parentNode&&k.parentNode.classList.add('siap')}
  return{rupa:(t,img,tera)=>({t:tera,w:TUTUP[t]||TYC2[t]||TUTUP.C,e:!img,m:img?cardTex({img}):muka(''),s:orbM('CDFGLMPRW'.includes(t)?t:'prism').map}),khusus:(t,w)=>({w,m:muka(t),s:orbM('prism').map}),
   tampil(r){mau=r;t0=performance.now()},kecil(k,r,w,h){antre.push({k,r,w,h})},kosongkan(){antre.length=0},
-  lihat:()=>({c,sama:mau===kini,antre:antre.length,x:depan.g.position.x,arah}),
+  lihat:()=>({c,sama:mau===kini,antre:antre.length,x:depan.g.position.x,z:depan.g.position.z,ry:depan.g.rotation.y-SUDUT}),
   render(now){const el=$('pre');if(!el.classList.contains('on')){kini=null;c=1;return false}
    const dt=Math.min(50,now-tl);tl=now;const i=antre.findIndex(q=>siap(q.r));if(i>=0)potret(antre.splice(i,1)[0]);   // satu kotak kecil per frame, digambar di pojok kanvas lalu disalin
-   // ganti deck: kotak lama bergeser keluar, yang baru masuk dari sisi letaknya di deretan (r.i); klik beruntun menunggu geseran selesai lalu langsung ke pilihan terakhir
-   if(c<1)c=RMO?1:Math.min(1,c+dt/480);
+   // ganti deck: lingkaran berputar, kotak lama keluar dan yang baru masuk dari sisi letaknya di deretan (r.i); klik beruntun menunggu geseran selesai lalu langsung ke pilihan terakhir
+   if(c<1)c=RMO?1:Math.min(1,c+dt/600);
    if(c===1&&mau!==kini&&(siap(mau)||now-t0>2500)){arah=kini&&!RMO?Math.sign(mau.i-kini.i):0;if(arah){[depan,lalu]=[lalu,depan];usai=kini;c=0}kini=mau}
-   const b=$('pre-st').getBoundingClientRect(),e=c<.5?4*c*c*c:1-Math.pow(2-2*c,3)/2,jauh=2.6*b.width/Math.max(1,b.height)+2;   // jauh: setengah lebar panggung + setengah kotak
-   depan.g.visible=!!kini;lalu.g.visible=c<1;depan.g.position.x=arah*jauh*(1-e);lalu.g.position.x=-arah*jauh*e;if(kini)depan.pasang(kini);if(c<1)lalu.pasang(usai);
+   const b=$('pre-st').getBoundingClientRect(),e=c<.5?4*c*c*c:1-Math.pow(2-2*c,3)/2,R=2.6*b.width/Math.max(1,b.height)+2;   // R: setengah lebar panggung + setengah kotak, jadi di ujung busur kotak sudah di luar layar
+   depan.g.visible=!!kini;lalu.g.visible=c<1;taruh(depan,arah*BUSUR*(1-e),R);taruh(lalu,-arah*BUSUR*e,R);if(kini)depan.pasang(kini);if(c<1)lalu.pasang(usai);
    if(b.width&&b.height){bidik(b.width/b.height,5.2,3.7);ren.setViewport(b.left,cvs.clientHeight-b.bottom,b.width,b.height);ren.render(S,C)}
    ren.setViewport(0,0,cvs.clientWidth,cvs.clientHeight);return true}}})();
