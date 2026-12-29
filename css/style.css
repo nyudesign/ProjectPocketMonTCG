@@ -36,17 +36,17 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:.01em}
 .x{display:inline-grid;place-items:center;border:0;background:var(--ink3);color:var(--paper);width:36px;height:36px;border-radius:50%;box-shadow:var(--cap);flex:none}.x:hover{background:#383a40}
 /* ---- layar menu / pilih deck / susun deck ---- */
 .scr{position:fixed;inset:0;border:0 solid transparent;border-width:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);display:none;z-index:30;overflow:auto;background:var(--ink);color:var(--paper);padding:12px}.scr.on{display:flex}
-/* menu utama: kolom kiri (judul, tombol), kanan kartu deck bawaan sebagai "main cepat"; garis tengah Poké Ball di belakang */
+/* menu utama: judul dan tombol di kolom kiri; garis tengah Poké Ball di belakang */
 #menu{padding:0;background:radial-gradient(120% 80% at 75% 40%,#1f2024 0%,var(--ink) 62%) border-box}
 #menu::before{content:'';position:absolute;left:0;right:0;top:58%;height:2px;background:rgb(240 239 236/.09);pointer-events:none}
 #menu::after{content:'';position:absolute;left:calc(50% + clamp(120px,22vw,330px));top:58%;width:clamp(130px,16vw,220px);aspect-ratio:1;border:2px solid rgb(240 239 236/.09);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
-.mwrap{position:relative;z-index:1;width:min(1220px,100%);margin:auto;padding:clamp(20px,5vw,72px);display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);grid-template-areas:"head show" "nav show";column-gap:clamp(24px,5vw,72px);row-gap:22px;align-items:start}
-.mhead{grid-area:head;display:flex;flex-direction:column;gap:14px}
+.mwrap{position:relative;z-index:1;width:min(1220px,100%);margin:auto;padding:clamp(20px,5vw,72px);display:grid;grid-template-columns:minmax(0,500px);row-gap:22px}
+.mhead{display:flex;flex-direction:column;gap:14px}
 .mhead h1{margin:0}
 /* judul: huruf stensil bersudut potong (techy, sedikit tactical; permintaan user). Garis merah tipis memimpin, putih menyusul, huruf I merah terakhir; celah miring = mask di SVG */
 .wm{display:block;width:100%;max-width:500px;height:auto;fill:none;stroke-width:15;stroke-miterlimit:3}.wm .w1{stroke:var(--red);stroke-width:5;--l:0ms}.wm .w2{stroke:var(--paper);--l:130ms}.wm .w3{stroke:var(--red);--l:430ms}
 .wm g path{stroke-dasharray:1 1;animation:gdraw .7s calc(var(--i)*60ms + var(--l)) cubic-bezier(.6,0,.2,1) both}
-.mnav{grid-area:nav;display:flex;flex-direction:column;gap:10px}
+.mnav{display:flex;flex-direction:column;gap:10px}
 .mb{--bg:var(--ink2);position:relative;isolation:isolate;display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px;border:0;border-radius:var(--r);background:none;color:var(--paper);text-align:left;touch-action:manipulation}
 .mb::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--bg);border-radius:inherit;transition:background .15s}
 .mb .ic{width:26px;height:26px;flex:none;color:var(--mute)}
@@ -54,20 +54,9 @@ h1,h2,h3{font-family:var(--fd);font-weight:700;letter-spacing:.01em}
 .b,.seg button,#pflt button,.mb b{text-transform:capitalize}   /* judul tombol: kapital di awal tiap kata (permintaan user) */
 .mb:hover::before{--bg:#27282c}.mb:active{transform:translateY(1px)}
 .mb.main{--bg:var(--redd)}.mb.main .ic{color:#ffe1e2}.mb.main::before{box-shadow:inset 0 1px 0 rgb(255 255 255/.2),inset 0 -3px 0 rgb(0 0 0/.28)}.mb.main:hover::before{--bg:#d81e27}
-/* deck bawaan berjajar, kartu tengah sedikit naik */
-.mshow{grid-area:show;align-self:center;display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,1.6vw,22px);padding-top:28px}
-.mshow:empty{display:none}
-.qp{position:relative;flex:0 1 clamp(150px,15vw,214px);min-width:0;padding:0;border:0;border-radius:var(--rs);background:none;color:var(--paper);text-align:left;transform:translateY(var(--y,0px));transition:transform .22s cubic-bezier(.2,.8,.2,1);touch-action:manipulation}
-.qp:nth-child(2){--y:-28px}
-.qp img{display:block;width:100%;height:auto;aspect-ratio:5/7;border-radius:4.5%/3.2%;box-shadow:0 22px 40px rgb(0 0 0/.55)}
-.qp .tag{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px 10px;background:var(--ink3);border-radius:var(--rs);box-shadow:var(--cap)}
-.qp .tag span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.qp .tag small{font:500 12px var(--fb);color:var(--mute)}
-.qp .tag b{font:700 14px/1.1 var(--fd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qp .tag .ic{width:18px;height:18px;color:var(--mute);flex:none}
-.qp:hover,.qp:focus-visible{transform:translateY(calc(var(--y,0px) - 10px))}.qp:active{transform:translateY(calc(var(--y,0px) - 6px))}
 @media (max-width:900px){
- #menu::after{left:50%;top:auto;bottom:clamp(250px,40vh,330px)}#menu::before{display:none}#menu:has(.mshow:empty)::after{display:none}
- .mwrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "show" "nav";padding:20px 16px 24px;row-gap:16px}
- .mshow{padding-top:16px}.qp{flex-basis:clamp(96px,28vw,150px)}.qp:nth-child(2){--y:-14px}.qp .tag{margin-top:6px;padding:6px 8px}.qp .tag b{font-size:12px}.qp .tag small{display:none}.qp .tag .ic{display:none}
+ #menu::before,#menu::after{display:none}
+ .mwrap{grid-template-columns:minmax(0,1fr);padding:20px 16px 24px;row-gap:16px}
  .mb{min-height:58px}.mb b{font-size:17px}}
 /* pilih deck */
 .mbox{width:100%;max-width:600px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:clamp(4px,3vw,24px) 0;max-height:none}

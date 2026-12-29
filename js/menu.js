@@ -12,13 +12,8 @@ const riwayat={get(){try{const v=JSON.parse(localStorage.getItem('ptcg.riwayat')
 async function showRiwayat(){const R=riwayat.get().reverse(),w=R.filter(r=>r.h==='p').length;
  if(await dlg(`<h2>Riwayat Main</h2>${R.length?`<p>${R.length} pertandingan, menang ${w}. Hanya tersimpan di perangkat ini dan dipakai untuk deck rekomendasi.</p><ul class="rwy" tabindex="0">${R.map(r=>{const s=Object.keys(r.s).filter(k=>CARDS[k]).sort((a,b)=>r.s[b]-r.s[a]).slice(0,3).map(k=>esc(CARDS[k].ni));return`<li><b class="${r.h==='p'?'on':''}">${r.h==='p'?'Menang':r.h==='o'?r.m?'Menyerah':'Kalah':'Seri'}</b><span>${esc(r.d)}<small>${new Date(r.w).toLocaleDateString('id-ID',{day:'numeric',month:'short'})} · ${r.g} giliran${s.length?' · '+s.join(', '):''}</small></span></li>`}).join('')}</ul>`:'<p>Belum ada pertandingan. Setelah 5 pertandingan, deck rekomendasi mengikuti cara mainmu.</p>'}`,[['Tutup',0,'go',1],...(R.length?[['Hapus riwayat','h','ghost']]:[])])!=='h')return;
  if(await dlg(`<h2>Hapus riwayat?</h2><p>${R.length} pertandingan dihapus dari perangkat ini. Deck rekomendasi kembali ke pola turnamen saja.</p>`,[['Hapus riwayat','y','atk'],['Batal','n','ghost',1]])==='y')riwayat.set([])}
-const showScr=id=>{['menu','pre','db'].forEach(i=>$(i).classList.toggle('on',i===id));if(id==='menu')renderMenu();const f=$(id).querySelector(id==='menu'?'#m-battle':'.b.ib');if(f)f.focus({preventScroll:true})};
+const showScr=id=>{['menu','pre','db'].forEach(i=>$(i).classList.toggle('on',i===id));const f=$(id).querySelector(id==='menu'?'#m-battle':'.b.ib');if(f)f.focus({preventScroll:true})};
 function seg(el,opts,cur,f){el.innerHTML='';opts.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=k===cur?'on':'';b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{f(k)};el.append(b)})}
-/* ----- menu utama: kartu deck bawaan = main cepat ----- */
-function renderMenu(){const sh=$('m-show');if(sh.childElementCount)return;
- BUILTINS.forEach(d=>{const c=CARDS[d.ace],b=document.createElement('button');b.className='qp';
-  b.innerHTML=`<img src="${IMG[c.img]}" alt="" width="250" height="350"><span class="tag"><span><small>Deck Bawaan</small><b>${esc(d.name)}</b></span>${ic('play')}</span>`;
-  b.setAttribute('aria-label',`Main cepat dengan deck ${d.name}`);b.onclick=()=>startBattle(d.list,'std',{nama:d.name});sh.append(b)})}
 $('m-battle').onclick=()=>{PRE.fmt=PRE.fmt||'std';renderPre();showScr('pre')};$('m-deck').onclick=()=>{renderDB();showScr('db')};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(e.key==='Escape'&&!document.querySelector('.ov.on')&&($('pre').classList.contains('on')||$('db').classList.contains('on')))showScr('menu')});
@@ -288,4 +283,3 @@ $('db-del').onclick=async()=>{if(!DB.id||isBuiltin(DB.id))return;const d=store.g
  if(await dlg(`<h2>Hapus deck?</h2><p>Deck <b>${esc(d.name)}</b> dihapus dari perangkat ini dan tidak bisa dikembalikan.</p>`,[['Hapus deck','y','atk'],['Batal','n','ghost']])!=='y')return;
  store.set(store.get().filter(x=>x.id!==DB.id));DB.id=null;DB.name='';renderDB();$('db-chk').insertAdjacentHTML('afterbegin',`<div class="chk ok">${ic('check')} Deck dihapus: ${esc(d.name)}</div>`)};
 $('db-load').onchange=e=>{const v=e.target.value;const d=[...BUILTINS,...store.get()].find(x=>x.id===v);if(d){DB.list={...d.list};DB.art=cpArt(d.art);DB.id=d.id;DB.name=isBuiltin(d.id)?'':d.name;$('db-name').value=DB.name;namaSalah(0);updDB()}};
-renderMenu();
