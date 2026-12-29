@@ -124,11 +124,10 @@ function renderDB(){
  g.insertAdjacentHTML('beforeend','<p class="note dbempty" hidden>Tidak ada kartu yang cocok. Ubah kata kunci atau filter.</p>');
  seg($('db-view'),[['','Semua kartu'],['deck','Deck Anda']],'',k=>{dbBuka(false);dbView(!!k)});dbView(DB.only&&total()>0);   // masuk lagi dengan deck kosong: kembali ke Semua kartu
  seg($('db-fmt'),[['std','Standard'],['exp','Expanded']],DB.fmt,k=>{DB.fmt=k;renderDB()});$('db-fmt').style.display=FORMATS.exp?'':'none';
- const sel=$('db-load');sel.innerHTML='<option value="">Pilih deck…</option>';[...BUILTINS,...store.get()].forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=d.name+(isBuiltin(d.id)?' (bawaan)':legal(d.list,DB.fmt).ok?'':' (belum lengkap)');sel.append(o)});sel.value=DB.id||'';
  $('db-name').value=DB.name||'';namaSalah();updDB()}
 /* satu-satunya jalan mengisi Susun Deck: deck tersimpan/bawaan, atau kosong (tanpa d) */
 const kunciDB=()=>JSON.stringify([Object.entries(DB.list).sort(),Object.entries(DB.art).sort(),$('db-name').value.trim()]);
-function bukaDeck(d){DB.list=d?{...d.list}:{};DB.art=cpArt(d&&d.art);DB.id=d?d.id:null;DB.name=d&&!isBuiltin(d.id)?d.name:'';$('db-name').value=DB.name;$('db-load').value=DB.id||'';namaSalah();DB.asal=kunciDB();updDB()}
+function bukaDeck(d){DB.list=d?{...d.list}:{};DB.art=cpArt(d&&d.art);DB.id=d?d.id:null;DB.name=d&&!isBuiltin(d.id)?d.name:'';$('db-name').value=DB.name;namaSalah();DB.asal=kunciDB();updDB()}
 const masukDB=(d,lihat)=>{dbBuka(false);bukaDeck(d);DB.only=!!d;if(lihat)DB.shutD.clear();renderDB();dbLihat(lihat&&total()?d.name:'');showScr('db')};
 /* isi deck dari Pilih Deck (nama terisi): hanya kartunya dan tombol Ubah Deck, layarnya tetap Susun Deck supaya kartu yang diketuk memakai zoom geser yang sama */
 const dbLihat=n=>{$('db').classList.toggle('lihat',!!n);$('db-h').innerHTML=n?`${esc(n)} <small>${total()}/60</small>`:'Susun Deck'};$('db-ubah').onclick=()=>{dbLihat('');$('db-grid').scrollTop=0;$('db-back').focus({preventScroll:true})};
@@ -330,4 +329,3 @@ $('db-save').onclick=()=>{const name=namaDeck($('db-name'));if(!name)return;
 $('db-del').onclick=async()=>{if(!DB.id||isBuiltin(DB.id))return;const d=store.get().find(x=>x.id===DB.id);if(!d)return;
  if(await dlg(`<h2>Hapus deck?</h2><p>Deck <b>${esc(d.name)}</b> dihapus dari perangkat ini dan tidak bisa dikembalikan.</p>`,[['Hapus deck','y','atk'],['Batal','n','ghost']])!=='y')return;
  store.set(store.get().filter(x=>x.id!==DB.id));DB.id=null;DB.name='';renderDB();DB.asal=kunciDB();$('db-chk').insertAdjacentHTML('afterbegin',`<div class="chk ok">${ic('check')} Deck dihapus: ${esc(d.name)}</div>`)};
-$('db-load').onchange=e=>{const v=e.target.value;const d=[...BUILTINS,...store.get()].find(x=>x.id===v);if(d)bukaDeck(d)};
