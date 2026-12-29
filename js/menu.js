@@ -56,7 +56,7 @@ function renderPre(){
   return{id:d.id,n:d.name,r:rupaDeck(d,utamaDeck(d)),ok:lg.ok,d,sp:[['Pokémon',j(isMon)],['Trainer',j(isTrainer)],['Energi',j(isEn)]],why:lg.ok?'':lg.n!==60?`Belum lengkap (${lg.n}/60)`:`Belum lengkap: ${(lg.cek.find(c=>!c[0])||[])[1]||''}`,main:()=>startBattle(d.list,PRE.fmt,{art:d.art,nama:d.name})}};
  PRE.L=[...saved.map(deck),...BUILTINS.map(deck),
   {id:'acak',n:'Deck Acak',r:KT.khusus('?','#ffd21f'),ok:1,sub:'Pokémon, Trainer, dan Energi diacak',main:()=>startBattle(randomDeck(PRE.fmt),PRE.fmt,{nama:'Deck Acak',acak:1})},
-  {id:'susun',n:'Tambah Deck',r:KT.khusus('+','#8b93a1'),ok:1,tb:'Susun Deck',sub:saved.length?'Buat deck baru':'Belum ada deck tersimpan',main:()=>masukDB()}];
+  {id:'susun',n:'Tambah Deck',buka:1,r:KT.khusus('+','#8b93a1'),ok:1,tb:'Susun Deck',sub:saved.length?'Buat deck baru':'Belum ada deck tersimpan',main:()=>bukaKotak()}];
  const R=$('pre-row');R.innerHTML='';KT.kosongkan();
  PRE.L.forEach((e,i)=>{const b=document.createElement('button'),k=document.createElement('canvas');b.className='kb'+(e.ok?'':' blm');b.setAttribute('aria-label',e.n+(e.ok?'':', belum lengkap'));k.setAttribute('aria-hidden','true');b.append(k);e.r.i=i;b.onclick=()=>pilihKotak(i);R.append(b);KT.kecil(k,e.r)});
  pilihKotak(Math.max(0,PRE.L.findIndex(e=>e.id===PRE.id)))}
@@ -65,7 +65,17 @@ function pilihKotak(i){const e=PRE.L[i],R=$('pre-row'),b=R.children[i],go=$('pre
  go.textContent=e.tb||'Main';go.disabled=!e.ok;go.onclick=e.main;R.scrollTo({left:b.offsetLeft-(R.clientWidth-b.offsetWidth)/2,behavior:RMO?'auto':'smooth'})}
 const preGeser=s=>{const i=PRE.L.findIndex(e=>e.id===PRE.id)+s;if(i<0||i>=PRE.L.length)return;const f=$('pre-row').contains(document.activeElement);pilihKotak(i);if(f)$('pre-row').children[i].focus({preventScroll:true})};
 addEventListener('keydown',e=>{if(/^Arrow(Left|Right)$/.test(e.key)&&$('pre').classList.contains('on')&&!document.querySelector('.ov.on')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();preGeser(e.key==='ArrowLeft'?-1:1)}});
-$('pre-back').onclick=()=>showScr('menu');$('pre-ubah').onclick=()=>masukDB(PRE.L.find(e=>e.id===PRE.id).d);
+$('pre-back').onclick=()=>showScr('menu');$('pre-ubah').onclick=()=>bukaKotak();
+/* kotak besar diketuk (atau Ubah Deck): kotaknya terbuka, kartunya terbang keluar, lalu mendarat di Deck Anda. Ketuk atau tombol apa pun = lewati; Efek Ringkas = langsung pindah */
+function bukaKotak(){const e=PRE.L.find(e=>e.id===PRE.id),P=$('pre');if(!e||!(e.d||e.buka)||P.classList.contains('buka'))return;if(RMO)return masukDB(e.d);
+ const K=e.d?CLUSTERS.flatMap(([,fn])=>Object.keys(e.d.list).filter(k=>CARDS[k]&&fn(CARDS[k]))):[],img=k=>+Object.keys((e.d.art||{})[k]||{})[0]||CARDS[k].img,sisa=K.flatMap(k=>Array(e.d.list[k]-1).fill(k)),
+  lewati=q=>{q.preventDefault();q.stopPropagation();if(!q.repeat)KT.lewati()};   // Enter yang ditahan tidak langsung melewati
+ P.classList.add('buka');addEventListener('click',lewati,true);addEventListener('keydown',lewati,true);
+ KT.buka([...K,...sisa].slice(0,12).map(img),()=>{removeEventListener('click',lewati,true);removeEventListener('keydown',lewati,true);P.classList.remove('buka');masukDB(e.d);if(e.d)mendarat()})}
+/* kartu yang terlihat di Deck Anda jatuh ke tempatnya, melanjutkan kartu yang tadi terbang */
+function mendarat(){const g=$('db-grid').getBoundingClientRect();let i=0;for(const m of $('db-grid').querySelectorAll('.tile.on img')){const r=m.getBoundingClientRect();if(r.top>g.bottom)break;if(r.width)m.animate([{transform:`translateY(${g.top-r.bottom-20}px) rotate(${i%2?5:-5}deg)`},{transform:'none'}],{duration:420,delay:i++*30,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'})}}
+{const P=$('pre-st');let a=null;P.onpointerdown=e=>a=[e.clientX,e.clientY];P.onclick=e=>{if(a&&Math.hypot(e.clientX-a[0],e.clientY-a[1])<10&&KT.kena(e.clientX,e.clientY))bukaKotak()};
+ P.onpointermove=e=>{if(e.pointerType==='mouse')P.style.cursor=PRE.id==='acak'||!KT.kena(e.clientX,e.clientY)?'':'pointer'}}
 /* HP tegak: nama deck sebaris dengan jumlah kartu dan selalu utuh, tanpa "…". Satu baris dulu, lalu dua baris, hurufnya mengecil seperlunya (nama lama boleh lebih dari NAMA_MAX) */
 function pasNama(){const h=$('pre-nm').firstChild;if(!h)return;h.removeAttribute('style');if(matchMedia('(min-aspect-ratio:23/20)').matches)return;
  for(const[s,n]of[[parseFloat(getComputedStyle(h).fontSize),1],[21,1],[21,2],[18,2],[15,2],[13,3]]){h.style.fontSize=s+'px';if(h.scrollWidth<=h.clientWidth&&h.offsetHeight<=s*1.12*n+2)return}
@@ -122,7 +132,7 @@ function renderDB(){
 /* satu-satunya jalan mengisi Susun Deck: deck tersimpan/bawaan, atau kosong (tanpa d) */
 const kunciDB=()=>JSON.stringify([Object.entries(DB.list).sort(),Object.entries(DB.art).sort(),$('db-name').value.trim()]);
 function bukaDeck(d){DB.list=d?{...d.list}:{};DB.art=cpArt(d&&d.art);DB.id=d?d.id:null;DB.name=d&&!isBuiltin(d.id)?d.name:'';$('db-name').value=DB.name;$('db-load').value=DB.id||'';namaSalah();DB.asal=kunciDB();updDB()}
-const masukDB=d=>{bukaDeck(d);DB.only=!!d;renderDB();showScr('db')};
+const masukDB=d=>{$('db-side').classList.remove('open');bukaDeck(d);DB.only=!!d;renderDB();showScr('db')};
 /* kembali ke Pilih Deck; perubahan yang belum disimpan tidak hilang diam-diam */
 async function keluarDB(){if(total()&&kunciDB()!==DB.asal&&!await dlg('<h2>Keluar tanpa menyimpan?</h2><p>Perubahan di deck ini belum disimpan dan akan hilang.</p>',[['Keluar',1,'atk'],['Lanjut menyusun',0,'ghost',1]]))return;
  if(DB.id)PRE.id=DB.id;kePilih()}

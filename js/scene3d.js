@@ -592,19 +592,22 @@ const KT=(()=>{const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,1,.5,8
  S.background=new THREE.Color(0x111214);kiri.position.set(-3,6,8);kanan.position.set(8,3,2);S.add(amb,kiri,kanan);
  const W=2.5,D=1.57,H=3.46,LW=2.43,LB=.17,LR=.34,TB=.05,GY=1.95,GR=.86,SUDUT=-.52;   // L*: lidah (lebar, jarak dari dasar, jari-jari sudut); TB tebalnya; GY, GR: letak dan jari-jari lingkaran muka
  const lam=o=>new THREE.MeshLambertMaterial(o),petaUv=(g,fn)=>{const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,...fn(p.getX(i),p.getY(i)));return g};
+ const mR=new THREE.MeshBasicMaterial({color:0x0b0c0e});
  /* dua kotak: yang tampil dan yang sedang bergeser keluar */
- const bikin=()=>{const mT=lam({color:0xffffff}),mL=lam({color:0xffffff}),mK=lam({color:0xffffff}),mP=new THREE.MeshPhongMaterial({color:0xc3c9d2,specular:0x666666,shininess:40}),mM=lam({map:BACKT}),mS=lam({map:BACKT,transparent:true}),mE=lam({map:BACKT,transparent:true});
- const kotak=new THREE.Group(),putar=new THREE.Group(),pasangMesh=(g,m,x,y,z,ry=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;kotak.add(o)};
- pasangMesh(new THREE.BoxGeometry(W,H,D),[mK,mT,mT,mT,mT,mT],0,H/2,0);
+ const bikin=()=>{const mT=lam({color:0xffffff}),mL=lam({color:0xffffff}),mK=lam({color:0xffffff}),mF=lam({color:0xffffff}),mP=new THREE.MeshPhongMaterial({color:0xc3c9d2,specular:0x666666,shininess:40}),mM=lam({map:BACKT}),mS=lam({map:BACKT,transparent:true}),mE=lam({map:BACKT,transparent:true});
+ const kotak=new THREE.Group(),putar=new THREE.Group(),pasangMesh=(g,m,x,y,z,ry=0,induk=kotak)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;induk.add(o);return o};
+ /* tutup berengsel di tepi belakang atas, lidah muka berengsel di tepi depannya; keduanya hanya bergerak saat kotak dibuka */
+ const tutup=new THREE.Group(),lidah=new THREE.Group();tutup.name='tutup';lidah.name='lidah';tutup.position.set(0,H,-D/2);lidah.position.set(0,0,D+TB);tutup.add(lidah);kotak.add(tutup);
+ pasangMesh(new THREE.BoxGeometry(W,H,D),[mK,mT,mT,mT,mF,mT],0,H/2,0);
  {const x=LW/2,y=H-LB,l=new THREE.Shape();l.moveTo(-x,y);l.lineTo(-x,LR);l.absarc(-x+LR,LR,LR,Math.PI,Math.PI*1.5);l.absarc(x-LR,LR,LR,-Math.PI/2,0);l.lineTo(x,y);l.closePath();   // y=0: tepi bawah lidah
-  pasangMesh(new THREE.ExtrudeGeometry(l,{depth:TB,bevelEnabled:false,curveSegments:10}),mP,0,LB,D/2);pasangMesh(petaUv(new THREE.ShapeGeometry(l,10),(a,b)=>[a/LW+.5,b/y]),mL,0,LB,D/2+TB+.002);
-  pasangMesh(new THREE.BoxGeometry(LW,.04,D+TB),mT,0,H+.02,TB/2)}
+  pasangMesh(new THREE.ExtrudeGeometry(l,{depth:TB,bevelEnabled:false,curveSegments:10}),mP,0,LB-H,-TB,0,lidah);pasangMesh(petaUv(new THREE.ShapeGeometry(l,10),(a,b)=>[a/LW+.5,b/y]),mL,0,LB-H,.002,0,lidah);
+  pasangMesh(new THREE.BoxGeometry(LW,.04,D+TB),mT,0,.02,(D+TB)/2,0,tutup);pasangMesh(new THREE.PlaneGeometry(W-.14,D-.14),mR,0,H+.003,0).rotation.x=-Math.PI/2}   // mR: rongga gelap, tertutup tutup
  const gM=new THREE.CircleGeometry(GR,56),potong=(v,r)=>{petaUv(gM,(a,b)=>[.5+a/GR*r,v+b/GR*r/1.4]);gM.attributes.uv.needsUpdate=true};   // lingkaran = tengah ilustrasi kartu
- pasangMesh(gM,mM,0,GY,D/2+TB+.006);
- pasangMesh(new THREE.CircleGeometry(GR,56),mE,0,GY,D/2+TB+.01);   // deck tanpa Pokémon: bola Energi besar
+ pasangMesh(gM,mM,0,GY-H,.006,0,lidah);
+ pasangMesh(new THREE.CircleGeometry(GR,56),mE,0,GY-H,.01,0,lidah);   // deck tanpa Pokémon: bola Energi besar
  pasangMesh(new THREE.CircleGeometry(.5,40),mS,W/2+.006,GY,0,Math.PI/2);
  const cermin=kotak.clone();cermin.scale.y=-1;putar.add(kotak,cermin);putar.rotation.y=SUDUT;S.add(putar);   // pantulan lantai: salinan terbalik, material yang sama
- return{g:putar,pasang(r){const q=bidang(r.w);mT.color.set(warna(r.w,-.12));mL.map=q.l;mK.map=q.k;mM.map=r.m;mS.map=mE.map=r.s;mE.visible=!!r.e;r.t?potong(.68,.215):potong(.71,.25)}}};
+ return{g:putar,buka(f,t){for(const o of[kotak,cermin]){o.getObjectByName('lidah').rotation.x=-3.5*f;o.getObjectByName('tutup').rotation.x=-1.85*t}},pasang(r){const q=bidang(r.w);mT.color.set(warna(r.w,-.12));mL.map=q.l;mK.map=q.k;mF.map=q.d;mM.map=r.m;mS.map=mE.map=r.s;mE.visible=!!r.e;r.t?potong(.68,.215):potong(.71,.25)}}};
  let depan=bikin(),lalu=bikin();
  const lt=ctex(512,512,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(50,51,58,.74)');g.addColorStop(.3,'rgba(36,37,42,.84)');g.addColorStop(1,'rgb(17,18,20)');x.fillStyle=g;x.fillRect(0,0,w,h)});
  lt.repeat.set(5,5);lt.offset.set(-2,-2);   // lantai 60×60, gradasinya hanya 12 di tengah; tepinya sewarna latar
@@ -616,23 +619,35 @@ const KT=(()=>{const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,1,.5,8
   const R=38,lb=R*Math.sqrt(3);x.lineWidth=4;x.lineJoin='round';for(let j=4;j>=0;j--)for(let i=-1;i*lb<w+lb;i++){if(((i*37+j*23+90)*7919%100)/100>[1,.82,.46,.2,.06][j])continue;const X=(i+(j%2?.5:0))*lb,Y=h-8-j*R*1.5;x.beginPath();for(let k=0;k<6;k++)x.lineTo(X+R*Math.sin(k*Math.PI/3),Y+R*Math.cos(k*Math.PI/3));x.closePath();g=x.createLinearGradient(0,Y-R,0,Y+R);g.addColorStop(0,'#fbfbf8');g.addColorStop(1,warna(c,.62));x.fillStyle=g;x.fill();x.strokeStyle=warna(c,-.3);x.stroke()}
   g=x.createRadialGradient(cx,cy,r*.9,cx,cy,r*1.55);g.addColorStop(0,warna(c,.72));g.addColorStop(1,'rgba(255,255,255,0)');x.globalAlpha=.85;x.fillStyle=g;x.fillRect(0,0,w,h);x.globalAlpha=1;x.fillStyle='#fbfbf8';x.beginPath();x.arc(cx,cy,r*1.075,0,7);x.fill();x.lineWidth=5;x.strokeStyle='#17181c';x.beginPath();x.arc(cx,cy,r*1.01,0,7);x.stroke();
   if(tepi){const e=LR/LW*w;x.beginPath();x.moveTo(0,0);x.lineTo(0,h-e);x.arcTo(0,h,e,h,e);x.lineTo(w-e,h);x.arcTo(w,h,w,h-e,e);x.lineTo(w,0);x.lineWidth=26;x.strokeStyle='#6d7480';x.stroke();x.lineWidth=19;x.strokeStyle='#c9ced6';x.stroke();x.lineWidth=7;x.strokeStyle='#eef0f3';x.stroke()}});
- const bidang=c=>cetakan[c]||(cetakan[c]={l:cetakBidang(c,512,Math.round(512*(H-LB)/LW),256,(H-GY)/LW*512,GR/LW*512,1),k:cetakBidang(c,340,Math.round(340*H/D),170,(H-GY)/D*340,.5/D*340)});
+ const bidang=c=>cetakan[c]||(cetakan[c]={l:cetakBidang(c,512,Math.round(512*(H-LB)/LW),256,(H-GY)/LW*512,GR/LW*512,1),k:cetakBidang(c,340,Math.round(340*H/D),170,(H-GY)/D*340,.5/D*340),d:cetakBidang(c,512,Math.round(512*H/W),-9e3,0,1)});   // d: muka di balik lidah, tanpa lingkaran
  const muka=t=>khusus[t]=khusus[t]||ctex(500,700,(x,w)=>{x.fillStyle='#17181c';x.fillRect(0,0,w,700);x.fillStyle='#ffd21f';x.font='700 190px "Chakra Petch",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,211)});   // tanda di titik yang sama dengan ilustrasi kartu
  const siap=r=>[r.m,r.s].every(t=>{const i=t.image;return!!i&&i.complete!==false&&i.naturalWidth!==0});
- const bidik=(a,H,L)=>{const d=Math.max(H/2,L/2/a)/Math.tan(C.fov*Math.PI/360);C.aspect=a;C.position.set(0,1.32+d*.2,d*.98);C.lookAt(0,1.32,0);C.updateProjectionMatrix()};
+ const bidik=(a,H,L,naik=0)=>{const d=Math.max(H/2,L/2/a)/Math.tan(C.fov*Math.PI/360)*(1+.25*naik);C.aspect=a;C.position.set(0,1.32+d*(.2+.2*naik),d*(.98-.06*naik));C.lookAt(0,1.32+1.25*naik,0);C.updateProjectionMatrix();return d};
  /* carousel cekung: kotak berdiri di lingkaran berjari-jari R yang mengelilingi penonton; a = 0 di tengah (paling jauh), makin ke samping makin dekat dan tetap menghadap ke pusat lingkaran */
  const BUSUR=Math.PI/3,taruh=(k,a,R)=>{k.g.position.set(R*Math.sin(a),0,R*(1-Math.cos(a)));k.g.rotation.y=SUDUT-a};
+ /* kotak dibuka (diketuk, atau Ubah Deck): berputar menghadap layar, lidah dan tutup terangkat, kartunya terbang keluar dari atas layar. bk = {t: ms berjalan, K: kartu, selesai} */
+ const PUTAR=400,ANGKAT=280,LAMA=520,KARTU=640,SELA=50,NAIK=620,lancar=u=>(u=Math.max(0,Math.min(1,u)),u*u*(3-2*u)),RK=new THREE.Raycaster();let bk=null;
+ const tutupLagi=()=>{const b=bk;if(!b)return;bk=null;for(const o of b.K){S.remove(o);o.material.dispose()}depan.buka(0,0);C.clearViewOffset();b.selesai()};
  let kini=null,mau=null,usai=null,t0=0,tl=0,c=1,arah=0;const antre=[];
  function potret({k,r}){const w=k.clientWidth,h=k.clientHeight,p=ren.getPixelRatio(),x=Math.floor(w*p),y=Math.floor(h*p);depan.pasang(r);taruh(depan,0,0);depan.g.visible=true;lalu.g.visible=false;bidik(w/h,4.3,3.3);ren.setViewport(0,0,w,h);ren.render(S,C);k.width=x;k.height=y;k.getContext('2d').drawImage(cvs,0,cvs.height-y,x,y,0,0,x,y);k.parentNode&&k.parentNode.classList.add('siap')}
  return{rupa:(t,img,tera)=>({t:tera,w:TUTUP[t]||TYC2[t]||TUTUP.C,e:!img,m:img?cardTex({img}):muka(''),s:orbM('CDFGLMPRW'.includes(t)?t:'prism').map}),khusus:(t,w)=>({w,m:muka(t),s:orbM('prism').map}),
   tampil(r){mau=r;t0=performance.now()},kecil(k,r){antre.push({k,r})},kosongkan(){antre.length=0},
-  lihat:()=>({c,sama:mau===kini,antre:antre.length,x:depan.g.position.x,z:depan.g.position.z,ry:depan.g.rotation.y-SUDUT}),
-  render(now){const el=$('pre');if(!el.classList.contains('on')){kini=null;c=1;return false}
-   const dt=Math.min(50,now-tl);tl=now;const i=antre.findIndex(q=>siap(q.r));if(i>=0)potret(antre.splice(i,1)[0]);   // satu kotak kecil per frame, digambar di pojok kanvas lalu disalin
+  buka(imgs,selesai){if(bk||!kini)return;c=1;if(mau!==kini)kini=mau;bk={t:0,selesai,K:imgs.map((img,i,L)=>{const t=cardTex({img}),o=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:BACKT,transparent:true,depthWrite:false,side:THREE.DoubleSide}));o.renderOrder=1+i;o.userData={t,z:L.length<2?0:-.5+i/(L.length-1)};   // yang di belakang keluar dulu; digambar berurutan supaya kartu tidak saling memotong
+   o.scale.setScalar(2.15);o.visible=false;S.add(o);return o})}},
+  lewati:tutupLagi,
+  /* titik layar (px) mengenai kotak besar? pantulannya di lantai tidak dihitung */
+  kena(x,y){const b=$('pre-st').getBoundingClientRect();if(!kini||bk||c<1)return false;RK.setFromCamera({x:(x-b.left)/b.width*2-1,y:1-(y-b.top)/b.height*2},C);const q=RK.intersectObject(depan.g,true)[0];return!!q&&q.point.y>0},
+  lihat:()=>({buka:bk&&bk.t,kartu:bk?bk.K.filter(o=>o.visible).length:0,c,sama:mau===kini,antre:antre.length,x:depan.g.position.x,z:depan.g.position.z,ry:depan.g.rotation.y-SUDUT}),
+  render(now){const el=$('pre');if(!el.classList.contains('on')){kini=null;c=1;tutupLagi();return false}
+   const dt=Math.min(50,now-tl);tl=now;const i=bk?-1:antre.findIndex(q=>siap(q.r));if(i>=0)potret(antre.splice(i,1)[0]);   // satu kotak kecil per frame, digambar di pojok kanvas lalu disalin
    // ganti deck: lingkaran berputar, kotak lama keluar dan yang baru masuk dari sisi letaknya di deretan (r.i); klik beruntun menunggu geseran selesai lalu langsung ke pilihan terakhir
    if(c<1)c=RMO?1:Math.min(1,c+dt/600);
    if(c===1&&mau!==kini&&(siap(mau)||now-t0>2500)){arah=kini&&!RMO?Math.sign(mau.i-kini.i):0;if(arah){[depan,lalu]=[lalu,depan];usai=kini;c=0}kini=mau}
    const b=$('pre-st').getBoundingClientRect(),e=c<.5?4*c*c*c:1-Math.pow(2-2*c,3)/2,R=2.6*b.width/Math.max(1,b.height)+2;   // R: setengah lebar panggung + setengah kotak, jadi di ujung busur kotak sudah di luar layar
    depan.g.visible=!!kini;lalu.g.visible=c<1;taruh(depan,arah*BUSUR*(1-e),R);taruh(lalu,-arah*BUSUR*e,R);if(kini)depan.pasang(kini);if(c<1)lalu.pasang(usai);
+   if(bk&&b.width&&b.height){const t=bk.t+=dt,n=bk.K.length,a=b.width/b.height,d=bidik(a,5.2,3.7,lancar((t-120)/700)),v=2*d*Math.tan(C.fov*Math.PI/360),atas=2.57+v*(.5+b.top/b.height)+2.6,lebar=Math.min(3.4,v*a*.24),u=(t-ANGKAT)/LAMA;   // atas: tinggi kartu saat sudah lewat tepi atas layar
+    depan.g.rotation.y=SUDUT*(1-lancar(t/PUTAR));depan.buka(lancar(u/.7),lancar((u-.25)/.75));
+    bk.K.forEach((o,i)=>{const p=(t-KARTU-i*SELA)/NAIK,{t:g,z}=o.userData;o.visible=p>0&&p<1;if(!o.visible)return;if(o.material.map!==g&&siap({m:g,s:g}))o.material.map=g;const e=Math.pow(p,1.6),y=1.7+(atas-1.7)*e,s=Math.max(0,y-1.9-H/2)/(atas-1.9-H/2),x=s*lebar*Math.sin(i*2.4+.6);o.position.set(x,y,z-s*.6);o.rotation.set(0,s*Math.cos(i*2.4)*1.1,-x*.16)});   // s: baru menyebar setelah lewat bibir kotak
+    C.setViewOffset(b.width,b.height,-b.left,-b.top,innerWidth,innerHeight);ren.setViewport(0,0,cvs.clientWidth,cvs.clientHeight);ren.render(S,C);if(t>KARTU+Math.max(0,n-1)*SELA+(n?NAIK:0))tutupLagi();return true}
    if(b.width&&b.height){bidik(b.width/b.height,5.2,3.7);ren.setViewport(b.left,cvs.clientHeight-b.bottom,b.width,b.height);ren.render(S,C)}
    ren.setViewport(0,0,cvs.clientWidth,cvs.clientHeight);return true}}})();
