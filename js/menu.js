@@ -11,7 +11,9 @@ const riwayat={get(){try{const v=JSON.parse(localStorage.getItem('ptcg.riwayat')
  catatMain=r=>{if(UI.last&&!G.dicatat){G.dicatat=1;riwayat.set([...riwayat.get(),{w:Date.now(),d:UI.last.nama||'Deck',h:r,m:+(G.why==='menyerah'),g:G.p.tn,s:G.srg||{}}])}};
 const showScr=id=>{['menu','pre','db'].forEach(i=>$(i).classList.toggle('on',i===id));const f=$(id).querySelector(id==='menu'?'#m-battle':'.b.ib');if(f)f.focus({preventScroll:true});if(id==='pre')pasNama()};
 function seg(el,opts,cur,f){el.innerHTML='';opts.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=k===cur?'on':'';b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{f(k)};el.append(b)})}
-const kePilih=()=>{PRE.fmt=PRE.fmt||'std';renderPre();showScr('pre')};$('m-battle').onclick=kePilih;if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('m-battle').firstChild.textContent='Klik untuk memulai';   // mouse: "sentuh layar" tidak nyambung
+const kePilih=()=>{PRE.fmt=PRE.fmt||'std';renderPre();showScr('pre')};/* layar mulai -> Pilih Deck: pudar keluar lalu pudar masuk ala layar judul TCG Pocket (ScreenFader; lamanya pilihan kita). Tirainya juga menahan ketukan ganda */
+$('m-battle').onclick=()=>{if(RMO)return kePilih();if(document.querySelector('.pudar'))return;const t=document.body.appendChild(document.createElement('div'));t.className='pudar';
+ t.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-in',fill:'forwards'}).onfinish=()=>{kePilih();requestAnimationFrame(()=>requestAnimationFrame(()=>{t.animate([{opacity:1},{opacity:0}],{duration:300,easing:'ease-out',fill:'forwards'}).onfinish=()=>t.remove()}))}};if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('m-battle').firstChild.textContent='Klik untuk memulai';   // mouse: "sentuh layar" tidak nyambung
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(e.key==='Escape'&&!document.querySelector('.ov.on')){if($('pre').classList.contains('on'))showScr('menu');else if($('db').classList.contains('on'))keluarDB()}});
 /* ----- aturan main: satu gagasan per halaman. Teks = klip assets/aturan/<nama>.mp4, direkam dari permainannya sendiri (tools/anim/rekam-aturan.mjs; rekam ulang bila tampilan arena berubah); fungsi = gambar kartu ----- */
@@ -128,7 +130,7 @@ function renderDB(){
 /* satu-satunya jalan mengisi Susun Deck: deck tersimpan/bawaan, atau kosong (tanpa d) */
 const kunciDB=()=>JSON.stringify([Object.entries(DB.list).sort(),Object.entries(DB.art).sort(),$('db-name').value.trim()]);
 function bukaDeck(d){DB.list=d?{...d.list}:{};DB.art=cpArt(d&&d.art);DB.id=d?d.id:null;DB.name=d&&!isBuiltin(d.id)?d.name:'';$('db-name').value=DB.name;namaSalah();DB.asal=kunciDB();updDB()}
-const masukDB=(d,lihat)=>{dbBuka(false);bukaDeck(d);DB.only=!!d;if(lihat)DB.shutD.clear();renderDB();dbLihat(lihat&&total()?d.name:'');showScr('db')};
+const masukDB=(d,lihat)=>{dbBuka(false);dbCari(false);bukaDeck(d);DB.only=!!d;if(lihat)DB.shutD.clear();renderDB();dbLihat(lihat&&total()?d.name:'');showScr('db')};
 /* isi deck dari Pilih Deck (nama terisi): hanya kartunya dan tombol Ubah Deck, layarnya tetap Susun Deck supaya kartu yang diketuk memakai zoom geser yang sama */
 const dbLihat=n=>{$('db').classList.toggle('lihat',!!n);$('db-h').innerHTML=n?`${esc(n)} <small>${total()}/60</small>`:'Susun Deck'};$('db-ubah').onclick=()=>{dbLihat('');$('db-grid').scrollTop=0;$('db-back').focus({preventScroll:true})};
 /* kembali ke Pilih Deck; perubahan yang belum disimpan tidak hilang diam-diam */
@@ -272,8 +274,17 @@ function dbFilter(){const only=DB.only,q=only?'':$('db-q').value.trim().toLowerC
   for(const d of box.querySelectorAll('.tile')){const k=d.id.slice(2),c=CARDS[k],ok=(!q||srch(k).includes(q))&&(!T.length||T.some(t=>t==='T'?isTrainer(c):t==='E'?isEn(c):c.k==='pokemon'&&c.type===t))&&(!only||DB.list[k]>0);d.hidden=!ok;if(ok)v++}
   for(const s of box.querySelectorAll('.dbsub')){let e=s.nextElementSibling,any=false;while(e&&e.tagName!=='H4'){if(!e.hidden)any=true;e=e.nextElementSibling}s.hidden=!any}
   h.hidden=box.hidden=!v;n+=v}
+ $('db-cb').classList.toggle('isi',!!(q||T.length));
  const e=$('db-grid').querySelector('.dbempty');if(e){e.hidden=n>0;e.textContent=only?'Deck masih kosong. Buka Semua kartu, lalu tekan + pada kartu.':'Tidak ada kartu yang cocok. Ubah kata kunci atau filter.'}}
 $('db-q').addEventListener('input',dbFilter);
+/* HP: lingkaran cari melebar jadi isian + Filter; diketuk lagi (atau Escape) menciut, kata kunci dan filternya tetap berlaku (titik kuning) */
+const dbTop=$('db-back').parentNode;
+function dbCari(on){dbTop.classList.toggle('cr',on);const b=$('db-cb');b.setAttribute('aria-expanded',on);b.setAttribute('aria-label',on?'Ciutkan pencarian':'Cari dan filter'+(b.classList.contains('isi')?', sedang aktif':''));on?$('db-q').focus({preventScroll:true}):$('db-q').blur()}   // focus langsung di dalam ketukan: iOS baru mau membuka keyboard
+$('db-cb').onclick=()=>dbCari(!dbTop.classList.contains('cr'));
+dbTop.addEventListener('keydown',e=>{if(e.key==='Escape'&&dbTop.classList.contains('cr')&&hpKecil.matches){e.preventDefault();e.stopPropagation();dbCari(false);$('db-cb').focus({preventScroll:true})}});
+/* tinggi mengambangnya: di atas lembar deck; saat mengetik, di atas keyboard bila keyboard lebih tinggi */
+const dbNaik=()=>{const d=$('db'),v=window.visualViewport,k=v&&document.activeElement===$('db-q')?d.getBoundingClientRect().top+d.clientTop+d.clientHeight-v.offsetTop-v.height:0;dbTop.style.setProperty('--naik',Math.max($('db-side').offsetHeight+8,k)+'px')};
+new ResizeObserver(dbNaik).observe($('db-side'));if(window.visualViewport)for(const n of['resize','scroll'])visualViewport.addEventListener(n,dbNaik);for(const n of['focus','blur'])$('db-q').addEventListener(n,dbNaik);
 /* popup Filter: tiap pilihan langsung menyaring grid di belakangnya, boleh lebih dari satu */
 function tipeSync(){const n=DB.tipe.size;$('db-t').lastElementChild.innerHTML='Filter'+(n?` <b>${n}</b>`:'');for(const b of document.querySelectorAll('.tpf button'))b.setAttribute('aria-pressed',DB.tipe.has(b.dataset.t));const h=$('dlg-b').querySelector('.tpx');if(h)h.disabled=!n;dbFilter()}
 $('db-t').onclick=()=>{const p=dlg(`<i class="peg" aria-hidden="true"></i><div class="tph"><h2>Filter Tipe</h2><button class="tpx">${ic('trash')} Hapus filter</button></div><div class="tpf" role="group" aria-label="Tipe kartu">${[...Object.entries(TYPES).map(([k,v])=>[k,v[0],`<img src="${ICONS.type[k]}" alt="">`]),['T','Trainer',ic('swords')],['E','Energi',ic('zap')]].map(([k,l,g])=>`<button data-t="${k}">${g}${l}</button>`).join('')}</div>`,[['Selesai',1,'go',1]],'low');
@@ -287,20 +298,20 @@ function tarik(el,boleh,gerak,lepas){let p=null;
  for(const n of['pointerup','pointercancel'])el.addEventListener(n,e=>{const q=p;p=null;if(!q||!q.on)return;const[t0,y0]=q.h[0],[t1,y1]=q.h[q.h.length-1];
   addEventListener('click',crEat,{capture:true,once:true});requestAnimationFrame(()=>requestAnimationFrame(()=>removeEventListener('click',crEat,true)));   // klik sisa tarikan
   lepas(y1-q.y,e.timeStamp-t1>80||t1===t0||n==='pointercancel'?0:(y1-y0)/(t1-t0))})}
-/* rincian deck di HP: mengambang di atas grid, jadi membukanya tidak menghitung ulang ±1.700 tile. Tertutup = jumlah kartu dan Sah/Tidak Sah saja */
+/* rincian deck di HP: mengambang di atas grid, jadi membukanya tidak menghitung ulang ±1.700 tile. Tertutup = jumlah kartu terpilih saja */
 const dbTutupH=()=>{const b=$('db-sum').querySelector('.bar');return b.offsetTop+b.offsetHeight+12};
 function dbBuka(on){const s=$('db-side'),a=s.offsetHeight;s.classList.remove('gerak');s.classList.toggle('open',on);s.style.maxHeight='';$('db-peg').setAttribute('aria-expanded',on);const z=s.offsetHeight;if(RMO||!hpKecil.matches||!a||a===z)return;
  s.classList.add('gerak');s.animate([{maxHeight:a+'px'},{maxHeight:z+'px'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>s.classList.remove('gerak')}
 {const s=$('db-side'),kepala=t=>t.closest('#db-peg,#db-sum');let h0=0;
  s.addEventListener('click',e=>{if(hpKecil.matches&&kepala(e.target))dbBuka(!s.classList.contains('open'))});
- tarik(s,kepala,d=>{if(!s.style.maxHeight){s.getAnimations().forEach(a=>a.cancel());h0=s.offsetHeight;s.classList.add('gerak')}s.style.maxHeight=Math.max(dbTutupH(),Math.min(s.parentNode.clientHeight-16,h0-d))+'px'},(d,v)=>dbBuka(Math.abs(v)>.4?v<0:Math.abs(d)>60?d<0:s.classList.contains('open')))}
+ tarik(s,kepala,d=>{if(!s.style.maxHeight){s.getAnimations().forEach(a=>a.cancel());h0=s.offsetHeight;s.classList.add('gerak')}s.style.maxHeight=Math.max(dbTutupH(),Math.min(s.parentNode.clientHeight-84,h0-d))+'px'},(d,v)=>dbBuka(Math.abs(v)>.4?v<0:Math.abs(d)>60?d<0:s.classList.contains('open')))}
 /* lembar Filter di HP: ditarik ke bawah atau disentuh di luarnya = Selesai */
 {const D=$('dlg'),b=$('dlg-b'),flt=()=>D.classList.contains('flt'),selesai=()=>{b.style.transform='';b.querySelector('[data-esc]').click()};
  D.addEventListener('click',e=>{if(e.target===D&&flt()&&layarSentuh.matches)selesai()});
  tarik(D,t=>flt()&&t.closest('.peg,.tph')&&!t.closest('button'),d=>{b.style.transform=`translateY(${d>0?d:d/6}px)`},(d,v)=>{const tutup=Math.abs(v)>.4?v>0:d>b.offsetHeight*.25,ke=tutup?'translateY(110%)':'none';if(RMO)return tutup?selesai():b.style.transform='';
   b.animate([{transform:b.style.transform||'none'},{transform:ke}],{duration:180,easing:'ease-out'}).onfinish=()=>tutup?selesai():b.style.transform=''})}
 function dbView(only){DB.only=only;[...$('db-view').children].forEach((b,i)=>{b.className=!!i===only?'on':'';b.setAttribute('aria-pressed',!!i===only)});
- $('db').classList.toggle('only',only);$('db-q').disabled=$('db-t').disabled=only;
+ if(only)dbCari(false);$('db').classList.toggle('only',only);$('db-q').disabled=$('db-t').disabled=only;
  for(const h of $('db-grid').querySelectorAll('h3')){const s=dbShut().has(h.dataset.n);h.classList.toggle('shut',s);h.firstChild.setAttribute('aria-expanded',!s)}   // tiap tampilan memakai lipatannya sendiri
  dbFilter();$('db-grid').scrollTop=0}
 /* legal(): "A butuh B (tidak ada di deck)[, kecuali lewat Ability]" jadi judul + penjelasan */
@@ -308,7 +319,7 @@ const kartuPeringatan=t=>{const[,a,b,x]=/^(.+) butuh (.+?) \(tidak ada di deck\)
 function updDB(){
  for(const k of Object.keys(CARDS)){const t=$('t-'+k);if(!t)continue;const n=DB.list[k]||0,im=t.querySelector('img'),src=IMG[shownV(k)],sk=t.querySelector('.skb');if(im.getAttribute('src')!==src){im.classList.add('sk');im.src=src}if(sk)sk.classList.toggle('on',!!DB.art[k]);t.querySelector('span').textContent=n;t.classList.toggle('on',n>0);const[bm,bp]=t.querySelectorAll('.ctl button');bm.disabled=!n;bp.setAttribute('aria-disabled',!canAdd(k))}   // + tidak memakai disabled: alasannya harus bisa di-hover/ketuk
  for(const[name,fn]of CLUSTERS){const e=$('cc-'+name);if(e)e.textContent=Object.entries(DB.list).filter(([k])=>fn(CARDS[k])).reduce((a,[,v])=>a+v,0)}
- const n=total(),ok=legal(DB.list,DB.fmt).ok;let sum=`<div class="dcount"><b>${n}/60</b><span>kartu di deck</span><em class="${ok?'ok':''}">${ok?ic('check')+' Sah':'Tidak Sah'}</em></div><div class="bar${n===60?' full':''}"><i style="width:${n/60*100}%"></i></div><div class="kinds">`;
+ const n=total();let sum=`<div class="dcount"><b>${n}/60</b><span>Kartu Terpilih</span></div><div class="bar${n===60?' full':''}"><i style="width:${n/60*100}%"></i></div><div class="kinds">`;
  for(const[name,fn]of CLUSTERS){const v=Object.entries(DB.list).filter(([k])=>fn(CARDS[k])).reduce((a,[,q])=>a+q,0);sum+=`<span>${name}</span><b>${v}</b>`}
  $('db-sum').innerHTML=sum+'</div>';
  let chk='';for(const f of Object.keys(FORMATS)){const l=legal(DB.list,f);chk+=`<div class="chk"><ul class="cek">${l.cek.map(([ok,t])=>`<li class="${ok?'on':''}"><i>${ok?ic('check'):''}</i>${t}<span class="sr">, ${ok?'terpenuhi':'belum terpenuhi'}</span></li>`).join('')}</ul>${f===DB.fmt?l.warn.map(kartuPeringatan).join(''):''}</div>`}
