@@ -611,12 +611,12 @@ function startDrag(it){
  if(UI.drag){cvs.style.cursor='grabbing';hideHv();UI.hp=null;UI.handUp=false;$('tip').style.display='none'}}
 function moveDrag(e){
  aim(e);const p=ray.ray.intersectPlane(PL,PT);if(!p)return;const d=UI.drag;d.x=p.x;d.jz=p.z;d.z=p.z-(e.pointerType==='touch'?.55+.75/Math.tan(ELEV):.2);d.hi=null;d.zone=null;let txt='';
- if(d.coin){const opp=[...LI.values()].filter(it=>it.sd==='o'&&(it.zone==='act'||it.zone==='ben')&&UI.stage.tgts.includes(it.mon)&&(!UI.stage.tgt||it.mon===UI.stage.tgt)),ov=overMon(d,opp);d.tgt=ov?ov.mon:null;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: 1 Token Kerusakan ke ${cname(ov.mon.card)}`:'Seret token ke Pokémon lawan yang menyala'}
- else if(d.pend){const tg=[...LI.values()].filter(q=>q.sd==='p'&&(q.zone==='ben'||q.zone==='act')&&UI.attach.tgts.includes(q.mon)),ov=overMon(d,tg);d.ov=ov;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: pasang ${cname(d.card)} ke ${cname(ov.mon.card)}`:'Seret Energi ke Pokémon yang menyala'}
- else if(d.candy){const tg=ownMons().filter(q=>UI.candy.mons.includes(q.mon)&&UI.candy.ok(d.card,q.mon)),ov=overMon(d,tg);d.ov=ov;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;
+ if(d.coin){const opp=[...LI.values()].filter(it=>it.sd==='o'&&(it.zone==='act'||it.zone==='ben')&&UI.stage.tgts.includes(it.mon)&&(!UI.stage.tgt||it.mon===UI.stage.tgt)),ov=overMon(d,opp);d.tr=opp;d.tgt=ov?ov.mon:null;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: 1 Token Kerusakan ke ${cname(ov.mon.card)}`:'Seret token ke Pokémon lawan yang menyala'}
+ else if(d.pend){const tg=[...LI.values()].filter(q=>q.sd==='p'&&(q.zone==='ben'||q.zone==='act')&&UI.attach.tgts.includes(q.mon)),ov=overMon(d,tg);d.ov=ov;d.tr=tg;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: pasang ${cname(d.card)} ke ${cname(ov.mon.card)}`:'Seret Energi ke Pokémon yang menyala'}
+ else if(d.candy){const tg=ownMons().filter(q=>UI.candy.mons.includes(q.mon)&&UI.candy.ok(d.card,q.mon)),ov=overMon(d,tg);d.ov=ov;d.tr=tg;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;
   txt=ov?`Lepas: ${cname(ov.mon.card)} berevolusi jadi ${cname(d.card)}`:`Seret ${cname(d.card)} ke Pokémon Basic yang menyala`}
- else if(d.mon){const w=UI.want,m=w.sd==='p'?1:-1,[ax,az]=Z.act(m);const over=Math.abs(d.x-ax)<1&&Math.abs(d.z-az)<1.2;d.over=over;d.hi={x:ax,z:az,s:Z.act(m)[2],ok:1};txt=over?`Lepas: ${cname(d.mon.card)} maju ke Arena Bertarung`:'Seret ke Arena Bertarung yang menyala'}
- else{const c=d.card,S=G.p,mons=ownMons(),ov=overMon(d,mons);d.ov=ov;d.act=0;d.dz=0;d.tr=c.k==='tool'&&G.phase!=='setup'?d.tg:null;
+ else if(d.mon){const w=UI.want,m=w.sd==='p'?1:-1,[ax,az]=Z.act(m);const over=Math.abs(d.x-ax)<1&&Math.abs(d.z-az)<1.2;d.over=over;d.hi={x:ax,z:az,s:Z.act(m)[2],ok:1};d.tr=[d.hi];txt=over?`Lepas: ${cname(d.mon.card)} maju ke Arena Bertarung`:'Seret ke Arena Bertarung yang menyala'}
+ else{const c=d.card,S=G.p,mons=ownMons(),ov=overMon(d,mons);d.ov=ov;d.act=0;d.dz=0;d.tr=d.tg;
   const az=Z.act(1)[1],as=Z.act(1)[2],nb=Z.ben(BENCHN[1]-1,1),K=kotakKosong('p').map(i=>[i,Z.ben(i,1)]),jarak=q=>Math.abs(d.x-q[1][0]),kd=K.reduce((a,q)=>!a||jarak(q)<jarak(a)?q:a,null),benZone=!!kd&&Math.abs(d.x)<nb[0]+nb[2]*.5+.2&&[d.z,d.jz].some(z=>Math.abs(z-nb[1])<nb[2]*.7+.25),actZone=Math.abs(d.x)<as*.5+.3&&Math.abs(d.z-az)<as*.7+.3;
   /* Cadangan: semua kotak kosong menyala lembut (ks), yang terdekat dengan jari menyala penuh; lepas di antara kotak atau di kotak terisi = kotak kosong terdekat */
   const keBen=ok=>{d.kb=benZone&&ok?kd[0]:null;d.ks=ok?K.map(([,p])=>({x:p[0],z:p[1],s:p[2]})):[];const p=ok?benZone&&kd[1]:K[0]&&K[0][1];d.hi=p?{x:p[0],z:p[1],s:p[2],ok}:null};d.ks=null;d.kb=null;
@@ -775,7 +775,7 @@ cvs.addEventListener('touchend',e=>e.preventDefault(),{passive:false});   // tan
 /* --- cincin sorot --- */
 function glows(){const L=[];if(!G||!G.p)return L;const dr=UI.drag,hi=dr&&dr.hi,nyala=m=>{const it=LI.get(m.id);if(it&&!(hi&&hi.x===it.x&&hi.z===it.z))L.push({x:it.x,z:it.z,s:it.s,ok:1})};   // sasaran di bawah kartu sudah diwakili dr.hi
  if(hi)L.push(hi);if(dr&&dr.tg)dr.tg.forEach(nyala);if(dr&&dr.ks)for(const k of dr.ks)if(!(hi&&hi.x===k.x&&hi.z===k.z))L.push({...k,ok:1,redup:1});
- if(UI.want&&!UI.wl)for(const m of UI.want.mons){const it=LI.get(m.id);if(it)L.push({x:it.x,z:it.z,s:it.s,ok:1})}
+ if(UI.want&&!UI.wl&&!(dr&&dr.mon))for(const m of UI.want.mons){const it=LI.get(m.id);if(it)L.push({x:it.x,z:it.z,s:it.s,ok:1})}
  if(UI.stage&&!UI.stage.end&&(!dr||dr.coin))(UI.stage.tgt?[UI.stage.tgt]:UI.stage.tgts).forEach(nyala);
  if(UI.stage&&!UI.stage.end&&UI.stage.at){const it=LI.get(UI.stage.at.id);if(it)L.push({x:it.x,z:it.z,s:it.s,ok:3})}   // kartu asal koin: cahaya biru muda (sasaran tetap kuning)
  if(UI.attach&&(!dr||dr.pend))UI.attach.tgts.forEach(nyala);   // pasang Energi dari efek: sasaran menyala
