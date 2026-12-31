@@ -253,7 +253,7 @@ const panelPay=o=>panelPick({cards:o.mon.en,min:o.cost,max:o.cost,cost:true,card
    Selama label ditunggu dan tampil, kartu dan tombol terkunci (canAct) dan Bot menunggu (FX.pause, akhir turnstart), sama seperti Pocket yang menjalankannya sebagai perintah tersendiri (BattleCommandAdvantageGuidePresenter) --- */
 const LMH={k:'',t:0,kunci:0,p:null,r:null},lmhBuka=()=>{if(!LMH.kunci)return;LMH.kunci=0;LMH.r()},lmhOff=()=>{clearTimeout(LMH.t);$('lmh').className='';lmhBuka()},
  lmhTunggu=()=>LMH.kunci?Promise.race([LMH.p,sleep(5000)]):0;   // 5 dtk: Trash atau zoom yang dibuka pemain menunda labelnya, jangan sampai Bot ikut berhenti
-const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&(!z||!LAYMODE))return'';const[l,t]=pxDiam(it.x-(s<0||!LAYMODE?.5:0)*it.s,it.z+s*(s>0?.7:LAYMODE?.9:1.09)*it.s,it.y),x=LAYMODE?l:Math.max(l,pxDiam(LAY.stad[0]+LAY.stad[2]/2,0)[0]+4);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':LAYMODE||z?'ba':'bw'}" style="left:${x}px;top:${t}px">${w?`<i></i><i></i>Kelemahan ${costIcons(w.t)}×${w.x}`:'<i></i>Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot). HP: hanya Kelemahan, di celah antara kedua kartu (kanan Stadium) dengan panah ke Pokémon yang lemah, supaya Energi tidak tertutup
+const lmhTg=(m,w,z,s)=>{const it=LI.get(m.id);if(!it||!w&&(!z||!LAYMODE))return'';const[l,t]=pxDiam(it.x-(s<0||!LAYMODE?.5:0)*it.s,it.z+s*(s>0?.7:LAYMODE?.9:1.035)*it.s,it.y),x=LAYMODE?l:Math.max(l,pxDiam(LAY.stad[0]+LAY.stad[2]/2,0)[0]+4);return`<span class="${w?'lw':'lw adv'} ${s<0?'at':LAYMODE||z?'ba':'bw'}" style="left:${x}px;top:${t}px">${w?`<i></i><i></i>Kelemahan ${costIcons(w.t)}×${w.x}`:'<i></i>Unggul'}</span>`};   // w: kelemahan m, z: kelemahan lawannya, s: -1 tepi atas (kamu), 1 tepi bawah (Bot). HP: hanya Kelemahan, di celah antara kedua kartu (kanan Stadium) dengan panah ke Pokémon yang lemah, supaya Energi tidak tertutup
 /* menu serangan terbuka: label di Pokémon Bot tetap tampil sampai menu ditutup */
 const lmhMenu=()=>{const b=G.o.active,y=b&&lemah(G.p.active,b,'o');clearTimeout(LMH.t);$('lmh').innerHTML=y?lmhTg(b,y,null,1):'';$('lmh').className=y?'on':''};
 const lmhSibuk=()=>UI.tfx||UI.stage||UI.drag||document.querySelector('.ov.on,#disc.on,#turn.on,#go.on,#am.on,#atkb.on,#abt.on,#ann.on,#ban.on,.dmg')||[...M.values()].some(g=>g.userData.fly||g.userData.evoT>performance.now());
@@ -329,7 +329,7 @@ const UIDEC={
  /* persiapan: petunjuk menetap (bukan toast yang hilang) sampai Siap ditekan */
  place:async()=>{UI.placing=null;pickShow(setupTxt(),null);await new Promise(r=>{UI.placing=r;hud()});pickHide();say('Menunggu Bot bersiap…',1400)},
  /* Basic dari kartu ekstra mulligan: boleh ke Cadangan (Pokémon Bertarung tetap), lalu Siap */
- benchExtra:async o=>{UI.placeOnly=new Set(o.cards.map(c=>c.id));pickShow(`Pokémon Basic dari kartu ekstra (${o.cards.map(cname).join(', ')}) boleh diseret ke Cadangan. Tekan Siap bila selesai.`,null);
+ benchExtra:async o=>{UI.placeOnly=new Set(o.cards.map(c=>c.id));sync();pickShow(`Pokémon Basic dari kartu ekstra (${o.cards.map(cname).join(', ')}) boleh diseret ke Cadangan. Tekan Siap bila selesai.`,null);
   await new Promise(r=>{UI.placing=r;hud()});pickHide();UI.placeOnly=null},
  /* Permen Langka: tanpa pop-up, seret kartu Stage 2 dari tanganmu ke Pokémon Basic yang menyala */
  candy:o=>new Promise(res=>{UI.candy={...o,res};pickShow(`Seret ${o.cards.map(cname).join(' / ')} dari tangan ke Pokémon Basic yang menyala.`,()=>{UI.candy=null;sync();res(null)});sync();hud()}),

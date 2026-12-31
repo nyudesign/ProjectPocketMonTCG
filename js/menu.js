@@ -145,7 +145,7 @@ const kunciDB=()=>JSON.stringify([Object.entries(DB.list).sort(),Object.entries(
 function bukaDeck(d){DB.list=d?{...d.list}:{};DB.art=cpArt(d&&d.art);DB.id=d?d.id:null;DB.name=d&&!isBuiltin(d.id)?d.name:'';$('db-name').value=DB.name;namaSalah();DB.asal=kunciDB();updDB()}
 const masukDB=(d,lihat)=>{dbBuka(false);dbCari(false);bukaDeck(d);DB.only=!!d;if(lihat)DB.shutD.clear();dbLihat(lihat&&total()?d.name:'');renderDB();showScr('db')};
 /* isi deck dari Pilih Deck (nama terisi): hanya kartunya dan tombol Ubah Deck, layarnya tetap Susun Deck supaya kartu yang diketuk memakai zoom geser yang sama */
-const dbLihat=n=>{$('db').classList.toggle('lihat',!!n);$('db-h').innerHTML=n?`${esc(n)} <small>${total()}/60</small>`:'Susun Deck';menuDB(false);clearTimeout(dbTm);$('db-q').value='';DB.tipe.clear();tipeSync()},isiDeck=()=>$('db').classList.contains('lihat');   // pencarian selalu mulai kosong: yang di dalam deck tidak terbawa ke Semua kartu, dan sebaliknya
+const dbLihat=n=>{$('db').classList.toggle('lihat',!!n);$('db-h').textContent=n||'Susun Deck';menuDB(false);clearTimeout(dbTm);$('db-q').value='';DB.tipe.clear();tipeSync()},isiDeck=()=>$('db').classList.contains('lihat');   // pencarian selalu mulai kosong: yang di dalam deck tidak terbawa ke Semua kartu, dan sebaliknya
 $('db-ubah').onclick=()=>{dbLihat('');dbView(true);$('db-back').focus({preventScroll:true})};
 /* kembali ke Pilih Deck; perubahan yang belum disimpan tidak hilang diam-diam */
 async function keluarDB(){if(total()&&kunciDB()!==DB.asal&&!await dlg('<h2>Keluar tanpa menyimpan?</h2><p>Perubahan di deck ini belum disimpan dan akan hilang.</p>',[['Keluar',1,'atk'],['Lanjut menyusun',0,'ghost',1]]))return;
