@@ -173,7 +173,7 @@ function fit(jauh=1){const w=innerWidth,h=innerHeight,a=w/h,land=a>=1.15;
  /* ukuran pil Kartu Point: 24 px layar; HP: dipersempit bila celah kolom ke kotak Tool Pokémon Bertarung kurang, desktop: minimal seperti di layar 1440 */
  {const p=pxAt(1,0)[0]-pxAt(0,0)[0];LAY.pu=land?Math.max(.0108,.8/p):Math.min(1/p,(-prizeBox(1).r-.6*Z.act(1)[2]-.1)/24);pilUpd()}
  if(land)LAY.ohandZ=Math.min(ctT-f*cdT/sE+LAY.ovis*oh-oh/2,-(bo+.18+oh/2));LAY.oe=Math.atan2(sE*cdT-LAY.ohy,cE*cdT+ctT-LAY.ohandZ);   // oe: arah dari kartu pegangan Bot ke mata
- const cadb=Math.round(pxAt(0,-bo)[1]-10);if(!land&&jauh<1.2&&(cadb<94||pxAt(0,LAY.ohandZ-.7*LAY.ohs,LAY.ohy)[1]<st))return fit(jauh+.01);   // 94 = petunjuk + satu baris pesan dari tepi atas; st = kipas Bot utuh di bawah poni
+ const cadb=Math.round(pxAt(0,-bo)[1]-10);if(!land&&jauh<1.2&&(cadb<94||pxAt(0,LAY.ohandZ-.7*LAY.ohs,LAY.ohy)[1]<st))return fit(jauh+.01);   // 94 = petunjuk atau pesan (60) dari tepi atas + sela; st = kipas Bot utuh di bawah poni
  document.documentElement.style.setProperty('--cadb',cadb+'px');   // HP: tepi atas Cadangan Bot (termasuk angka HP): batas bawah petunjuk, pesan, Kembali ke kartu
  if(!cd){cd=cdT;ct=ctT}
  if(G&&G.p){if(UI.pan||UI.kita)camFx();sync()}}
@@ -462,11 +462,13 @@ function ring(x,z,col,k=1){const r=new THREE.Mesh(new THREE.RingGeometry(.55,.7,
  FXL.push({o:r,t0:performance.now(),dur:900,upd(p){r.scale.setScalar((.6+p*3.2)*k);r.material.opacity=1-p}})}
 /* bayangan arena selama Pokémon Basic atau kartu Trainer diseret, ala TCG Pocket (BattleInputHandDragState memasang BattleFieldDirectionCurtainView di semua kotak, kecuali sasarannya): seluruh arena meredup kecuali kotak yang boleh diisi.
    d.tr = yang tetap terang untuk Trainer: kotak lepas di tengah (hw, hh = setengah ukurannya), atau Pokémon penerima Tool.
-   Gelap .396 dalam ,2 dtk dan hilang ,17 dtk = tirai Ability Pocket; angka tirai arenanya sendiri tidak terbaca. Bidang berlubang setinggi .55: di atas kartu papan, di bawah kartu tangan. Diskalakan ke arah mata kamera, jadi lubangnya selalu tepat di kotaknya (u.y = tinggi kotaknya: 0 di meja, kotak lepas Trainer melayang) */
+   Gelap .396 dalam ,2 dtk dan hilang ,17 dtk = tirai Ability Pocket; angka tirai arenanya sendiri tidak terbaca. Bidang berlubang setinggi .55: di atas kartu papan, di bawah kartu tangan. Diskalakan ke arah mata kamera, jadi lubangnya selalu tepat di sasarannya (u.y = tinggi sasarannya: cincin sorot, atau kotak lepas Trainer yang melayang).
+   Tepi terang = tepi luar cincin sorot, tidak melebihinya (user 2026-12-31) */
+const CINCIN=1.14,CINY=.2,CINW=56.5/128*CINCIN,CINH=82.5/180*1.4*CINCIN,CINR=16.5/128*CINCIN;   // cincin sorot: skala terhadap kartu, tinggi dari meja, lalu setengah lebar, setengah tinggi, dan jari-jari sudut tepi luarnya (dari gambar di RG)
 const TRA=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));TRA.rotation.x=-Math.PI/2;TRA.renderOrder=5;TRA.frustumCulled=false;TRA.visible=false;scene.add(TRA);
 function tiraiUpd(now){const d=UI.drag,K=d&&d.card?d.tr&&d.tr.length?d.tr:d.ks&&d.ks.length?d.ks:G.phase==='setup'&&d.hi&&d.hi.ok?[d.hi]:null:null,u=TRA.userData,dt=now-(u.t||now),A=.396,o=TRA.material;u.t=now;
- if(K){u.y=K[0].y||0;const key=K.map(k=>[k.x,k.z,k.s,k.hw]).join('|');if(u.key!==key){u.key=key;const S=new THREE.Shape([[-30,-30],[30,-30],[30,30],[-30,30]].map(p=>new THREE.Vector2(...p)));
-  for(const k of K){const w=k.hw||Math.min(.57*k.s,...K.filter(q=>q!==k&&Math.abs(q.z-k.z)<k.s).map(q=>Math.abs(q.x-k.x)/2-.005)),h=k.hh||Math.min(.8*k.s,...K.filter(q=>Math.abs(q.z-k.z)>=k.s&&Math.abs(q.x-k.x)<.6*(q.s+k.s)).map(q=>Math.abs(q.z-k.z)*k.s/(k.s+q.s)-.005)),r=k.r||.12*k.s,x=k.x,y=-k.z,H=new THREE.Path();H.absarc(x+w-r,y+h-r,r,0,Math.PI/2);H.absarc(x-w+r,y+h-r,r,Math.PI/2,Math.PI);H.absarc(x-w+r,y-h+r,r,Math.PI,Math.PI*1.5);H.absarc(x+w-r,y-h+r,r,Math.PI*1.5,Math.PI*2);S.holes.push(H)}   // lubang yang bertumpuk (Cadangan 8 rapat, Bertarung di atas Cadangan) merusak bentuk bidangnya
+ if(K){u.y=K[0].hw?K[0].y:CINY;const key=K.map(k=>[k.x,k.z,k.s,k.hw]).join('|');if(u.key!==key){u.key=key;const S=new THREE.Shape([[-30,-30],[30,-30],[30,30],[-30,30]].map(p=>new THREE.Vector2(...p)));
+  for(const k of K){const w=k.hw||CINW*k.s,h=k.hh||CINH*k.s,r=k.r||CINR*k.s,x=k.x,y=-k.z,H=new THREE.Path();H.absarc(x+w-r,y+h-r,r,0,Math.PI/2);H.absarc(x-w+r,y+h-r,r,Math.PI/2,Math.PI);H.absarc(x-w+r,y-h+r,r,Math.PI,Math.PI*1.5);H.absarc(x+w-r,y-h+r,r,Math.PI*1.5,Math.PI*2);S.holes.push(H)}   // lubang tidak boleh bertumpuk (merusak bentuk bidangnya); cincin di semua tata letak tidak bersentuhan
   TRA.geometry.dispose();TRA.geometry=new THREE.ShapeGeometry(S,6)}}
  o.opacity=RMO?K?A:0:K?Math.min(A,o.opacity+A*dt/200):Math.max(0,o.opacity-A*dt/170);TRA.visible=o.opacity>0;
  if(TRA.visible){const P=cam.position,k=(P.y-.55)/(P.y-u.y);TRA.scale.setScalar(k);TRA.position.set(P.x*(1-k),.55,P.z*(1-k))}}
