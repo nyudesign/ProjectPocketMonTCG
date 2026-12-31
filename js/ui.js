@@ -588,7 +588,8 @@ function hitId(e){aim(e);const h=ray.intersectObjects([...PX.values()].filter(o=
  const gp=G&&G.p&&ray.ray.intersectPlane(PL0,PT),sl=gp&&slotAt(gp.x,gp.z),it=sl&&LI.get(sl.mon?sl.mon.id:sl.id);return it&&!it.hide?it.id:null}   // tepi kartu (masih di dalam slot) = kartu Pokémon/Stadium itu: pratinjau + klik detail, bukan tooltip/notif slot
 const hitCoin=e=>{if(!UI.stage||UI.stage.end)return -1;aim(e);const h=ray.intersectObjects(DCS.filter(m=>m.visible&&!m.userData.fl&&!m.userData.st),false)[0];return h?DCS.indexOf(h.object):-1};   // koin yang sedang terbang/menempel tak bisa diambil
 const ownMons=()=>[...LI.values()].filter(it=>it.sd==='p'&&(it.zone==='act'||it.zone==='ben'));
-const overMon=(x,z,list)=>list.find(it=>Math.abs(x-it.x)<.5*it.s+.12&&Math.abs(z-it.z)<.7*it.s+.12);
+/* sasaran kartu yang diseret: yang tertutup kartunya dulu, lalu yang disentuh jari (d.jz). Di HP kartu melayang di atas jari, jadi tanpa jari kotak kecil (Cadangan 8) menolak jari yang tepat di tengahnya */
+const overMon=(d,list)=>{for(const z of[d.z,d.jz]){const m=list.find(it=>Math.abs(d.x-it.x)<.5*it.s+.12&&Math.abs(z-it.z)<.7*it.s+.12);if(m)return m}};
 function showHv(c){if(UI.poin)return;/* Kartu Point sedang dipilih atau diperlihatkan */$('hv-i').src=imgOf(c);$('hv').classList.add('on')}const hideHv=()=>$('hv').classList.remove('on');
 const canPrev=it=>it&&it.c&&!it.hide&&(it.up||it.sd==='p')&&!(G.hidden&&it.sd==='o')&&!['dk','ohand'].includes(it.zone)&&!(it.zone==='pz'&&!it.up);
 /* kartu yang boleh ditaruh saat persiapan (juga menentukan kartu tangan mana yang diredupkan) */
@@ -601,14 +602,14 @@ function startDrag(it){
  else if(UI.want&&!UI.wl&&UI.want.drag&&it.mon&&UI.want.mons.includes(it.mon)){UI.drag={id:it.id,mon:it.mon,x:it.x,z:it.z,hi:null,txt:''}}
  if(UI.drag){cvs.style.cursor='grabbing';hideHv();UI.hp=null;UI.handUp=false;$('tip').style.display='none'}}
 function moveDrag(e){
- aim(e);const p=ray.ray.intersectPlane(PL,PT);if(!p)return;const d=UI.drag;d.x=p.x;d.z=p.z-(e.pointerType==='touch'?.55+.75/Math.tan(ELEV):.2);d.hi=null;d.zone=null;let txt='';
- if(d.coin){const opp=[...LI.values()].filter(it=>it.sd==='o'&&(it.zone==='act'||it.zone==='ben')&&UI.stage.tgts.includes(it.mon)&&(!UI.stage.tgt||it.mon===UI.stage.tgt)),ov=overMon(d.x,d.z,opp);d.tgt=ov?ov.mon:null;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: 1 Token Kerusakan ke ${cname(ov.mon.card)}`:'Seret token ke Pokémon lawan yang menyala'}
- else if(d.pend){const tg=[...LI.values()].filter(q=>q.sd==='p'&&(q.zone==='ben'||q.zone==='act')&&UI.attach.tgts.includes(q.mon)),ov=overMon(d.x,d.z,tg);d.ov=ov;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: pasang ${cname(d.card)} ke ${cname(ov.mon.card)}`:'Seret Energi ke Pokémon yang menyala'}
- else if(d.candy){const tg=ownMons().filter(q=>UI.candy.mons.includes(q.mon)&&UI.candy.ok(d.card,q.mon)),ov=overMon(d.x,d.z,tg);d.ov=ov;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;
+ aim(e);const p=ray.ray.intersectPlane(PL,PT);if(!p)return;const d=UI.drag;d.x=p.x;d.jz=p.z;d.z=p.z-(e.pointerType==='touch'?.55+.75/Math.tan(ELEV):.2);d.hi=null;d.zone=null;let txt='';
+ if(d.coin){const opp=[...LI.values()].filter(it=>it.sd==='o'&&(it.zone==='act'||it.zone==='ben')&&UI.stage.tgts.includes(it.mon)&&(!UI.stage.tgt||it.mon===UI.stage.tgt)),ov=overMon(d,opp);d.tgt=ov?ov.mon:null;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: 1 Token Kerusakan ke ${cname(ov.mon.card)}`:'Seret token ke Pokémon lawan yang menyala'}
+ else if(d.pend){const tg=[...LI.values()].filter(q=>q.sd==='p'&&(q.zone==='ben'||q.zone==='act')&&UI.attach.tgts.includes(q.mon)),ov=overMon(d,tg);d.ov=ov;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;txt=ov?`Lepas: pasang ${cname(d.card)} ke ${cname(ov.mon.card)}`:'Seret Energi ke Pokémon yang menyala'}
+ else if(d.candy){const tg=ownMons().filter(q=>UI.candy.mons.includes(q.mon)&&UI.candy.ok(d.card,q.mon)),ov=overMon(d,tg);d.ov=ov;d.hi=ov?{x:ov.x,z:ov.z,s:ov.s,ok:1}:null;
   txt=ov?`Lepas: ${cname(ov.mon.card)} berevolusi jadi ${cname(d.card)}`:`Seret ${cname(d.card)} ke Pokémon Basic yang menyala`}
  else if(d.mon){const w=UI.want,m=w.sd==='p'?1:-1,[ax,az]=Z.act(m);const over=Math.abs(d.x-ax)<1&&Math.abs(d.z-az)<1.2;d.over=over;d.hi={x:ax,z:az,s:Z.act(m)[2],ok:1};txt=over?`Lepas: ${cname(d.mon.card)} maju ke Arena Bertarung`:'Seret ke Arena Bertarung yang menyala'}
- else{const c=d.card,S=G.p,mons=ownMons(),ov=overMon(d.x,d.z,mons);d.ov=ov;d.act=0;d.dz=0;
-  const az=Z.act(1)[1],as=Z.act(1)[2],nb=Z.ben(BENCHN[1]-1,1),K=kotakKosong('p').map(i=>[i,Z.ben(i,1)]),jarak=q=>Math.abs(d.x-q[1][0]),kd=K.reduce((a,q)=>!a||jarak(q)<jarak(a)?q:a,null),benZone=!!kd&&Math.abs(d.x)<nb[0]+nb[2]*.5+.2&&Math.abs(d.z-nb[1])<nb[2]*.7+.25,actZone=Math.abs(d.x)<as*.5+.3&&Math.abs(d.z-az)<as*.7+.3;
+ else{const c=d.card,S=G.p,mons=ownMons(),ov=overMon(d,mons);d.ov=ov;d.act=0;d.dz=0;
+  const az=Z.act(1)[1],as=Z.act(1)[2],nb=Z.ben(BENCHN[1]-1,1),K=kotakKosong('p').map(i=>[i,Z.ben(i,1)]),jarak=q=>Math.abs(d.x-q[1][0]),kd=K.reduce((a,q)=>!a||jarak(q)<jarak(a)?q:a,null),benZone=!!kd&&Math.abs(d.x)<nb[0]+nb[2]*.5+.2&&[d.z,d.jz].some(z=>Math.abs(z-nb[1])<nb[2]*.7+.25),actZone=Math.abs(d.x)<as*.5+.3&&Math.abs(d.z-az)<as*.7+.3;
   /* Cadangan: semua kotak kosong menyala lembut (ks), yang terdekat dengan jari menyala penuh; lepas di antara kotak atau di kotak terisi = kotak kosong terdekat */
   const keBen=ok=>{d.kb=benZone&&ok?kd[0]:null;d.ks=ok?K.map(([,p])=>({x:p[0],z:p[1],s:p[2]})):[];const p=ok?benZone&&kd[1]:K[0]&&K[0][1];d.hi=p?{x:p[0],z:p[1],s:p[2],ok}:null};d.ks=null;d.kb=null;
   if(G.phase==='setup'){const wantAct=!S.active,elig=bolehTaruh(c),sl=Z.act(1);   // placeOnly: hanya Basic dari kartu ekstra
