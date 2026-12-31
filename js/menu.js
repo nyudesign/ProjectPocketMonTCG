@@ -237,7 +237,6 @@ function zFly(r,enter){const z=$('zoom'),s=z.style,m=CR.el.getBoundingClientRect
  if(!enter)return z.classList.add('rel','fly');z.classList.add('fly','nt');z.offsetWidth;z.classList.remove('fly','nt');z.classList.add('rel');zFT=setTimeout(()=>z.classList.remove('rel'),320)}   // titik awal (di tile) dipasang tanpa transisi (.nt) lalu dihitung (offsetWidth), baru transisi ke tengah. Tanpa .nt tombol yang sudah punya transisi ikut memudar lalu berbalik, jadi tampak penuh sejak awal
 for(const n of['pointerup','pointercancel','lostpointercapture'])$('zoom').addEventListener(n,crUp);   // lepas, batal, atau zoom ditutup
 CR.el.addEventListener('click',e=>{const s=e.target.closest('.zs');if(s&&!s.classList.contains('act')&&!$('zoom').classList.contains('info'))crGo(+s.dataset.i)});
-CR.el.addEventListener('contextmenu',e=>e.preventDefault());   // tekan lama di HP jangan membuka menu gambar
 addEventListener('resize',()=>{if($('zoom').matches('.on.db'))crSize()});
 $('zoom').addEventListener('wheel',e=>{const z=$('zoom');if(!z.classList.contains('db'))return;const t=e.timeStamp,inf=z.classList.contains('info');
  const nw=t-zW.t>200,g=Math.abs(e.deltaX)+Math.abs(e.deltaY);if(nw)zW.d=jenisRoda(e);else if(zW.d==='mouse'&&jenisRoda(e)!=='mouse')zW.d='trackpad';   // aliran baru = jeda >200 md. Mouse hanya dari event pertama aliran; boleh turun ke trackpad, tidak pernah naik
