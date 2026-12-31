@@ -573,7 +573,8 @@ function cfUpdate(t){
 /* cahaya giliran kini overlay CSS #tl (style.css), tak lagi bidang 3D */
 setTheme(0);fit();
 /* ---------- kotak mainkan Trainer & koin damage yang diseret ---------- */
-const DZ=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.3),new THREE.MeshBasicMaterial({map:ctex(512,144,(x,w,h)=>{x.fillStyle='#ffffff26';rr(x,6,6,w-12,h-12,28);x.fill();x.setLineDash([22,14]);x.lineWidth=7;x.strokeStyle='#fff';rr(x,6,6,w-12,h-12,28);x.stroke();x.setLineDash([])}),transparent:true,depthWrite:false,color:0x4dff88}));
+const DZH=.72,   // setengah tinggi kotak lepas. Isinya (hijau atau merah) hampir menutup arena dan Stadium (user, 2026-12-31); garis putusnya lebih terang
+ DZ=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2*DZH),new THREE.MeshBasicMaterial({map:ctex(512,160,(x,w,h)=>{x.fillStyle='rgb(206 206 206/.9)';rr(x,6,6,w-12,h-12,28);x.fill();x.setLineDash([22,14]);x.lineWidth=7;x.strokeStyle='#fff';rr(x,6,6,w-12,h-12,28);x.stroke();x.setLineDash([])}),transparent:true,depthWrite:false,color:0x4dff88}));
 DZ.rotation.x=-Math.PI/2;DZ.position.set(0,.24,0);DZ.visible=false;scene.add(DZ);
 const dropX=()=>LAYMODE?[0,2.3]:[0,2.28];   // kotak lepas: [tengah, setengah lebar]. HP: melingkupi Stadium di kiri dan tempat Trainer di kanan, di antara tombol Akhiri dan Menu
 const dcTex=v=>ctex(256,256,(x)=>{const g=x.createRadialGradient(128,128,10,128,128,120);g.addColorStop(0,'#fef08a');g.addColorStop(1,'#ca8a04');x.fillStyle=g;x.beginPath();x.arc(128,128,120,0,7);x.fill();x.lineWidth=12;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.strokeStyle='#0008';x.lineWidth=10;x.font='900 120px '+FONT;x.textAlign='center';x.textBaseline='middle';x.strokeText(String(v),128,134);x.fillText(String(v),128,134)});

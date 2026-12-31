@@ -629,7 +629,7 @@ function moveDrag(e){
    else if(d.tg&&d.tg.length)txt=c.k==='pokemon'?`Seret ke ${c.from} yang menyala`:'Seret ke Pokémon yang menyala';
    else{const m=c.k==='pokemon'?mons.find(q=>q.mon.card.n===c.from):mons[0],w=isEn(c)?whyEnergy('p',m&&m.mon):m?(c.k==='tool'?whyTool('p',c,m.mon):whyEvolve('p',c,m.mon)):`Tidak ada ${c.from} di Arena`;txt='⛔ '+w}}
   else if(c.k==='pokemon'||c.fossil){const w=c.fossil?whyFossil('p',c):whyBasic('p',c);d.act=!w&&benZone?1:0;keBen(!w);txt=w?'⛔ '+w:benZone?'Lepas di Cadangan':'Seret ke kotak Cadangan yang menyala'}
-  else{const w=whyTrainer('p',c),[dc,dw]=dropX(),inZ=Math.abs(d.x-dc)<dw&&Math.abs(d.z)<.65;d.dz=1;d.tr=w?null:[{x:dc,z:0,s:1,hw:dw*.985,hh:.622,r:.275,y:DZ.position.y}];d.act=!w&&inZ?1:0;d.dzc=w?0xff5a5a:inZ?0x4dff88:0xb6ffcc;txt=w?'⛔ '+w:inZ?'Lepas untuk memainkan kartu':'Seret ke kotak yang menyala di tengah arena'}}
+  else{const w=whyTrainer('p',c),[dc,dw]=dropX(),inZ=Math.abs(d.x-dc)<dw&&Math.abs(d.z)<DZH;d.dz=1;d.tr=w?null:[{x:dc,z:0,s:1,hw:dw*.985,hh:DZH-.028,r:.275,y:DZ.position.y}];d.act=!w&&inZ?1:0;d.dzc=w?0xff5a5a:inZ?0x4dff88:0xb6ffcc;txt=w?'⛔ '+w:inZ?'Lepas untuk memainkan kartu':'Seret ke kotak yang menyala di tengah arena'}}
  if(txt!==d.txt){d.txt=txt;say(txt,6000)}}
 function drop(){
  const d=UI.drag;UI.drag=null;cvs.style.cursor='';
@@ -816,7 +816,7 @@ function loop(t){
  updHp();cfUpdate(s);tiraiUpd(now);
  for(const k in AURA_M)AURA_M[k].opacity=.55+Math.sin(s*3)*.2;
  ZH.visible=false;slbUpd();
- sisiKita();const dzv=!!(UI.drag&&UI.drag.dz);DZ.visible=dzv;if(dzv){const[dc,dw]=dropX();DZ.position.x=dc;DZ.scale.x=dw/2.3;DZ.material.color.setHex(UI.drag.dzc||0x4dff88);DZ.material.opacity=.75+Math.sin(s*7)*.25}
+ sisiKita();const dzv=!!(UI.drag&&UI.drag.dz);DZ.visible=dzv;if(dzv){const[dc,dw]=dropX();DZ.position.x=dc;DZ.scale.x=dw/2.3;DZ.material.color.setHex(UI.drag.dzc||0x4dff88);DZ.material.opacity=.95+Math.sin(s*7)*.05}
  coinsUpd(s,now);stageUI(now);
  const gl=glows();RG.forEach((m,i)=>{const g=gl[i];if(!g){m.visible=false;return}m.visible=true;m.position.set(g.x,.2,g.z);m.scale.setScalar(g.s*1.14);m.material.color.setHex(g.ok===4?0x38d9ff:g.ok===3?0x9bdcff:g.ok?0xfcd34d:0xfb7185);m.material.opacity=(.7+Math.sin(s*9)*.3)*(g.redup?.5:1)});
  if(CS){const i=Math.min(CS.F.length-1,((now-CS.t0)*.12)|0);coinPose(CS.F[i]);if(i>=CS.F.length-1&&!CS.done){CS.done=1;CS.res()}}   // simulasi 120 langkah/dtk
