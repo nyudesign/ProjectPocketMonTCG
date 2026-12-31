@@ -214,7 +214,7 @@ const AB={
  upper:{why:(sd,m)=>m.used.upper?'Sudah dipakai giliran ini':!G[sd].deck.some(c=>c.k==='energy'&&c.t==='D')?'Tidak ada Energi Dasar Kegelapan di Deck':!G[sd].bench.some(x=>x.card.type==='D')?'Tidak ada Pokémon Kegelapan di Cadangan':'',
   async run(sd,m){const S=G[sd];m.used.upper=1;const e=S.deck.find(c=>c.k==='energy'&&c.t==='D');
    const t=await ask(sd,'mon',{title:'Pilih Pokémon Kegelapan di Cadangan untuk menerima Energi',mons:S.bench.filter(x=>x.card.type==='D'),ctx:'target',sd,pref:x=>x.card.hp-x.dmg});
-   S.deck.splice(S.deck.indexOf(e),1);t.en.push(e);await shuffleDeck(sd);fx('energy',t,e);t.dmg+=20;fx('hit',t.id,20);log(`${who(sd)} memasang Energi ke ${cname(t.card)} (+20 kerusakan)`);await resolveKO()}}};
+   S.deck.splice(S.deck.indexOf(e),1);t.en.push(e);await fx('energy',t,e);await shuffleDeck(sd);t.dmg+=20;fx('hit',t.id,20);log(`${who(sd)} memasang Energi ke ${cname(t.card)} (+20 kerusakan)`);await resolveKO()}}};
 const isTrainer=x=>['item','supporter','tool','stadium'].includes(x.k);
 /* kartu ke tangan yang teksnya "perlihatkan ke lawan" */
 async function toHand(sd,src,r){r.forEach(x=>G[sd].hand.push(x));if(r.length){log(`${who(sd)} memperlihatkan ${r.map(cname).join(', ')}`);await fx('reveal',sd,r,src)}}
@@ -263,7 +263,7 @@ const EFF={
  async galette(sd,c){const a=G[sd].active;if(heal(sd,a,20))await fx('settle');const cs=conds(a);if(cs.length){const k=cs.length>1?await ask(sd,'cond',{conds:cs,mon:a}):cs[0];cureOne(a,k)}},
  async lillie(sd,c){const S=G[sd];S.deck.push(...S.hand.splice(0));fx('sync');await shuffleDeck(sd);const n=await drawShow(sd,S.prizes.length===6?8:6);log(`${who(sd)} mengocok tangan ke Deck dan mengambil ${n} kartu`)}};
 /* ---------- aksi pemain/bot ---------- */
-async function act(fn){if(!G||G.busy||G.over)return;G.busy=1;try{return await fn()}finally{G.busy=0;fx('sync')}}
+async function act(fn){if(!G||G.busy||G.over)return;const g=G;g.busy=1;try{const r=await fn();await fx('enWait');return r}finally{g.busy=0;if(G===g)fx('sync')}}   // enWait: Energi dari efek kartu selesai dipasang dulu; g: pertandingan bisa ditinggalkan selama menunggu
 const rmHand=(S,c)=>S.hand.splice(S.hand.indexOf(c),1);
 const toBench=(sd,c)=>{const m=mkMon(c,sd);G[sd].bench.push(m);benchPlaced(sd,m);return m};   // semua jalur masuk Cadangan (Stadium Reruntuhan)
 /* fosil (Item): dimainkan ke Cadangan sebagai Pokémon Basic; boleh dibuang dari Arena di giliran sendiri (tanpa Kartu Point untuk lawan) */
@@ -279,7 +279,7 @@ async function moveFx(){while(G.moved&&G.moved.length&&!G.over){const{sd,out,in:
  for(const[x,k]of[[m,'onIn'],[out,'onOut'],...inPlay(S).filter(x=>x.card.ab&&x.card.ab.onMate===m.card.n).map(x=>[x,'onMate'])])if(x&&x.card.ab&&x.card.ab[k]&&inPlay(S).includes(x)&&(k==='onIn'?S.active===x:k==='onOut'?S.active!==x:S.active===m)&&!AB.gen.why(sd,x))await trigAb(sd,x)}}
 async function actBasic(sd,c){const w=canBench(sd,c)?whyBasic(sd,c):'Hanya Pokémon Basic';if(w)return w;const S=G[sd];rmHand(S,c);const m=toBench(sd,c);log(`${who(sd)} menaruh ${cname(c)} ke Cadangan`,1);fx('sync');
  if(c.ab&&c.ab.onBench&&!AB.gen.why(sd,m,1)){await trigAb(sd,m);await moveFx();await resolveKO()}}   // Ability saat masuk Cadangan dari tangan
-async function actEnergy(sd,c,m){const w=whyEnergy(sd,m);if(w)return w;const S=G[sd];rmHand(S,c);m.en.push(c);S.en=1;log(`${who(sd)} memasang ${cname(c)} ke ${cname(m.card)}`,1);fx('sync');fx('energy',m,c);await handAtt(sd,m,c);await afterAttach(sd,m);await resolveKO()}
+async function actEnergy(sd,c,m){const w=whyEnergy(sd,m);if(w)return w;const S=G[sd];rmHand(S,c);m.en.push(c);S.en=1;log(`${who(sd)} memasang ${cname(c)} ke ${cname(m.card)}`,1);const g=G;await fx('energy',m,c);if(G!==g)return;await handAtt(sd,m,c);await afterAttach(sd,m);await resolveKO()}   // g: pertandingan ditinggalkan selama animasinya
 function actTool(sd,c,m){const w=whyTool(sd,c,m);if(w)return w;const S=G[sd],pas=()=>{m[m.tool?'tool2':'tool']=c;log(`${who(sd)} memasang ${cname(c)} ke ${cname(m.card)}`,1);fx('sync')};rmHand(S,c);if(S.trFlip!==S.tn)return pas();return trOk(sd,c).then(ok=>{if(ok)pas()})}
 /* Seismitoad: tiap Trainer dari tangan butuh koin sisi depan, kalau tidak kartunya langsung dibuang dan dianggap tidak dimainkan */
 async function trOk(sd,c){const S=G[sd];if(S.trFlip!==S.tn||await flip(sd,'Tinju Mengguncang','Efek serangan lawan: sisi belakang = kartu ini tidak dipakai dan langsung dibuang.'))return true;S.discard.push(c);log(`${cname(c)} dibuang tanpa dipakai`);fx('sync');return false}
@@ -332,7 +332,7 @@ async function actAttack(sd,k,second){const w=whyAttack(sd,k);if(w)return w;   /
   case'draw2':{const n=await drawShow(sd,2);log(`${who(sd)} mengambil ${n} kartu`);break}
   case'call':{const r=await pickDeck(sd,a.card,{title:'Pilih s/d 2 Pokémon Basic untuk Cadangan',pred:isBasic,max:Math.min(2,bmax(sd)-S.bench.length),pref:x=>x.hp});r.forEach(x=>toBench(sd,x));log(`${who(sd)} memanggil ${r.length} Pokémon ke Cadangan`);await shuffleDeck(sd);break}
   case'turbo':{let r=await pickDeck(sd,a.card,{title:'Ambil s/d 3 Energi Dasar dari Deck',pred:x=>x.k==='energy',max:S.bench.length?3:0,pref:()=>1});
-   if(r.length){await ask(sd,'attachEnergies',{energies:r,targets:S.bench,card:a.card,apply:(en,t)=>{t.en.push(en);fx('sync');fx('energy',t,en)}});
+   if(r.length){await ask(sd,'attachEnergies',{energies:r,targets:S.bench,card:a.card,apply:(en,t)=>{t.en.push(en);fx('energy',t,en)}});
     for(const en of r)if(!S.bench.some(b=>b.en.includes(en)))S.bench[0].en.push(en)}
    if(r.length)log(`${who(sd)} memasang ${r.length} Energi ke Cadangan`);await shuffleDeck(sd);break}}
  await moveFx();fx('sync');await sleep(0);await resolveKO();G.atk=null;if(G.over)return;
@@ -352,7 +352,7 @@ const BOT={bot:true,
  async num({max}){return max},
  async confirm(){return true},async abNow({mon}){const S=G[ownerOf(mon)];return!(mon.card.ab.g||[]).some(s=>s.op==='healFullDisc')||inPlay(S).reduce((n,m)=>n+m.dmg-20*m.en.length,0)>=60},   // pulih penuh tapi semua Energi hilang: hanya bila untung
  async choice({pref}){return pref?pref():0},
- async attachEnergies({energies,targets,apply}){for(const en of energies){const t=[...targets].sort((a,b)=>(b.card.hp/100-b.en.length)-(a.card.hp/100-a.en.length))[0];apply(en,t)}},
+ async attachEnergies({energies,targets,apply}){for(const en of energies){const t=[...targets].sort((a,b)=>(b.card.hp/100-b.en.length)-(a.card.hp/100-a.en.length))[0];apply(en,t)}await fx('enWait')},
  async moveDmg({srcs,tgts,max}){const src=[...srcs].sort((a,b)=>b.dmg-a.dmg)[0],k=Math.min(max,src.dmg/10),tgt=[...tgts].sort((a,b)=>(hp(a)<=k*10?1000:(a.card.prize||1)*20-hp(a)/10)<(hp(b)<=k*10?1000:(b.card.prize||1)*20-hp(b)/10)?1:-1)[0];return{src,tgt,k}},
  async placeDmg({tgts,n,apply,from}){for(let i=n;i>0;i--){const p=x=>hp(x)<=0?-999:(hp(x)<=10*i?1000:0)+(x.card.prize||1)*20-hp(x)/10,t=[...tgts].sort((a,b)=>p(b)-p(a))[0];await fx('dmgThrow',from,t);apply(null,t,1)}},
  async mullDraw({max}){return max},

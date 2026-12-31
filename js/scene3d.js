@@ -260,18 +260,20 @@ const SEG6=r=>[[0,0],[0,-5.76],[0,5.76],[5,-2.88],[5,2.88],[-5,-2.88],[-5,2.88]]
  EFX=.42,EFY=.34,EFS=.31,   // letak & garis tengah ikon di kartu (lokal: lebar kartu = 1), di bawah panel HP, tepi kanan
  EFD={p:null,o:null},efDi=sd=>{const m=sd==='p'?1:-1,a=LAY.act(1);return LAYMODE?[2.45*m,1.9*m,innerHeight<520?.8:.62]:[(a[2]/2+LAY.kx()-LAY.ks()/2)/2*m,(a[1]+.7*a[2]-.36)*m,.68]};   // ikon sisi: di antara Pokémon Bertarung dan Deck
 let EFSAMPAI=0;   // sampai kapan animasi efek berjalan (ditunggu FX.settle)
+/* memasang Energi (FX.energy). ENBLM = Energi yang bolanya belum boleh tampak, ENMULAI = paling cepat kartu berikutnya bergerak, ENSAMPAI = bola terakhir selesai muncul (HP, ikon, dan aura menunggu ini), ENUSAI = efeknya juga selesai */
+const ENBLM=new Set();let ENMULAI=0,ENSAMPAI=0,ENUSAI=0,ASAL=new Map();   // ASAL: id kartu di Trash dan Deck → [x,z,ukuran,terbuka], dari sync terakhir
 /* daftar efek berubah: pasang ikonnya; yang baru: cahaya (hanya naik/turun), ikon membesar lalu menciut ke tempatnya, dan artinya sebagai pesan */
 function efBaru(o,L,t0,tx,cahaya){const now=performance.now();EFSAMPAI=Math.max(EFSAMPAI,t0+(RMO?300:1500));
  const mulai=()=>{say(tx,2600);if(cahaya&&!RMO)cahaya()};t0>now+20?setTimeout(mulai,t0-now):mulai();ikMuncul(o,[...new Set(L.map(e=>e.ic))],t0+(cahaya?380:0))}
 const efDaftar=(o,L)=>{const k=efTeks(L);if(o.ek===k)return null;const lama=o.el;o.ek=k;o.el=L;o.ei=[...new Set(L.map(e=>e.ic))];return lama?L.filter(e=>!lama.some(q=>q.t===e.t&&q.st===e.st&&q.b===e.b)):[]};
 function efPasang(o,mon,it){const lama=o.ei||[],baru=efDaftar(o,efekMon(mon));if(!baru)return;const pergi=lama.filter(k=>!o.ei.includes(k));if(pergi.length)ikLepas(o,pergi);
- if(!baru.length)return;const c=baru.find(e=>e.ic==='naik'||e.ic==='turun');efBaru(o,baru,Math.max(performance.now(),o.hold||0)+(baru.some(e=>/^HP/.test(e.t))?500:120),`${cname(mon.card)}: ${efTeks(baru,'. ')}`,c&&(()=>{const T=LI.get(it.id);if(T)cahayaDaya(T,c.ic==='naik')}))}   // HP dari Tool: sesudah kartunya masuk ke kotak
+ if(!baru.length)return;const c=baru.find(e=>e.ic==='naik'||e.ic==='turun');efBaru(o,baru,Math.max(performance.now(),o.hold||0,ENSAMPAI)+(baru.some(e=>/^HP/.test(e.t))?500:120),`${cname(mon.card)}: ${efTeks(baru,'. ')}`,c&&(()=>{const T=LI.get(it.id);if(T)cahayaDaya(T,c.ic==='naik')}))}   // HP dari Tool: sesudah kartunya masuk ke kotak
 /* efek satu sisi: aura di tiap Pokémon yang baru terkena (Bertarung dan Cadangan), seperti sasaran per Pokémon di TCG Pocket (ContinuousEffectDiff.GetValidOperationTargets). o.K = efek → Pokémon yang sudah kena.
    Efeknya sudah lama tetapi Pokémonnya baru: auranya saja, tanpa pesan */
 const sinarDaya=A=>{for(const[m,naik]of A){const T=[...LI.values()].find(i=>i.mon===m);if(T)cahayaDaya(T,naik)}};
 function efKena(o,L){const lama=o.K,A=new Map();o.K=new Map();for(const e of L)if(e.ic==='naik'||e.ic==='turun'){const k=e.b||e.st+e.t,d=lama&&lama.get(k)||[];o.K.set(k,e.K);if(lama)for(const m of e.K)if(!d.includes(m)&&!A.has(m))A.set(m,e.ic==='naik')}return A}
-function efSisi(){let pesan=null;for(const sd of['p','o']){const o=EFD[sd]||(EFD[sd]={}),L=G.phase==='setup'?[]:efekSisi(sd),A=efKena(o,L),baru=efDaftar(o,L),[x,z,s]=efDi(sd);if(!o.em){o.em=efMesh(scene,s);o.em.rotation.x=-Math.PI/2}
-  o.em.userData.s=s;o.em.position.set(x,.03,z);if(!baru||!baru.length){if(baru)o.em.scale.set(s,s,1);if(A.size&&!RMO)setTimeout(sinarDaya,700,A);continue}const tx=efTeks(baru,'. ');efBaru(o,baru,performance.now()+700,baru[0].st?tx:`${who(sd)}: ${tx}`,A.size&&(()=>sinarDaya(A)));if(tx===pesan)continue;pesan=tx}}   // 0,7 dtk: sesudah kartu Stadium/Trainer mendarat
+function efSisi(){let pesan=null;for(const sd of['p','o']){const o=EFD[sd]||(EFD[sd]={}),L=G.phase==='setup'?[]:efekSisi(sd),A=efKena(o,L),baru=efDaftar(o,L),[x,z,s]=efDi(sd),mulai=Math.max(performance.now()+700,ENSAMPAI);if(!o.em){o.em=efMesh(scene,s);o.em.rotation.x=-Math.PI/2}
+  o.em.userData.s=s;o.em.position.set(x,.03,z);if(!baru||!baru.length){if(baru)o.em.scale.set(s,s,1);if(A.size&&!RMO)setTimeout(sinarDaya,mulai-performance.now(),A);continue}const tx=efTeks(baru,'. ');efBaru(o,baru,mulai,baru[0].st?tx:`${who(sd)}: ${tx}`,A.size&&(()=>sinarDaya(A)));if(tx===pesan)continue;pesan=tx}}   // 0,7 dtk: sesudah kartu Stadium/Trainer mendarat
 /* satu tempat ikon, seperti BattleCardHudStatusEffectView TCG Pocket: Kondisi Khusus dan efek bergantian di sana, 1,5 dtk per ikon (_intervalTime), mulai dari yang terakhir timbul.
    o.tiba[k] = saat ikon k timbul, o.lepas = sampai kapan tempatnya dipakai ikon yang sedang lepas, o.ik = ikon yang sedang bergiliran */
 function efGanti(now){const g=o=>{const m=o&&o.em;if(!m)return;const T=o.tiba||{},ada=o.ik||[],I=o.ik=[...(o.bset||[]),...(o.ei||[])].filter(k=>!(T[k]>now)||ada.includes(k));m.visible=I.length>0&&!(o.lepas>now);if(!m.visible)return;
@@ -369,7 +371,7 @@ function ikMuncul(o,K,t0){const now=performance.now(),T=o.tiba||(o.tiba={});if(!
 function ikLepas(o,K){const now=performance.now();if(RMO||o.lepas>now)return;o.lepas=now+600;(o.sibuk||(o.sibuk=[])).push(now-100);const b=efMesh(o.g,EFS);b.position.copy(o.em.position);b.material.map=ikTex(K.find(k=>ikTex(k)===o.em.material.map)||K[0]);
  ikGerak(b,now,[[0,1],[.1,1.3],[.2,1],[.3,1.3],[.4,1],[.5,1.3]],[[.45,1.18],[.483,2.65],[.567,3.29],[.7,3.5]],[[0,0],[.449,0],[.45,1],[.517,.5],[.583,.2],[.7,0]],[[0,0],[.1,.8],[.2,0],[.3,.8],[.4,0],[.483,.8],[.583,0]],[[.4,1],[.467,.7],[.5,.43],[.533,.18],[.6,0]]);setTimeout(()=>o.g.remove(b),800)}
 const ROTC=['asleep','confused','paralyzed'];
-function orbList(mon){if(mon.en.length<=4)return mon.en.map(e=>[orbKey(e),0]);const c=new Map();for(const e of mon.en){const k=orbKey(e);c.set(k,(c.get(k)||0)+1)}return[...c]}
+function orbList(mon){if(mon.en.length<=4)return mon.en.map(e=>[orbKey(e),0,ENBLM.has(e.id)]);const c=new Map();for(const e of mon.en){const k=orbKey(e);c.set(k,(c.get(k)||0)+!ENBLM.has(e.id))}return[...c].map(([k,n])=>[k,n,!n])}   // [gambar, jumlah, belum tampak]
 function ovBuild(o,mon){
  if(!o.pill){const c=document.createElement('canvas');c.width=HPW;c.height=HPH;o.cx=c.getContext('2d');o.tex=new THREE.CanvasTexture(c);o.tex.anisotropy=4;o.pill=new THREE.Mesh(PG,new THREE.MeshBasicMaterial({map:o.tex,transparent:true,depthWrite:false}));o.pill.scale.set(HPW*HPK/1024,HPH*HPK/1024,1);o.pill.position.set(.5+(HPW/2-416)*HPK/1024,.7+(102+HPT-HPH/2)*HPK/1024,-.03);o.g.add(o.pill);o.sub=new THREE.Group();o.g.add(o.sub);o.em=efMesh(o.g,EFS);o.em.position.set(EFX,EFY,.06)}   // panel .015 di atas kartu: di kamera miring (desktop) tak bergeser dari HP cetak kartu
  const v=Math.max(0,hp(mon)),mx=maxHp(mon);o.ty=mon.card.type;o.img=mon.card.img;
@@ -388,7 +390,7 @@ function ovBuild(o,mon){
  o.bset=bd;
  const tls=toolsOf(mon);o.tb={};tls.forEach((t,i)=>{const b=o.tb[t.id]=toolBox(t,i);o.sub.add(b);if(o.tl&&!o.tl.includes(t.id)&&!RMO){b.scale.setScalar(.001);FXL.push({o:new THREE.Object3D(),t0:now+330,dur:360,upd(p){if(p>=0)b.scale.setScalar(bkOut(p))}});setTimeout(()=>b.scale.setScalar(1),760)}});o.tl=tls.map(t=>t.id);   // Tool baru: kotaknya timbul begitu kartunya masuk (tuck)
  coinsFor(cd).forEach((v,i)=>{const c=new THREE.Mesh(CG,new THREE.MeshBasicMaterial({map:coinT(v),transparent:true,depthWrite:false})),[tx,ty]=tokXY(i,tls.length);c.scale.setScalar(COINR[v]);c.position.set(tx,ty,.03+i*.001);o.sub.add(c)});   // baris berisi 5
- const OL=orbList(mon),st=Math.min(.25,.75/Math.max(1,OL.length-1));OL.forEach(([k,n],i)=>{const px=-.375+i*st,sg=orbMesh(k);   // >4 kelompok: rapatkan supaya tetap di lebar kartu
+ const OL=orbList(mon),st=Math.min(.25,.75/Math.max(1,OL.length-1));OL.forEach(([k,n,blm],i)=>{const px=-.375+i*st,sg=orbMesh(k);sg.visible=!blm;   // >4 kelompok: rapatkan supaya tetap di lebar kartu
 sg.userData.slot=i;sg.position.set(px,-.55,0);o.sub.add(sg);
   if(n>1){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:cntTex(n),depthWrite:false}));q.scale.setScalar(.18);q.position.set(.105,.1,.3);q.renderOrder=1;sg.add(q)}})}
 /* satu bola Energi di titik 0,0; dipakai overlay & animasi Energi dibuang. Di kartu: bayangan; air=1 (bola terbang): halo cahaya */
@@ -397,7 +399,7 @@ function orbMesh(k,air){const sg=new THREE.Group(),b=new THREE.Mesh(SG,orbM(k)),
 /* Energi/Tool baru menempel: hantu kartu terbang di ATAS Pokémon lalu mengecil masuk, kartu aslinya tumbuh di bawah Pokémon.
    Jadi kartu tak pernah turun menembus kartu Pokémon (dulu lerp lurus dari tangan ke bawah kartu) */
 function tuck(g,it){const P=M.get(it.par.id),d=g.userData,gh=newCardMesh(),a=g.position.clone(),r0=g.rotation.x,s0=g.scale.x,ti=toolsOf(it.par).indexOf(it.c),t=(P?P.position:new THREE.Vector3(it.x,it.y,it.z)).clone(),sk=ti<0?.8:.45;if(ti>=0){const[bx,by]=TBXY(ti);t.x+=bx*it.s;t.z-=by*it.s}   // Tool: masuk ke kotaknya
- if(ti<0&&!RMO){g.scale.setScalar(it.s);g.position.set(it.x,it.y,it.z);g.rotation.set(-Math.PI/2,0,0);return}   // Energi: kartunya langsung di bawah Pokémon, yang tampak hanya bola cahayanya (FX.energy)
+ if(ti<0&&!RMO){g.scale.setScalar(it.s);g.position.set(it.x,it.y,it.z);g.rotation.set(-Math.PI/2,0,0);return}   // Energi: langsung di tempatnya; yang dipasang selama bermain diselipkan (FX.energy)
  gh.userData.f.material.map=cardTex(it.c);gh.position.copy(a);gh.rotation.copy(g.rotation);gh.scale.copy(g.scale);scene.add(gh);
  FXL.push({o:gh,t0:performance.now(),dur:560,upd(p){const q=Math.min(1,p/.62),e=q*q*(3-2*q),hy=t.y+.5;gh.position.set(a.x+(t.x-a.x)*e,Math.max(a.y+(hy-a.y)*e,t.y+.25),a.z+(t.z-a.z)*e);
   gh.rotation.x=r0+(-Math.PI/2-r0)*e;gh.rotation.z*=.9;gh.scale.setScalar((s0+(it.s*sk-s0)*e)*(p<.62?1:1-(p-.62)/.38*.97))}});
@@ -407,6 +409,12 @@ const flyTo=(g,t0,h)=>({t0,dur:640,from:g.position.clone(),s0:g.scale.x,r0:g.rot
 function flyStep(g,f,now,x,y,z,s,up){const p=(now-f.t0)/f.dur;if(p<0)return false;const q=Math.min(1,p),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;
  g.position.set(f.from.x+(x-f.from.x)*e,f.from.y+(y-f.from.y)*e+Math.sin(Math.PI*q)*f.h,f.from.z+(z-f.from.z)*e);g.scale.setScalar(f.s0+(s-f.s0)*e);
  g.rotation.x=f.r0+((up?-Math.PI/2:Math.PI/2)-f.r0)*e;g.rotation.z=f.z0*(1-e)+Math.sin(Math.PI*q)*.35;return q>=1}
+/* Energi diselipkan: dibawa ke tepi Pokémon yang menghadap tengah arena, terbuka sebentar supaya terbaca, lalu didorong masuk ke bawahnya. Gerak kita sendiri: di TCG Pocket Energi bukan kartu.
+   Pokémonnya terangkat sedikit (d.ang), jadi kartunya lewat di bawahnya tanpa menembus. Kartu Bot lebih lama: dibalik dulu dari tangannya. ms: [dibawa, terbuka, didorong] */
+const SELIP={p:[550,300,700],o:[800,600,700]},hls=q=>(q=Math.max(0,Math.min(1,q)))*q*(3-2*q);
+function selipStep(g,f,now,x,y,z,s){const t=now-f.t0,[a,b,c]=f.D,q=hls(t/a),p=hls((t-a-b)/c),P=LI.get(f.par),zh=(P?P.z:z)-f.m*1.46*s,L=(u,v,k)=>u+(v-u)*k,d=g.userData;
+ g.visible=true;d.f.rotation.z=0;g.position.set(L(f.from.x,x,q),L(L(f.from.y,.46,q)+Math.sin(Math.PI*q)*.35,y,p),L(L(f.from.z,zh,q),z,p));g.scale.setScalar(L(f.s0,s,q));g.rotation.x=L(f.r0,-Math.PI/2,q);g.rotation.z=L(f.z0,0,q);
+ if(t<a+b+c)return false;const T=d.t;d.f.rotation.z=T.balik?Math.PI:0;g.visible=!T.hide;d.rzb=d.st=0;return true}
 function sync(){
  if(!G||!G.p)return;{const a=bmax('p'),b=bmax('o');if(a!==BENCHN[1]||b!==BENCHN[-1]){BENCHN={1:a,'-1':b};drawSlots()}}
  const L=lay(),seen=new Set(),now=performance.now(),fly=[];LI=new Map();
@@ -422,11 +430,11 @@ function sync(){
   let px=PX.get(it.id);if(!px){px=new THREE.Mesh(GEO,PXM);px.userData.id=it.id;PX.set(it.id,px);scene.add(px)}
   px.position.set(it.x,it.y,it.z);px.rotation.x=it.up?-Math.PI/2+(it.tilt||0):Math.PI/2;px.scale.setScalar(it.s);px.updateMatrixWorld();
   if(it.mon&&(it.zone==='act'||it.zone==='ben')&&it.up){let o=OV.get(it.id);if(!o){o={g:new THREE.Group(),key:''};o.g.rotation.x=-Math.PI/2;scene.add(o.g);OV.set(it.id,o)}
-   o.g.visible=true;const m=it.mon,k=[m.card.type,hp(m),maxHp(m),m.sp,m.poison,m.burn,m.en.length,toolsOf(m).map(t=>t.id)].join('|');if(o.key!==k){o.key=k;ovBuild(o,m)}efPasang(o,m,it)}
+   o.g.visible=true;const m=it.mon,k=[m.card.type,hp(m),maxHp(m),m.sp,m.poison,m.burn,m.en.length,m.en.filter(e=>ENBLM.has(e.id)).length,toolsOf(m).map(t=>t.id)].join('|');if(o.key!==k){o.key=k;ovBuild(o,m)}efPasang(o,m,it)}
   else{const o=OV.get(it.id);if(o)o.g.visible=false}
   cfSync(it.id,it.mon,!!(it.mon&&it.zone==='act'&&it.up))}
  efSisi();
- const dest=new Map();for(const sd of['p','o']){const m=sd==='p'?1:-1;for(const c of G[sd].discard)dest.set(c.id,[...Z.dis(m),1]);for(const c of G[sd].deck)dest.set(c.id,[...Z.dk(m),0])}
+ const dest=ASAL=new Map();for(const sd of['p','o']){const m=sd==='p'?1:-1;for(const c of G[sd].discard)dest.set(c.id,[...Z.dis(m),1]);for(const c of G[sd].deck)dest.set(c.id,[...Z.dk(m),0])}
  let st=0;   // KO: kartu Pokémon dulu, lalu Energi/Tool menyusul satu per satu
  for(const[id,g]of M)if(!seen.has(id)){const d=g.userData;d.dest=dest.get(id)||null;if(!d.die){d.die=1;d.dieT=now;d.f.rotation.z=0;d.fly=d.dest?flyTo(g,now+(st++)*90,d.dest[3]?1.1:.7):null}const q=PX.get(id);if(q){scene.remove(q);PX.delete(id)};const o=OV.get(id);if(o){scene.remove(o.g);OV.delete(id)}cfDrop(id)}
  for(const g of fly)g.userData.fly=flyTo(g,now+(st++)*90,1.1);

@@ -75,7 +75,7 @@ const bisaPenuh=()=>!!document.fullscreenEnabled&&matchMedia('(pointer:coarse)')
 let KUNCI=null;const layarNyala=async on=>{try{if(!on){const k=KUNCI;KUNCI=null;if(k)await k.release()}else if(navigator.wakeLock&&!(KUNCI&&!KUNCI.released))KUNCI=await navigator.wakeLock.request('screen')}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!G.over&&document.body.classList.contains('bt'))layarNyala(true)});   // kunci layar dilepas browser saat pindah aplikasi
 /* tempo pertandingan, satu untuk semua (diukur dari video TCG Pocket & PTCG Live): angka kerusakan 1 dtk, lalu HP turun, lalu jeda; langkah berikutnya mulai ±2,3 dtk sesudah pukulan */
-const TEMPO={angka:1000,langkah:650,bot:1400,giliran:700};let TENANG=-1e9;FX.pause=()=>Promise.all([sleep(TEMPO.bot),lmhTunggu()]);   // langkah: jeda antar langkah; bot: jeda antar tindakan Bot; TENANG: saat animasi terakhir selesai
+const TEMPO={angka:1000,langkah:650,bot:1400,giliran:700};let TENANG=-1e9;FX.pause=async()=>{await FX.enWait();await Promise.all([sleep(TEMPO.bot),lmhTunggu()])};   // langkah: jeda antar langkah; bot: jeda antar tindakan Bot; TENANG: saat animasi terakhir selesai
 /* Menu: pengaturan berubah langsung di tempat (tanpa menutup dialog); aksi di bawahnya */
 $('b-menu').onclick=async()=>{if(!G)return;const on=lsGet('ptcg.confirmEnd','1')==='1';
  const p=dlg(`<h2>Menu</h2><div class="set"><span>Efek animasi</span><div class="seg" id="mn-fx"></div></div>${bisaPenuh()?`<label class="tgl">Layar penuh<input type="checkbox" id="mn-fs"${document.fullscreenElement?' checked':''}></label>`:''}<label class="tgl">Tanya dulu sebelum akhiri giliran<input type="checkbox" id="mn-ce"${on?' checked':''}></label>`,[[`${ic('log')} Battle Log`,'log','ghost'],[`${ic('rules')} Aturan main`,'rules','ghost'],[`${ic('flag')} Menyerah`,'conc','atk'],['Tutup',0,'go',1]]);
@@ -312,7 +312,7 @@ const UIDEC={
   return new Promise(res=>{const mx=Math.min(o.max,src.dmg/10);
    coinStage({mon:src,at:src,max:mx,tgts:o.tgts,res,moved:0,tgt:null,apply:o.apply},`Seret token ke Pokémon lawan yang menyala (0/${mx})`,()=>{UI.stage=null;DCS.forEach(m=>m.visible=false);sync();res(null)})})},
  placeDmg:o=>new Promise(res=>coinStage({mon:null,at:o.from,max:o.n,tgts:o.tgts,res,moved:0,tgt:null,apply:o.apply,spread:1},`Seret token ke Pokémon Cadangan lawan yang menyala (0/${o.n})`,null)),   // spread: token boleh dibagi ke beberapa Pokémon
- attachEnergies:o=>new Promise(res=>{UI.attach={list:[...o.energies],tgts:o.targets,apply:o.apply,res,card:o.card,total:o.energies.length};attachTxt();sync()}),
+ attachEnergies:o=>new Promise(res=>{UI.attach={list:[...o.energies],tgts:o.targets,apply:o.apply,res,card:o.card,total:o.energies.length};attachTxt();sync()}).then(FX.enWait),
  mullDraw:o=>new Promise(res=>{let v=o.max;   // ala PTCGL "Pick a number"
   const p=dlg(`<div class="mlh p"><small>Mulligan lawan</small><b>Kartu ekstra</b></div><p>Bot mulligan ${o.theirs} kali${o.mine?`, kamu ${o.mine} kali`:''}. Kamu boleh mengambil sampai <b>${o.max}</b> kartu. Pokémon Basic yang terambil boleh ditaruh ke Cadangan.</p><div class="whl"><div class="whs" role="radiogroup" aria-label="Jumlah kartu">${Array.from({length:o.max+1},(_,i)=>`<button role="radio"><span>${i}</span></button>`).join('')}</div></div>`,[[`Ambil ${v} kartu`,1,'sel']]);
   const b=$('dlg-b'),ok=b.querySelector('.b.sel');drum(b.querySelector('.whs'),v,i=>{v=i;ok.textContent=v?`Ambil ${v} kartu`:'Tidak mengambil'});
@@ -345,7 +345,7 @@ const showTag=(html,g,tool)=>{const t=$('abt');t.innerHTML=html;t.classList.remo
  t.style.left=Math.min(innerWidth-6-hw,Math.max(6+hw,(p.clone().project(cam).x+1)/2*innerWidth))+'px';t.style.top=(y-t.offsetHeight<6?sy(p.z+.8*g.scale.x)+t.offsetHeight:y)+'px';return t};
 Object.assign(FX,{
  /* kocok ala PTCGL: kartu deck berhamburan sambil berputar di sekitar deck, lalu dirapikan lagi */
- shuffle:async sd=>{const[x,z,s0]=Z.dk(sd==='p'?1:-1),t0=performance.now(),D=RMO?200:950;shufT[sd]=t0+D;
+ shuffle:async sd=>{await FX.enWait();const[x,z,s0]=Z.dk(sd==='p'?1:-1),t0=performance.now(),D=RMO?200:950;shufT[sd]=t0+D;
   if(!RMO)for(let i=0;i<10;i++){const c=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:BACKT,alphaTest:.5,side:THREE.DoubleSide})),a0=Math.random()*6.28,r=(.3+Math.random()*.6)*s0,sw=(Math.random()<.5?-1:1)*(1+Math.random()),rz=rs(1.1),h=.12+i*.035;c.rotation.x=-Math.PI/2;scene.add(c);
    FXL.push({o:c,t0,dur:D,upd(p){const u=p<.3?p/.3:p>.7?(1-p)/.3:1,e=u*u*(3-2*u),a=a0+sw*p*2.4;c.position.set(x+Math.cos(a)*r*e,.1+h*e,z+Math.sin(a)*r*e*.8);c.rotation.z=rz*e+sw*p*1.5;c.scale.setScalar(s0*(1+.06*e))}})}
   await sleep(D+40)},
@@ -363,10 +363,17 @@ Object.assign(FX,{
  heal:(id,n)=>{const o=OV.get(id);if(o)o.hold=performance.now()+(RMO?0:TEMPO.angka);sync();const g=M.get(id);if(!g)return;if(!RMO)healFx(g);
   const T=g.userData.t,p=T?new THREE.Vector3(T.x,T.y,T.z):g.position,[cx,cy]=px2(p.x,p.y,p.z),w=Math.abs(px2(p.x+.5*g.scale.x,p.y,p.z)[0]-px2(p.x-.5*g.scale.x,p.y,p.z)[0]),e=document.createElement('div');
   e.className='dmg heal';setTimeout(()=>e.remove(),1450);e.textContent=n;e.style.cssText=`left:${cx}px;top:${cy}px;--fs:${Math.round(Math.max(30,Math.min(110,w*.42)))}px`;document.body.append(e)},
- energy:async(m,e)=>{sync();const g=M.get(m.id),o=OV.get(m.id);if(!g||!o||!o.g.visible)return;if(RMO){g.userData.pop=.35;return}o.g.updateMatrixWorld(true);
-  const k=orbKey(e),i=m.en.length<=4?m.en.indexOf(e):orbList(m).findIndex(x=>x[0]===k),sl=o.sub.children.find(c=>c.userData.slot===i);if(sl)sl.visible=false;
-  const P=g.position,s=g.scale.x,to=sl?sl.localToWorld(new THREE.Vector3(0,0,.08)):P.clone(),L=UI.lepas&&performance.now()-UI.lepas.t<400?UI.lepas:null,jp=(v,b)=>Math.max(-b,Math.min(b,v))*s;UI.lepas=null;   // lepas: titik jari melepas kartunya; tanpa itu (Bot, efek kartu) di tengah bawah kartu
-  await energiFx(k,s,new THREE.Vector3(P.x+(L?jp((L.x-P.x)/s,.32):(Math.max(i,0)%3-1)*.24*s),P.y+.35,P.z+(L?jp((L.z-P.z)/s,.5):.22*s)),to,sl)},
+ /* memasang Energi, langkah demi langkah seperti di TCG Pocket (AttachEnergyUnitPresenter: tiap langkah menunggu yang sebelumnya): kartunya diselipkan ke bawah Pokémon, cahaya Energi dan bolanya muncul, baru efeknya (HP, ikon, aura).
+    Beberapa Energi sekaligus: mulai bergantian tiap 0,8 dtk */
+ energy:async(m,e)=>{if(RMO){sync();const g=M.get(m.id);if(g)g.userData.pop=.35;return}
+  const now=performance.now(),sd=ownerOf(m)==='p'?1:-1,D=SELIP[sd>0?'p':'o'],t0=Math.max(now,ENMULAI),masuk=t0+D[0]+D[1],t1=masuk+D[2],a=M.get(e.id),q=ASAL.get(e.id),o=OV.get(m.id);
+  const dari=a?{from:a.position.clone(),s0:a.scale.x,r0:a.rotation.x,z0:a.rotation.z}:q&&{from:new THREE.Vector3(q[0],.3,q[1]),s0:q[2],r0:q[3]?-Math.PI/2:Math.PI/2,z0:0};   // sebelum sync: tempat kartunya sekarang
+  ENMULAI=t0+800;ENSAMPAI=Math.max(ENSAMPAI,t1+1420);EFSAMPAI=Math.max(EFSAMPAI,ENSAMPAI);ENBLM.add(e.id);if(o)o.hold=Math.max(o.hold||0,ENSAMPAI);sync();ENUSAI=Math.max(ENUSAI,EFSAMPAI);
+  const g=M.get(e.id),P=M.get(m.id),batal=()=>{ENBLM.delete(e.id);sync()},bola=()=>{const O=OV.get(m.id),k=orbKey(e),i=m.en.length<=4?m.en.indexOf(e):orbList(m).findIndex(x=>x[0]===k);return O&&O.sub.children.find(c=>c.userData.slot===i)};if(!g||!P)return batal();
+  if(dari){g.position.copy(dari.from);g.scale.setScalar(dari.s0);g.rotation.set(dari.r0,0,dari.z0);g.userData.fly={t0,D,par:m.id,m:sd,...dari};P.userData.ang=[masuk-250,t1]}
+  await sleep(t1-now);const b=bola();if(M.get(m.id)!==P||!b)return M.size?batal():0;
+  OV.get(m.id).g.updateMatrixWorld(true);const s=P.scale.x;await energiFx(orbKey(e),s,new THREE.Vector3(P.position.x,P.position.y+.35,P.position.z-sd*.45*s),b.localToWorld(new THREE.Vector3(0,0,.08)),()=>{batal();return bola()});await FX.enWait()},
+ enWait:async()=>{for(let w;(w=ENUSAI-performance.now())>0;)await sleep(w)},
  /* KO: kartu berkilat merah & bergetar, meredup abu-abu lalu terangkat miring; sesudahnya terbang melengkung ke discard (flyTo), Energi/Tool menyusul */
  ko:async id=>{const o=OV.get(id);if(o&&o.a&&!RMO)await sleep(Math.max(0,o.a.t0+o.a.D-performance.now())+200);   // tunggu angka damage & HP turun ke 0 dulu (ala Pocket)
   const g=M.get(id);if(!g){await sleep(300);return}const u=g.userData,p=g.position;u.sh=1.6;u.fl=1;shake(.22);getar([25,40,55]);ring(p.x,p.z,0xff4d4d);burst(p.x,p.z,0xffffff,40,2.4);burst(p.x,p.z,0xff5a3c,50,2.2,.2);flashc('#ff3b3b');
@@ -631,7 +638,6 @@ function drop(){
    coinThrow(m,t,()=>{st.apply(st.mon,t,1);st.fly--;if(!st.fly&&(st.end||st.moved>=st.max))finishStage()});   // damage diterapkan saat koin mendarat
    if(st.moved>=st.max)pickHide();else if(st.spread)pickShow(`Seret token ke Pokémon Cadangan lawan yang menyala (${st.moved}/${st.max})`,null);else{pickShow(`Seret token lagi ke ${cname(st.tgt.card)}, atau tekan Selesai (${st.moved}/${st.max})`,null);$('pk-ok').style.display='';$('pk-ok').onclick=finishStage}}
   else{say('Token kembali',1500);coinBack(m)}return}
- if(d.ov&&d.card&&isEn(d.card))UI.lepas={x:d.x,z:d.z,t:performance.now()};
  if(d.pend){if(d.ov){const a=UI.attach;a.list.splice(a.list.indexOf(d.card),1);a.apply(d.card,d.ov.mon);if(!a.list.length){UI.attach=null;pickHide();sync();a.res()}else{attachTxt();sync()}}else say('Energi kembali. Seret ke Pokémon yang menyala.');return}
  if(d.mon){if(d.over)wantEnd(d.mon);else say('Kartu kembali. Seret tepat ke Arena Bertarung yang menyala.');return}
  if(d.candy){const k=UI.candy;if(d.ov&&k){UI.candy=null;pickHide();k.res({card:d.card,mon:d.ov.mon})}else say('Kartu kembali. Seret ke Pokémon Basic yang menyala.',2600);sync();return}
@@ -790,8 +796,8 @@ function loop(t){
     if((Math.hypot(g.position.x-dx,g.position.z-dz)<.18&&g.rotation.x>1.2)||now-d.dieT>1600){scene.remove(g);M.delete(id)}}
    else{g.scale.multiplyScalar(.86);g.position.y+=.03;if(g.scale.x<.04){scene.remove(g);M.delete(id)}}
    continue}
-  if(d.fly){if(now>=d.fly.t0&&flyStep(g,d.fly,now,T.x,T.y,T.z,T.s,1))d.fly=null;continue}   // sedang terbang melengkung ke discard
-  const dr=UI.drag&&UI.drag.id===id,hv=hov===id&&T.zone==='hand',ev=d.evo&&evoCurve((now-d.evo.t0)/1000),k=dr?.4:d.dash?.32:T.dl?.22:.17,ky=ev?1:k,lf=ev?ev[0]:d.lift||0;   // ev: timeline evolusi (tanpa lerp = tanpa jeda)
+  if(d.fly){if(now>=d.fly.t0&&(d.fly.par?selipStep:flyStep)(g,d.fly,now,T.x,T.y,T.z,T.s,1))d.fly=null;continue}   // sedang terbang melengkung ke discard, atau Energi yang diselipkan
+  const dr=UI.drag&&UI.drag.id===id,hv=hov===id&&T.zone==='hand',ev=d.evo&&evoCurve((now-d.evo.t0)/1000),k=dr?.4:d.dash?.32:T.dl?.22:.17,ky=ev?1:k,lf=ev?ev[0]:(d.lift||0)+(d.ang?.42*Math.min(hls((now-d.ang[0])/250),1-hls((now-d.ang[1])/300)):0);   // ang: terangkat selama Energi diselipkan ke bawahnya. ev: timeline evolusi (tanpa lerp = tanpa jeda)
   let tx=T.x+d.off.x,tz=T.z+d.off.z-(hv?(T.s*.55):0)-((UI.handUp&&!UI.drag&&T.zone==='hand')?((1-LAY.hvis)*1.4*LAY.hs+.3):0)+(T.zone==='hand'?tanganTurun():0),ty=T.y+(hv?.9:0)+lf*1.1,ts=T.s*(1+d.pop*.25+lf*.12+(ev?ev[1]:d.big||0)),rx=T.up?-Math.PI/2+(T.tilt||0)+(hv&&LAYMODE?.1:0):Math.PI/2;
   if(jr&&T.gi>=0&&jr.gi>=0){const g0=LI.get(UI.dn.i)?.gi??jr.gi,u=UI.dn.u??g0;tx+=(UI.dn.gx||0)+(g0-u)*T.sp+(T.gi-u)*T.buka}   // seperti tangan TCG Pocket: kartu yang disentuh diam di bawah jari, tetangganya membuka, yang terjauh boleh lewat tepi layar
   if(T.zone==='dk'&&shufT[T.sd]>t){const i=+id.slice(3);tx+=Math.sin(t/60+i*2)*.5;tz+=Math.cos(t/55+i)*.18;ty+=.12*Math.abs(Math.sin(t/90+i))}
@@ -820,7 +826,7 @@ function loop(t){
  KT.render(now)||ren.render(scene,cam)}
 requestAnimationFrame(loop);
 /* --- mulai / akhir pertandingan --- */
-function resetScene(){for(const o of[EFD.p,EFD.o])if(o){o.ek=o.el=undefined;o.ei=[]}EFSAMPAI=0;for(const g of M.values())scene.remove(g);for(const g of PX.values())scene.remove(g);for(const o of OV.values())scene.remove(o.g);for(const id of [...CF.keys()])cfDrop(id);M.clear();PX.clear();OV.clear();LI=new Map();DCS.forEach(m=>m.visible=false);DZ.visible=PIL[1].visible=PIL[-1].visible=false;$('tl').className='';COIN.g.visible=COIN.sh.visible=DIE.m.visible=DIE.sh.visible=false;CS=DS=null}
+function resetScene(){for(const o of[EFD.p,EFD.o])if(o){o.ek=o.el=undefined;o.ei=[]}EFSAMPAI=ENMULAI=ENSAMPAI=ENUSAI=0;ENBLM.clear();for(const g of M.values())scene.remove(g);for(const g of PX.values())scene.remove(g);for(const o of OV.values())scene.remove(o.g);for(const id of [...CF.keys()])cfDrop(id);M.clear();PX.clear();OV.clear();LI=new Map();DCS.forEach(m=>m.visible=false);DZ.visible=PIL[1].visible=PIL[-1].visible=false;$('tl').className='';COIN.g.visible=COIN.sh.visible=DIE.m.visible=DIE.sh.visible=false;CS=DS=null}
 const botRecent=add=>{let a=[];try{a=JSON.parse(localStorage.getItem('ptcg.botRecent')||'[]')}catch(e){}if(!Array.isArray(a))a=[];   // nama deck Bot terakhir, terbaru di depan
  if(add){a=[add,...a.filter(x=>x!==add)].slice(0,3);try{localStorage.setItem('ptcg.botRecent',JSON.stringify(a))}catch(e){}}return a};
 async function startBattle(list,fmt,opt){layarNyala(true);

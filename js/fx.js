@@ -151,7 +151,7 @@ function millDeck(sd,k){const S=G[sd],cs=S.deck.splice(Math.max(0,S.deck.length-
 /* Energi e di Pokémon m bisa menjadi tipe t */
 const enT=(e,t,m)=>e.k==='energy'?e.t===t:(e.g?senProv(e,m):[m.card.stage===0?'*':'C']).some(x=>x===t||x==='*'||x.split('|').includes(t));
 /* Energi e baru dipasang dari tangan ke m: Energi Spesial, Magearna sendiri, Gengar ex lawan */
-async function handAtt(sd,m,e){if(e&&e.g)await onAttachFx(sd,e,m);if(!inPlay(G[sd]).includes(m))return;const h=pab(G[sd].active,'pAttHeal');if(h)heal(sd,m,h.n);
+async function handAtt(sd,m,e){await fx('enWait');if(e&&e.g)await onAttachFx(sd,e,m);if(!inPlay(G[sd]).includes(m))return;const h=pab(G[sd].active,'pAttHeal');if(h)heal(sd,m,h.n);
  if(!pab(m,'pNoAbEff'))for(const x of inPlay(G[opp(sd)])){const q=pab(x,'pAttCtr');if(q){m.dmg+=10*q.n;fx('hit',m.id,10*q.n,null,1);log(`${x.card.ab.n}: ${cname(m.card)} menerima ${q.n} Token Kerusakan`)}}}
 /* Pokémon sd pindah dari/ke Arena Bertarung di gilirannya: Ability lawan (Magcargo, Mismagius ex, Dugtrio); KO diproses resolveKO di akhir aksi */
 function swapFx(sd,out,m){for(const x of inPlay(G[opp(sd)])){const q=pab(x,'pSwapSt'),r=pab(x,'pSwapCtr');
@@ -171,7 +171,7 @@ async function koPre(k){const{sd,m,act}=k,S=G[sd],kf=pab(m,'koFx');for(const s o
  const hk=isT(m,'W')&&inPlay(S).some(x=>pab(x,'pKoEnHand'))&&m.en.filter(e=>e.k==='energy'&&e.t==='W');if(hk&&hk.length&&!noHand(sd)){hk.forEach(e=>{rm(m.en,e);S.hand.push(e)});log(`${hk.length} Energi ${cname(m.card)} kembali ke tangan`)}   // Huntail
  for(const q of[...tOps(m,'koEn').filter(q=>rcost(m)===q.ret),...(k.kf&&k.kf.en?[k.kf.en]:[])]){const ts=S.bench.filter(b=>hp(b)>0&&b!==m),es=m.en.filter(e=>e.k==='energy'&&(!q.t||e.t===q.t));if(!act||!ts.length||!es.length)continue;if(q.tl)await fx('toolspot',q.tl,m);
   const r=await ask(sd,'cards',{title:`${cname(m.card)} KO: pilih s/d ${q.n} Energi untuk dipindah ke Cadangan`,cards:es,max:q.n,card:m.card,okTx:'Pindahkan',pref:()=>1});if(!r.length)continue;r.forEach(e=>rm(m.en,e));   // Baton Berat, Miraidon
-  if(q.one){const t=ts.length>1?await ask(sd,'mon',{title:'Pilih Pokémon Cadangan penerima Energi',mons:ts,ctx:'target',sd}):ts[0];t.en.push(...r)}else await ask(sd,'attachEnergies',{energies:r,targets:ts,card:m.card,apply:(e,t)=>{t.en.push(e);fx('energy',t,e);fx('sync')}});log(`${r.length} Energi ${cname(m.card)} dipindah ke Cadangan`)}
+  if(q.one){const t=ts.length>1?await ask(sd,'mon',{title:'Pilih Pokémon Cadangan penerima Energi',mons:ts,ctx:'target',sd}):ts[0];r.forEach(e=>{t.en.push(e);fx('energy',t,e)})}else await ask(sd,'attachEnergies',{energies:r,targets:ts,card:m.card,apply:(e,t)=>{t.en.push(e);fx('energy',t,e);fx('sync')}});await fx('enWait');log(`${r.length} Energi ${cname(m.card)} dipindah ke Cadangan`)}
  if(pab(m,'pKoHand')&&!noHand(sd)){k.hand=1;log(`${m.card.ab.n}: ${cname(m.card)} kembali ke tangan`)}}
 /* sesudah dibuang: membalas penyerang A, cari kartu, buang kartu Deck lawan */
 async function koAfter({sd,kf},A){if(!kf)return;const o=opp(sd),kena=A&&inPlay(G[o]).includes(A)&&!pab(A,'pNoAbEff');log(`Ability ${kf.ab.n} ${who(sd)} aktif`);
@@ -186,11 +186,11 @@ async function hitCall(def,sd,q){const S=G[sd],n=Math.min(q.n,bmax(sd)-S.bench.l
 async function chooseEn(sd,mon,n,title,card){if(!mon.en.length)return[];if(mon.en.length<=n)return[...mon.en];
  return await ask(sd,'cards',{title,cards:mon.en,min:n,max:n,card,pref:e=>e.k==='senergy'?0:1,cost:true})||mon.en.slice(0,n)}
 async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tgt===E.active?X.tgt:E.active;
- switch(s.op){
+ await fx('enWait');switch(s.op){   // Energi dari langkah sebelumnya selesai dipasang dulu
   case'self':{const n=s.per?s.n*gCount(s.per,sd,a,s):s.n;if(!n)break;await fx('settle');a.dmg+=n;fx('hit',a.id,n);log(`${cname(a.card)} juga menerima ${n} kerusakan`);break}
   case'enSelf':{let es=a.en.filter(e=>(!s.t||e.t===s.t)&&(!s.basic||e.k==='energy')&&(!s.name||cname(e)===s.name));if(!es.length||(s.to==='bench'||s.to==='benchAny')&&!S.bench.length||!s.all&&s.name&&es.length<s.n||s.to==='hand'&&noHand(sd))break;   // Energi Pokémon ini: buang / ke tangan / ke Deck / ke Cadangan
    if(!s.all)es=await chooseEn(sd,{en:es},s.n,`Pilih ${s.n} Energi ${cname(a.card)}`,a.card);
-   if(s.to==='benchAny'){es.forEach(e=>a.en.splice(a.en.indexOf(e),1));await ask(sd,'attachEnergies',{energies:es,targets:S.bench,card:a.card,apply:(e,t)=>{t.en.push(e);fx('sync');fx('energy',t,e)}});for(const e of es)if(!S.bench.some(b=>b.en.includes(e)))S.bench[0].en.push(e)}
+   if(s.to==='benchAny'){es.forEach(e=>a.en.splice(a.en.indexOf(e),1));await ask(sd,'attachEnergies',{energies:es,targets:S.bench,card:a.card,apply:(e,t)=>{t.en.push(e);fx('energy',t,e)}});for(const e of es)if(!S.bench.some(b=>b.en.includes(e)))S.bench[0].en.push(e)}
    else{const t=s.to==='bench'?await ask(sd,'mon',{title:'Pilih Pokémon Cadangan penerima Energi',mons:S.bench,ctx:'target',sd,pref:x=>x.card.hp-x.en.length*30}):null;es.forEach(e=>{a.en.splice(a.en.indexOf(e),1);(t?t.en:s.to==='hand'?S.hand:s.to==='deck'?S.deck:S.discard).push(e)});if(s.to==='deck')await shuffleDeck(sd)}
    X.did=1;fx('sync');log(`${es.length} Energi ${cname(a.card)} ${s.to==='hand'?'kembali ke tangan':s.to==='discard'?'dibuang ke Trash':s.to==='deck'?'dikocok ke Deck':'dipindah ke Cadangan'}`);break}
   case'discEnOppF':if(d&&!effBlocked(d)&&(!s.ex||rule(d.card))){const pool=d.en.filter(e=>!s.t||e.t===s.t);if(!pool.length)break;const es=await chooseEn(sd,{en:pool},s.n,`Pilih ${s.n} Energi ${cname(d.card)} untuk dibuang`,a.card);es.forEach(e=>{d.en.splice(d.en.indexOf(e),1);E.discard.push(e)});log(`${who(sd)} membuang ${es.length} Energi dari ${cname(d.card)}`);fx('sync')}break;
@@ -291,7 +291,7 @@ async function genStep(sd,a,at,X,s){const S=G[sd],o=opp(sd),E=G[o],d=X.tgt&&X.tg
    r.forEach(x=>{S.deck.splice(S.deck.indexOf(x),1);toBench(sd,x)});log(`${who(sd)} menaruh ${r.length} Pokémon ke Cadangan`);await shuffleDeck(sd);break}
   case'handToDeck':{const k=Math.min(s.n==='heads'?heads(X):s.n,E.hand.length),cs=shuf([...E.hand]).slice(0,k);if(sd==='p')await fx('lookHand',cs);cs.forEach(c=>{E.hand.splice(E.hand.indexOf(c),1);E.deck.push(c)});shuf(E.deck);fx('sync');if(k)log(`${k} kartu dari tangan ${who(o)} dikocok ke Deck`);break}
   case'accelDeck':{const ts=s.to==='bench'?S.bench:inPlay(S);if(!ts.length)break;const r=await pickDeck(sd,a.card,{title:`Ambil s/d ${s.n} Energi Dasar dari Deck`,pred:x=>x.k==='energy',max:s.n,pref:()=>1});
-   if(r.length)await ask(sd,'attachEnergies',{energies:r,targets:ts,card:a.card,apply:(en,t)=>{t.en.push(en);fx('sync');fx('energy',t,en)}});for(const en of r)if(!inPlay(S).some(m=>m.en.includes(en)))ts[0].en.push(en);if(r.length)log(`${who(sd)} memasang ${r.length} Energi`);await shuffleDeck(sd);break}
+   if(r.length)await ask(sd,'attachEnergies',{energies:r,targets:ts,card:a.card,apply:(en,t)=>{t.en.push(en);fx('energy',t,en)}});for(const en of r)if(!inPlay(S).some(m=>m.en.includes(en)))ts[0].en.push(en);if(r.length)log(`${who(sd)} memasang ${r.length} Energi`);await shuffleDeck(sd);break}
   case'accelDisc':{if(!S.bench.length)break;const pool=S.discard.filter(x=>x.k==='energy').slice(0,s.n);if(!pool.length)break;const t=await ask(sd,'mon',{title:`Pilih Pokémon Cadangan yang menerima ${pool.length} Energi dari Trash`,mons:S.bench,ctx:'target',sd,pref:x=>x.card.hp});
    pool.forEach(e=>{S.discard.splice(S.discard.indexOf(e),1);t.en.push(e);fx('energy',t,e)});fx('sync');log(`${who(sd)} memasang ${pool.length} Energi dari Trash ke ${cname(t.card)}`);break}
   case'itemLock':G[o].noItem=E.tn+1;log(`${who(o)} tidak bisa memainkan Item di giliran berikutnya`);break;
@@ -532,7 +532,7 @@ function genWhy(sd,c){const S=G[sd],E=G[opp(sd)],me=c.m,hand=S.hand.filter(x=>x!
  return''}
 const NOFX=new Set(['cond','firstOk','noRec','selfDeckIf','need']);   // syarat (genWhy/whyTrainer) & efek yang dibaca actTrainer
 async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let last=null,prev=null,done=0;   // last: Pokémon yang baru dipulihkan, prev: Pokémon Bertarung sebelum ditukar, done: efek yang sudah jalan (batal hanya sebelum ada efek)
- for(const s of list||c.g){switch(s.op){
+ for(const s of list||c.g){await fx('enWait');switch(s.op){
   case'flipIf':{const rs=await flips(sd,s.k||1,cname(c),c.tx),st=rs.every(Boolean)?s.then:s.else;if(st){const r=await genTrainer(sd,c,st);if(r==='cancel')return}break}
   case'bothShuffleDraw':for(const x of[sd,o]){const T=G[x];T.deck.push(...T.hand.splice(0));fx('sync');await shuffleDeck(x)}for(const x of[sd,o]){const n=await drawShow(x,s.n);log(`${who(x)} mengambil ${n} kartu`)}break;
   case'discEnOppAny':{const okE=e=>!s.special||e.k==='senergy',ms=inPlay(E).filter(m=>m.en.some(okE)&&!effBlocked(m));if(!ms.length)break;const t=await ask(sd,'mon',{title:`Pilih Pokémon lawan yang ${s.special?'Energi Spesial':'Energi'}-nya dibuang`,mons:ms,ctx:'target',sd:o,pref:m=>m.en.length+(m===E.active?2:0)});
@@ -579,7 +579,7 @@ async function genTrainer(sd,c,list){const S=G[sd],E=G[opp(sd)],o=opp(sd);let la
   case'attach':{const pe=gp(sd,s.pe),src=s.src==='deck'?S.deck:S.discard,tg=(s.where==='bench'?S.bench:inPlay(S)).filter(gm(sd,s.pt));let es=[];
    if(tg.length&&src.some(pe)){const n=s.mode==='each'?Math.min(s.n,tg.length):s.n;es=await ask(sd,'cards',{title:`Pilih s/d ${n} ${s.lb} dari ${s.src==='deck'?'Deck':'Trash'} untuk dipasang`,cards:src.filter(pe),all:src,max:n,card:c,pref:()=>1,from:s.src==='deck'?'deck':'discard'});es.forEach(e=>src.splice(src.indexOf(e),1))}
    if(es.length&&s.mode==='one'){const t=tg.length>1?await ask(sd,'mon',{title:`Pilih ${s.lt} penerima ${es.length} Energi`,mons:tg,ctx:'target',sd,pref:m=>(m===S.active?5:0)+m.card.hp/100}):tg[0];es.forEach(e=>{t.en.push(e);fx('energy',t,e)});fx('sync')}
-   else if(es.length){const left=[...tg];await ask(sd,'attachEnergies',{energies:es,targets:left,card:c,apply:(e,t)=>{t.en.push(e);fx('energy',t,e);left.splice(left.indexOf(t),1);if(s.poisonAct&&t===S.active&&!condBlocked(t)){t.poison=1;log(`${cname(t.card)} menjadi Racun`)}fx('sync')}})}   // 1 Energi per Pokémon
+   else if(es.length){const left=[...tg];await ask(sd,'attachEnergies',{energies:es,targets:left,card:c,apply:(e,t)=>{t.en.push(e);fx('energy',t,e);left.splice(left.indexOf(t),1);fx('sync')}});const t=S.active;if(s.poisonAct&&t&&es.some(e=>t.en.includes(e))&&!condBlocked(t)){t.poison=1;log(`${cname(t.card)} menjadi Racun`);fx('sync')}}   // 1 Energi per Pokémon; Racun sesudah semua Energinya terpasang
    if(s.src==='deck')await shuffleDeck(sd);log(`${who(sd)} memasang ${es.length} Energi dari ${s.src==='deck'?'Deck':'Trash'}`);break}
   case'akamatsu':{const r=await pickDeck(sd,c,{title:'Pilih s/d 2 Energi Dasar berbeda tipe',pred:x=>x.k==='energy',max:2,pref:()=>1});if(r.length===2&&r[0].t===r[1].t)S.deck.push(r.pop());
    if(r.length){log(`${who(sd)} memperlihatkan ${r.map(cname).join(', ')}`);const h=r.length>1?(await ask(sd,'cards',{title:'Pilih 1 Energi untuk tangan, sisanya dipasang',cards:r,min:1,max:1,card:c,pref:()=>1}))[0]||r[0]:r[0],rest=r.filter(x=>x!==h);S.hand.push(h);
