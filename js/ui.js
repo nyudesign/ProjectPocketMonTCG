@@ -21,8 +21,8 @@ async function cardFlyIn(c,sd){await imgReady([imgOf(c)]);
 async function cardShow(cards,from,to,hold,o={}){await imgReady(cards.map(imgOf));const box=$('cfx'),n=cards.length,cx=innerWidth/2,cy=innerHeight/2;box.style.display='block';   // to: [x,y] (kembali tertutup) atau i=>({x,y,h}) (tetap terbuka, tinggi h px); o.dy/o.hk: geser & batas tinggi grid
  const els=cards.map(c=>{const e=document.createElement('div');e.className='cf';e.innerHTML=`<div class="face fr"><img class="sk" src="${imgOf(c)}" alt="${cname(c)}"></div><div class="face bk"><img src="${BACKU}" alt=""></div>`;box.append(e);return e}),
   ch=els[0].offsetHeight||400,w=ch*5/7,cols=portrait()?Math.min(n,3):n>5?Math.ceil(n/2):n,rows=Math.ceil(n/cols),k=Math.min(1,(innerWidth-40)/(cols*(w+12)),innerHeight*(o.hk||.78)/(rows*(ch+12))),
-  X=i=>{const r=(i/cols)|0,m=Math.min(cols,n-r*cols);return(i%cols-(m-1)/2)*(w+12)*k},Y=i=>(((i/cols)|0)-(rows-1)/2)*(ch+12)*k+(o.dy||0),T=i=>typeof to==='function'?to(i):{x:to[0],y:to[1],h:ch*.12,back:1};
- await Promise.all(els.map((e,i)=>e.animate([{transform:`translate(${from[0]-cx}px,${from[1]-cy}px) scale(.14) rotateY(180deg)`},{transform:`translate(${X(i)}px,${Y(i)}px) scale(${k}) rotateY(0)`}],{duration:560,delay:i*90,easing:'cubic-bezier(.2,.8,.25,1)',fill:'both'}).finished));
+  X=i=>{const r=(i/cols)|0,m=Math.min(cols,n-r*cols);return(i%cols-(m-1)/2)*(w+12)*k},Y=i=>(((i/cols)|0)-(rows-1)/2)*(ch+12)*k+(o.dy||0),F=i=>typeof from==='function'?from(i):from,T=i=>typeof to==='function'?to(i):{x:to[0],y:to[1],h:ch*.12,back:1};
+ await Promise.all(els.map((e,i)=>e.animate([{transform:`translate(${F(i)[0]-cx}px,${F(i)[1]-cy}px) scale(.14) rotateY(${F(i)[2]?0:180}deg)`},{transform:`translate(${X(i)}px,${Y(i)}px) scale(${k}) rotateY(0)`}],{duration:560,delay:i*90,easing:'cubic-bezier(.2,.8,.25,1)',fill:'both'}).finished));
  await sleep(hold);
  await Promise.all(els.map((e,i)=>{const t=T(i);return e.animate([{transform:`translate(${X(i)}px,${Y(i)}px) scale(${k}) rotateY(0)`},{transform:`translate(${t.x-cx}px,${t.y-cy}px) scale(${t.h/ch}) rotateY(${t.back?180:0}deg)`,opacity:t.back?.7:1}],{duration:460,delay:i*60,easing:'ease-in',fill:'forwards'}).finished}));
  els.forEach(e=>e.remove());box.style.display='none'}
@@ -43,6 +43,10 @@ function banner(html,sd='o'){const e=$('ban');e.innerHTML=`<div class="rb">${htm
 async function handShow(cards){if(!cards.length)return;const dk=Z.dk(1);UI.handHide=new Set(cards.map(c=>c.id));sync();
  if(!RMO)await cardShow(cards,px2(dk[0],.1,dk[1]),i=>{const it=LI.get(cards[i].id);if(!it)return{x:innerWidth/2,y:innerHeight,h:60};const[x,y]=px2(it.x,it.y,it.z);return{x,y,h:Math.abs(px2(it.x,it.y,it.z+.7*it.s)[1]-px2(it.x,it.y,it.z-.7*it.s)[1])}},1100);
  UI.handHide=null;sync();snapHand(cards)}
+/* tempat kartu di layar saat ini: {x, y, h tinggi px, back tertutup}. Yang tidak digambar (isi Deck dan Trash) memakai tempat tumpukannya; yang sedang dipegang efek = tangan pemiliknya */
+const letak=(c,sd)=>{const it=LI.get(c.id),q=ASAL.get(c.id),[x,y,z,s,up]=it?[it.x,it.y,it.z,it.s,it.up]:q?[q[0],.1,...q.slice(1)]:sd==='o'?[0,LAY.ohy,LAY.ohandZ||-5,LAY.ohs,0]:[0,.95,LAY.handZ||5,LAY.hs,1],[a,b]=px2(x,y,z);return{x:a,y:b,h:Math.abs(px2(x,y,z+.7*s)[1]-px2(x,y,z-.7*s)[1]),back:!up}};
+async function tunjuk(cards,hold,sd='p'){const A=cards.map(c=>letak(c,sd));UI.handHide=new Set(cards.map(c=>c.id));sync();   // A: sebelum sync = tempat asalnya
+ await cardShow(cards,i=>[A[i].x,A[i].y,!A[i].back],i=>letak(cards[i],sd),hold);UI.handHide=null;sync();snapHand(cards.filter(c=>G.p.hand.includes(c)))}
 const snapHand=cards=>{for(const c of cards){const g=M.get(c.id),T=LI.get(c.id);if(g&&T){g.position.set(T.x,T.y,T.z);g.scale.setScalar(T.s);g.rotation.set(-Math.PI/2+(T.tilt||0),0,0);g.userData.die=0;g.userData.fly=null}}};
 const UI={limbo:null,want:null,panel:null,drag:null,dn:null,last:null,stage:null,themeI:Math.random()*3|0,hp:null};
 const say=(t,ms=2600,kind)=>{const m=$('msg');say.t0=performance.now();say.tx=t;kind=kind||'info';if(t.startsWith('⛔')){kind='warn';t=t.replace(/^⛔\s*/,'')}   // awalan ⛔ = peringatan
@@ -348,7 +352,8 @@ const showTag=(html,g,tool)=>{const t=$('abt');t.innerHTML=html;t.classList.remo
  t.style.left=Math.min(innerWidth-6-hw,Math.max(6+hw,(p.clone().project(cam).x+1)/2*innerWidth))+'px';t.style.top=(y-t.offsetHeight<6?sy(p.z+.8*g.scale.x)+t.offsetHeight:y)+'px';return t};
 Object.assign(FX,{
  /* kocok ala PTCGL: kartu deck berhamburan sambil berputar di sekitar deck, lalu dirapikan lagi */
- shuffle:async sd=>{await FX.enWait();const[x,z,s0]=Z.dk(sd==='p'?1:-1),t0=performance.now(),D=RMO?200:950;shufT[sd]=t0+D;
+ shuffle:async sd=>{await FX.enWait();sync();const w=BARU+480-performance.now();if(w>0&&!RMO)await sleep(w);   // kartu yang diambil sampai di tempatnya dulu, baru Deck dikocok
+  const[x,z,s0]=Z.dk(sd==='p'?1:-1),t0=performance.now(),D=RMO?200:950;shufT[sd]=t0+D;
   if(!RMO)for(let i=0;i<10;i++){const c=new THREE.Mesh(GEO,new THREE.MeshBasicMaterial({map:BACKT,alphaTest:.5,side:THREE.DoubleSide})),a0=Math.random()*6.28,r=(.3+Math.random()*.6)*s0,sw=(Math.random()<.5?-1:1)*(1+Math.random()),rz=rs(1.1),h=.12+i*.035;c.rotation.x=-Math.PI/2;scene.add(c);
    FXL.push({o:c,t0,dur:D,upd(p){const u=p<.3?p/.3:p>.7?(1-p)/.3:1,e=u*u*(3-2*u),a=a0+sw*p*2.4;c.position.set(x+Math.cos(a)*r*e,.1+h*e,z+Math.sin(a)*r*e*.8);c.rotation.z=rz*e+sw*p*1.5;c.scale.setScalar(s0*(1+.06*e))}})}
   await sleep(D+40)},
@@ -411,9 +416,9 @@ Object.assign(FX,{
  abend:()=>{const t=$('abt'),c=t.classList;if(c.contains('on')&&!RMO&&!c.contains('tool')){c.add('lepas');t.onanimationend=e=>{if(e.animationName==='abo')c.remove('lepas')}}c.remove('on')},
  revealPrizes:async(sd,ch)=>{if(sd!=='p'){await sleep(500);return}   // kartu Prize di meja tetap tertutup; hanya ditampilkan di depan layar
   UI.poin=1;hideHv();  $('ann').innerHTML=`<div class="prz" style="--n:${ch.length};--k:${ch.length<3?ch.length:ch.length<5?2:3};--r:${ch.length<3?1:2}">${ch.map(c=>`<img class="sk" src="${imgOf(c)}" alt="${cname(c)}">`).join('')}</div><b>Kartu Point yang kamu ambil</b>`;$('ann').classList.add('on');await sleep(2400);$('ann').classList.remove('on');await sleep(250);UI.poin=0},
- /* kartu yang diambil Bot & wajib diperlihatkan (mis. hasil PokéPad): keluar dari deck Bot sambil berbalik, berjajar besar di tengah, lalu terbang ke tangan Bot (ala PTCGL) */
- reveal:async(sd,cards,src)=>{if(sd==='p')return;const dk=Z.dk(-1);say(`Bot memperlihatkan ${cards.map(cname).join(', ')} (${cname(src)})`,3400,'bot');
-  await cardShow(cards,px2(dk[0],.1,dk[1]),px2(0,LAY.ohy,LAY.ohandZ||-5),2400)},
+ /* kartu diperlihatkan ke lawan (kamu maupun Bot): diambil dari tempatnya, berjajar besar di tengah, lalu masuk ke tempatnya yang baru */
+ reveal:async(sd,cards,src)=>{say(`${who(sd)} memperlihatkan ${cards.length>3?cards.length+' kartu':cards.map(cname).join(', ')} (${cname(src)})`,3400,sd==='p'?'info':'bot');await tunjuk(cards,sd==='p'&&G.p.hand.includes(cards[0])?1100:2400,sd)},
+ lihat:cards=>tunjuk(cards,2400),   // hanya kamu yang melihat
  flips:(sd,rs,why,tx)=>pocketFlips(sd,rs,why,tx),
  /* efek "Lihat Kartu Pegangan lawan": kartu Bot ditunjukkan menghadap layar lalu kembali */
  lookHand:async cards=>{if(!cards.length){say('Kartu Pegangan Bot kosong',1800,'bot');return}say(`Kartu Pegangan Bot: ${cards.length} kartu`,2600,'bot');const P=px2(0,LAY.ohy,LAY.ohandZ||-5);await cardShow(cards,P,P,2600)},

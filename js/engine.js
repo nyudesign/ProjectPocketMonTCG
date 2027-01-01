@@ -216,8 +216,8 @@ const AB={
    const t=await ask(sd,'mon',{title:'Pilih Pokémon Kegelapan di Cadangan untuk menerima Energi',mons:S.bench.filter(x=>x.card.type==='D'),ctx:'target',sd,pref:x=>x.card.hp-x.dmg});
    S.deck.splice(S.deck.indexOf(e),1);t.en.push(e);await fx('energy',t,e);await shuffleDeck(sd);t.dmg+=20;fx('hit',t.id,20);log(`${who(sd)} memasang Energi ke ${cname(t.card)} (+20 kerusakan)`);await resolveKO()}}};
 const isTrainer=x=>['item','supporter','tool','stadium'].includes(x.k);
-/* kartu ke tangan yang teksnya "perlihatkan ke lawan" */
-async function toHand(sd,src,r){r.forEach(x=>G[sd].hand.push(x));if(r.length){log(`${who(sd)} memperlihatkan ${r.map(cname).join(', ')}`);await fx('reveal',sd,r,src)}}
+/* kartu ke tangan: diambil, diperlihatkan ke lawan, masuk tangan, baru Deck dikocok. rahasia = "kartu sesukanya": teksnya tidak menyuruh memperlihatkan */
+async function toHand(sd,src,r,rahasia){r.forEach(x=>G[sd].hand.push(x));if(r.length&&rahasia){await fx('drawn',sd,r)}else if(r.length){log(`${who(sd)} memperlihatkan ${r.map(cname).join(', ')}`);await fx('reveal',sd,r,src)}}
 AB.fan={why:(sd,m)=>G[sd].tn!==1?'Hanya di giliran pertamamu':G[sd].used.fan?'Fan Call sudah dipakai giliran ini':!G[sd].deck.some(x=>isMon(x)&&x.type==='C'&&x.hp<=100)?'Tidak ada Pokémon Normal HP ≤100 di Deck':'',
  async run(sd,m){const S=G[sd];S.used.fan=1;const r=await pickDeck(sd,m.card,{title:'Pilih s/d 3 Pokémon Normal (HP ≤100) untuk tangan',pred:x=>isMon(x)&&x.type==='C'&&x.hp<=100,max:3,pref:wantPoke(sd)});await toHand(sd,m.card,r);log(`${who(sd)} mengambil ${r.length} Pokémon (Fan Call)`);await shuffleDeck(sd)}};
 AB.jewel={why:()=>'Hanya saat berevolusi dari tangan',

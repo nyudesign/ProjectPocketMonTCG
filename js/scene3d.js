@@ -233,7 +233,7 @@ const SEG6=r=>[[0,0],[0,-5.76],[0,5.76],[5,-2.88],[5,2.88],[-5,-2.88],[-5,2.88]]
  EFD={p:null,o:null},efDi=sd=>{const m=sd==='p'?1:-1,a=LAY.act(1);return LAYMODE?[2.45*m,1.9*m,innerHeight<520?.8:.62]:[(a[2]/2+LAY.kx(m)-LAY.ks()/2)/2*m,(a[1]+.7*a[2]-.36)*m,.68]};   // ikon sisi: di antara Pokémon Bertarung dan Deck
 let EFSAMPAI=0;   // sampai kapan animasi efek berjalan (ditunggu FX.settle)
 /* memasang Energi (FX.energy). ENBLM = Energi yang bolanya belum boleh tampak, ENMULAI = paling cepat kartu berikutnya bergerak, ENSAMPAI = bola terakhir selesai muncul (HP, ikon, dan aura menunggu ini), ENUSAI = efeknya juga selesai */
-const ENBLM=new Set();let ENMULAI=0,ENSAMPAI=0,ENUSAI=0,ASAL=new Map();   // ASAL: id kartu di Trash dan Deck → [x,z,ukuran,terbuka], dari sync terakhir
+const ENBLM=new Set();let ENMULAI=0,ENSAMPAI=0,ENUSAI=0,BARU=-1e9,ASAL=new Map();   // ASAL: id kartu di Trash dan Deck → [x,z,ukuran,terbuka], dari sync terakhir. BARU: saat terakhir ada kartu keluar dari Deck
 /* daftar efek berubah: pasang ikonnya; yang baru: cahaya (hanya naik/turun), ikon membesar lalu menciut ke tempatnya, dan artinya sebagai pesan */
 function efBaru(o,L,t0,tx,cahaya){const now=performance.now();EFSAMPAI=Math.max(EFSAMPAI,t0+(RMO?300:1500));
  const mulai=()=>{say(tx,2600);if(cahaya&&!RMO)cahaya()};t0>now+20?setTimeout(mulai,t0-now):mulai();ikMuncul(o,[...new Set(L.map(e=>e.ic))],t0+(cahaya?380:0))}
@@ -393,7 +393,7 @@ function sync(){
  if(!G||!G.p)return;{const a=bmax('p'),b=bmax('o');if(a!==BENCHN[1]||b!==BENCHN[-1]){BENCHN={1:a,'-1':b};drawSlots()}}
  const L=lay(),seen=new Set(),now=performance.now(),fly=[];LI=new Map();
  for(const it of L){seen.add(it.id);LI.set(it.id,it);let g=M.get(it.id),nw=0;
-  if(!g){nw=1;g=newCardMesh();M.set(it.id,g);scene.add(g);const m=it.sd==='o'?-1:1,dp=Z.dk(m);g.position.set(dp[0],1.5,dp[1]);g.scale.setScalar(.3);g.rotation.x=Math.PI/2}
+  if(!g){nw=1;if(it.zone!=='dk'&&it.zone!=='pz')BARU=now;g=newCardMesh();M.set(it.id,g);scene.add(g);const m=it.sd==='o'?-1:1,dp=Z.dk(m);g.position.set(dp[0],1.5,dp[1]);g.scale.setScalar(.3);g.rotation.x=Math.PI/2}
   const d=g.userData,pz=nw?null:d.t&&d.t.zone;if(d.die){d.die=0;d.fly=null}d.dest=null;d.t=it;d.id=it.id;g.visible=!it.hide;d.f.rotation.z=it.balik?Math.PI:0;
   if(pz&&pz!==it.zone){d.lift=d.stz=d.st=d.ko=d.big=0;d.off.x=d.off.z=0;if(it.zone==='dis'||it.zone==='dk')d.rzb=0}   // pindah zona: buang sisa efek KO/serangan (dulu kartu discard tetap miring & terangkat)
   if(it.zone==='att'&&pz!=='att'&&!it.hide&&it.up)tuck(g,it);
@@ -450,7 +450,7 @@ function lay(){
   else{const st=n>1?Math.min(.1,.64/(n-1)):0,R=st&&Math.min(.62*LAY.ohs,(LAY.W-2)/n)/st;   // kartu Bot: kipas ala Pocket, porosnya di luar layar (sisi Bot), kartu tengah paling rendah
    S.hand.forEach((c,i)=>{const a=(i-(n-1)/2)*st,e=i*.02;   // e: lembar berikutnya maju ke arah mata, bukan ke atas (di kamera miring itu tampak seperti tangga)
    const dl=D?{t1:D.hold?1e15:D.t0+i*85}:null;   // kartu Bot: tunggu di deck lalu keluar satu per satu
-   add(c.id,c,{sd,zone:'ohand',up:0,x:R*Math.sin(a),z:(LAY.ohandZ||-5)-R*(1-Math.cos(a))+e*Math.cos(LAY.oe),s:LAY.ohs,y:LAY.ohy+e*Math.sin(LAY.oe),rz:-a,dl,hide:MU})})}}
+   add(c.id,c,{sd,zone:'ohand',up:0,x:R*Math.sin(a),z:(LAY.ohandZ||-5)-R*(1-Math.cos(a))+e*Math.cos(LAY.oe),s:LAY.ohs,y:LAY.ohy+e*Math.sin(LAY.oe),rz:-a,dl,hide:MU||!!(UI.handHide&&UI.handHide.has(c.id))})})}}
  if(G.limbo&&UI.limbo&&UI.limbo.c===G.limbo){const l=UI.limbo,P=playSpot(l.sd);add(l.c.id,l.c,{sd:l.sd,zone:'limbo',x:P[0],y:P[1],z:P[2],s:P[3],up:1,hide:l.pos==='hidden'})}
  if(G.stadium){const[x,z,s]=LAY.stad;add(G.stadium.card.id,G.stadium.card,{sd:G.stadium.owner,zone:'stad',x,z,s,y:.1,up:1})}
  if(UI.attach){const ls=UI.attach.list,n=ls.length,sp=Math.min(LAY.hsp,LAY.handW/Math.max(n-1,1)),nk=LAYMODE&&!UI.drag?((1-LAY.hvis)*1.4*LAY.hs+.3)*.6:0;   // Energi dari efek (Akamatsu): menggantikan Kartu Pegangan selama dipasang, tempat dan ukurannya sama. Desktop: muncul sebagian, lalu turun selama satu kartu diseret supaya Cadangan (sasarannya) tidak tertutup
