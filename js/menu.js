@@ -300,6 +300,7 @@ let dbTm=0;$('db-q').addEventListener('input',()=>{clearTimeout(dbTm);dbTm=setTi
 const dbTop=$('db-back').parentNode;
 function dbCari(on){dbTop.classList.toggle('cr',on);const b=$('db-cb');b.setAttribute('aria-expanded',on);b.setAttribute('aria-label',on?'Ciutkan pencarian':'Cari dan filter'+(b.classList.contains('isi')?', sedang aktif':''));if(!on)$('db-q').blur()}   // dibuka tanpa fokus: keyboard HP baru muncul saat kolomnya disentuh (user, 2026-12-31)
 $('db-cb').onclick=()=>dbCari(!dbTop.classList.contains('cr'));
+$('db-q').parentNode.addEventListener('click',e=>{if(!e.target.closest('button'))$('db-q').focus({preventScroll:true})});   // Chrome Android: ketukan di kolom ini tidak selalu memfokuskannya sendiri (rekaman user 2027-01-01)
 dbTop.addEventListener('keydown',e=>{if(e.key==='Escape'&&dbTop.classList.contains('cr')&&hpKecil.matches){e.preventDefault();e.stopPropagation();dbCari(false);$(isiDeck()?'db-mb':'db-cb').focus({preventScroll:true})}else if(e.key==='Escape'&&menuBuka()){e.stopPropagation();menuDB(false);$('db-mb').focus({preventScroll:true})}});
 /* isi deck di HP: lingkaran menu (Cari Kartu, Ubah Deck, Hapus Deck). Ketukan di luar hanya menutup menunya */
 const menuBuka=()=>$('db-mb').getAttribute('aria-expanded')==='true';function menuDB(on){$('db-mb').setAttribute('aria-expanded',on)}
