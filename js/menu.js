@@ -301,9 +301,9 @@ let dbTm=0;$('db-q').addEventListener('input',()=>{clearTimeout(dbTm);dbTm=setTi
 const dbTop=$('db-back').parentNode;
 function dbCari(on){dbTop.classList.toggle('cr',on);const b=$('db-cb');b.setAttribute('aria-expanded',on);b.setAttribute('aria-label',on?'Ciutkan pencarian':'Cari dan filter'+(b.classList.contains('isi')?', sedang aktif':''));if(!on)$('db-q').blur()}   // dibuka tanpa fokus: keyboard HP baru muncul saat kolomnya disentuh (user, 2026-12-31)
 $('db-cb').onclick=()=>dbCari(!dbTop.classList.contains('cr'));
-/* Chrome Android: saat kolom teks difokuskan, browser menelusuri semua elemen fokus di halaman untuk tombol maju/mundur keyboard, dan tiap petak di luar layar ditata paksa: macet ±12 dtk di Galaxy A36.
+/* Chrome Android: saat kolom teks atau tombol kembali (fokus balik sesudah dialog "Lanjut menyusun") difokuskan, browser menelusuri semua elemen fokus di halaman, dan tiap petak di luar layar ditata paksa: macet ±12 dtk di Galaxy A36. Tombol lain diukur dan tidak memicunya.
    Petak dikeluarkan dari penelusuran hanya selama tugas itu (kelas .ketik), jadi tidak pernah tergambar kosong */
-$('db').addEventListener('focusin',e=>{if(!e.target.matches('input'))return;const d=$('db'),g=$('db-grid'),y=g.scrollTop;d.classList.add('ketik');setTimeout(()=>{d.classList.remove('ketik');if(g.scrollTop!==y)g.scrollTop=y})});
+$('db').addEventListener('focusin',e=>{if(!e.target.matches('input,#db-back'))return;const d=$('db'),g=$('db-grid'),y=g.scrollTop;d.classList.add('ketik');setTimeout(()=>{d.classList.remove('ketik');if(g.scrollTop!==y)g.scrollTop=y})});
 $('db-q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&matchMedia('(pointer:coarse)').matches)e.target.blur()});   // tombol cari di keyboard HP: tutup keyboard supaya hasilnya terlihat
 dbTop.addEventListener('keydown',e=>{if(e.key==='Escape'&&dbTop.classList.contains('cr')&&hpKecil.matches){e.preventDefault();e.stopPropagation();dbCari(false);$(isiDeck()?'db-mb':'db-cb').focus({preventScroll:true})}else if(e.key==='Escape'&&menuBuka()){e.stopPropagation();menuDB(false);$('db-mb').focus({preventScroll:true})}});
 /* isi deck di HP: lingkaran menu (Cari Kartu, Ubah Deck, Hapus Deck). Ketukan di luar hanya menutup menunya */
