@@ -377,7 +377,7 @@ function orbMesh(k,air){const sg=new THREE.Group(),b=new THREE.Mesh(SG,orbM(k)),
  if(air){x.position.z=.03;x.scale.setScalar(.36)}else x.position.set(0,-.0115,.02);sg.add(b,x);return sg}
 /* Energi/Tool baru menempel: langsung di tempatnya. Energi diselipkan oleh FX.energy; Tool diselipkan di sini dengan gerakan yang sama, lalu kotaknya muncul (ovBuild) */
 function tuck(g,it){const P=M.get(it.par.id),o=OV.get(it.par.id),now=performance.now(),w=o&&o.tt&&o.tt[it.id];if(P&&w>now){const t0=w-SELIPL,u=P.userData;g.userData.fly={t0,sx:it.x>.01?-1:1};u.ang=[u.ang&&u.ang[1]>now?u.ang[0]:t0+SELIP[0]-200,t0+SELIPL];return}
- g.scale.setScalar(it.s);g.position.set(it.x,it.y,it.z);g.rotation.set(-Math.PI/2,0,0)}
+ g.scale.setScalar(it.s);g.position.set(it.x,it.y,it.z);g.rotation.set(-Math.PI/2,0,it.rz)}
 /* kartu masuk discard/deck: terbang melengkung (bukan lerp lurus); h = tinggi lengkung, up = mendarat terbuka */
 const flyTo=(g,t0,h)=>({t0,dur:640,from:g.position.clone(),s0:g.scale.x,r0:g.rotation.x,z0:g.rotation.z,h});
 function flyStep(g,f,now,x,y,z,s,up){const p=(now-f.t0)/f.dur;if(p<0)return false;const q=Math.min(1,p),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;
@@ -387,8 +387,8 @@ function flyStep(g,f,now,x,y,z,s,up){const p=(now-f.t0)/f.dur;if(p<0)return fals
    sx = sisi datangnya (selalu yang menghadap tengah layar). Pokémonnya terangkat sedikit (d.ang), jadi kartunya lewat di bawahnya tanpa menembus. ms: [memudar, terbaca, didorong] */
 const SELIP=[120,150,330],SELIPL=600,hls=q=>(q=Math.max(0,Math.min(1,q)))*q*(3-2*q);
 function selipStep(g,f,now,x,y,z,s){const t=now-f.t0,[a,b,c]=SELIP,d=g.userData,q=hls((t-a-b)/c);if(!d.asli){d.asli=[d.f.material,d.b.material];for(const o of[d.f,d.b])o.material=new THREE.MeshBasicMaterial({map:o.material.map,transparent:true})}
- g.visible=true;d.f.rotation.z=0;d.f.material.opacity=d.b.material.opacity=t<a?1-hls(t/a):hls((t-a)/120);if(t>=a){g.rotation.set(-Math.PI/2,0,0);g.scale.setScalar(s);g.position.set(x+f.sx*.32*s*(1-q),.3+(y-.3)*q,z)}
- if(t<a+b+c)return false;[d.f,d.b].forEach((o,i)=>{o.material.dispose();o.material=d.asli[i]});d.asli=null;d.f.rotation.z=d.t.balik?Math.PI:0;g.visible=!d.t.hide;d.rzb=d.st=0;return true}
+ g.visible=true;d.f.rotation.z=0;d.f.material.opacity=d.b.material.opacity=t<a?1-hls(t/a):hls((t-a)/120);if(t>=a){g.rotation.set(-Math.PI/2,0,d.t.rz);g.scale.setScalar(s);g.position.set(x+f.sx*.32*s*(1-q),.3+(y-.3)*q,z)}
+ if(t<a+b+c)return false;[d.f,d.b].forEach((o,i)=>{o.material.dispose();o.material=d.asli[i]});d.asli=null;d.f.rotation.z=d.t.balik?Math.PI:0;g.visible=!d.t.hide;d.rzb=d.t.rz;d.st=0;return true}
 function sync(){
  if(!G||!G.p)return;{const a=bmax('p'),b=bmax('o');if(a!==BENCHN[1]||b!==BENCHN[-1]){BENCHN={1:a,'-1':b};drawSlots()}}
  const L=lay(),seen=new Set(),now=performance.now(),fly=[];LI=new Map();
@@ -404,7 +404,7 @@ function sync(){
   let px=PX.get(it.id);if(!px){px=new THREE.Mesh(GEO,PXM);px.userData.id=it.id;PX.set(it.id,px);scene.add(px)}
   px.position.set(it.x,it.y,it.z);px.rotation.x=it.up?-Math.PI/2+(it.tilt||0):Math.PI/2;px.scale.setScalar(it.s);px.updateMatrixWorld();
   if(it.mon&&(it.zone==='act'||it.zone==='ben')&&it.up){let o=OV.get(it.id);if(!o){o={g:new THREE.Group(),key:''};o.g.rotation.x=-Math.PI/2;scene.add(o.g);OV.set(it.id,o)}
-   o.g.visible=true;const m=it.mon,k=[m.card.type,hp(m),maxHp(m),m.sp,m.poison,m.burn,m.en.length,m.en.filter(e=>ENBLM.has(e.id)).length,toolsOf(m).map(t=>t.id)].join('|');if(o.key!==k){o.key=k;ovBuild(o,m)}const hk=HPK*(it.zone==='act'?HPA:1)/1024;o.pill.scale.set(HPW*hk,HPH*hk,1);o.pill.position.set(.5+(HPW/2-416)*hk,.7+(102+HPT-HPH/2)*hk,-.03);efPasang(o,m,it)}
+   o.g.visible=!it.hide;const m=it.mon,k=[m.card.type,hp(m),maxHp(m),m.sp,m.poison,m.burn,m.en.length,m.en.filter(e=>ENBLM.has(e.id)).length,toolsOf(m).map(t=>t.id)].join('|');if(o.key!==k){o.key=k;ovBuild(o,m)}const hk=HPK*(it.zone==='act'?HPA:1)/1024;o.pill.scale.set(HPW*hk,HPH*hk,1);o.pill.position.set(.5+(HPW/2-416)*hk,.7+(102+HPT-HPH/2)*hk,-.03);efPasang(o,m,it)}
   else{const o=OV.get(it.id);if(o)o.g.visible=false}
   cfSync(it.id,it.mon,!!(it.mon&&it.zone==='act'&&it.up))}
  efSisi();
@@ -426,13 +426,13 @@ function lay(){
  const L=[],add=(id,c,o)=>L.push({id,c,up:1,y:.06,s:1,x:0,z:0,...o});
  for(const sd of['p','o']){
   const S=G[sd],m=sd==='p'?1:-1,hid=G.phase==='setup';
-  const mons=[];if(S.active)mons.push([S.active,Z.act(m),'act']);kotak(sd).forEach((b,i)=>{if(b)mons.push([b,Z.ben(i,m),'ben'])});
+  const mons=[],pergi=UI.amLook?null:UI.amf;if(S.active)mons.push([S.active,Z.act(m),'act']);kotak(sd).forEach((b,i)=>{if(b)mons.push([b,Z.ben(i,m),'ben'])});
   for(const[mon,[x0,z0,s0],zone]of mons){
-   const x=x0,z=z0,s=s0,y=.12;   // kartu sumber damage counter tetap di slotnya (koinnya melayang di atasnya, lihat trayPos di ui.js)
-   add(mon.id,mon.card,{sd,zone,mon,x,z,s,y,up:!hid,rz:spin(mon)});
-   const n=mon.en.length,st=Math.min(m<0?.024:.035,.14/Math.max(n,1))*s,hide=UI.lone===mon.id;   // Energi: hanya tepi tipisnya yang terlihat (jenis & jumlahnya sudah ada di bola Energi). lone: sedang menyerang, hanya kartu Pokémon-nya yang tampak
-   mon.en.forEach((e,i)=>add(e.id,e,{sd,zone:'att',par:mon,x,z:z-m*(i+1)*st,s,y:.09-i*.011,up:!hid,hide,balik:m<0}));   // balik: di sisi Bot yang mengintip tepi bawah kartu; gambarnya diputar 180° supaya yang tampak lis polos, bukan teks hak cipta
-   toolsOf(mon).forEach((t,i)=>add(t.id,t,{sd,zone:'att',par:mon,x,z,s,y:.03,up:!hid,hide}))}   // Tool: tepat di bawah Pokémon, yang terlihat kotak gambarnya (toolBox)
+   const x=x0,z=z0,s=s0,y=.12,rz=spin(mon);   // kartu sumber damage counter tetap di slotnya (koinnya melayang di atasnya, lihat trayPos di ui.js)
+   add(mon.id,mon.card,{sd,zone,mon,x,z,s,y,up:!hid,rz,hide:pergi===mon.id});   // pergi: kartunya sedang jadi menu serangan (amTerbang), kotaknya kosong
+   const n=mon.en.length,st=Math.min(m<0?.024:.035,.14/Math.max(n,1))*s,hide=UI.lone===mon.id||pergi===mon.id;   // Energi: hanya tepi tipisnya yang terlihat (jenis & jumlahnya sudah ada di bola Energi). lone: sedang menyerang, hanya kartu Pokémon-nya yang tampak
+   mon.en.forEach((e,i)=>add(e.id,e,{sd,zone:'att',par:mon,x:x-Math.sin(rz)*m*(i+1)*st,z:z-Math.cos(rz)*m*(i+1)*st,s,y:.09-i*.011,up:!hid,rz,hide,balik:m<0}));   // rz: Tidur/Lumpuh/Pusing memutar seluruh tumpukan, bukan Pokémonnya saja (user 2027-01-01). balik: di sisi Bot yang mengintip tepi bawah kartu; gambarnya diputar 180° supaya yang tampak lis polos, bukan teks hak cipta
+   toolsOf(mon).forEach((t,i)=>add(t.id,t,{sd,zone:'att',par:mon,x,z,s,y:.03,up:!hid,rz,hide}))}   // Tool: tepat di bawah Pokémon, yang terlihat kotak gambarnya (toolBox)
   [...S.prizes].sort((a,b)=>!!a.up-!!b.up).forEach((c,i)=>{const[x,z,s]=Z.pri(i,m);add(c.id,c,{sd,zone:'pz',x,z,s,y:.06+i*.003,up:c.up?1:0})});   // Prize tertutup, kecuali yang dibuka efek kartu (Cresselia, Robot Pengganggu): ditaruh paling atas kipas supaya terlihat
   for(let i=0;i<Math.min(4,Math.ceil(S.deck.length/12));i++){const[x,z,s]=Z.dk(m);add('dk'+sd+i,null,{sd,zone:'dk',x,z,s,up:0,y:.06+i*.05})}
   const t=S.discard[S.discard.length-1];if(t){const[x,z,s]=Z.dis(m);add(t.id,t,{sd,zone:'dis',x,z,s})}
@@ -466,10 +466,11 @@ function ring(x,z,col,k=1){const r=new THREE.Mesh(new THREE.RingGeometry(.55,.7,
 /* bayangan arena selama Pokémon di arena dipilih (Perintah Bos, Mundur, pengganti setelah KO, sasaran serangan; Pocket: BattleInputSelectFieldActionState memasang tirai yang sama, terang = yang boleh dipilih) dan selama kartu, Token Kerusakan, atau Pokémon Cadangan yang maju diseret, ala TCG Pocket (BattleInputHandDragState memasang BattleFieldDirectionCurtainView di semua kotak, kecuali sasarannya): seluruh arena meredup kecuali kotak yang boleh diisi.
    d.tr = yang tetap terang: kotak lepas Trainer di tengah (hw, hh = setengah ukurannya), Pokémon penerima Tool, Energi, atau token, Pokémon yang bisa berevolusi, atau kotak Bertarung untuk yang maju; d.ks = kotak Cadangan kosong. Bisa keduanya (Klinklang).
    Gelap .396 dalam ,2 dtk dan hilang ,17 dtk = tirai Ability Pocket; angka tirai arenanya sendiri tidak terbaca. Bidang berlubang setinggi .55: di atas kartu papan, di bawah kartu tangan. Diskalakan ke arah mata kamera, jadi lubangnya selalu tepat di sasarannya (u.y = tinggi sasarannya: cincin sorot, atau kotak lepas Trainer yang melayang).
-   Tepi terang = tepi luar cincin sorot, tidak melebihinya (user 2026-12-31) */
+   Tepi terang = tepi luar cincin sorot, tidak melebihinya (user 2026-12-31).
+   UI.abg = Pokémon yang sedang memakai Ability: arena gelap, kartunya terang (Pocket: BattleTimeline_AbilityCutIn; user 2027-01-01); Tidur/Lumpuh = lubangnya ikut rebah */
 const CINCIN=1.14,CINY=.2,CINW=56.5/128*CINCIN,CINH=82.5/180*1.4*CINCIN,CINR=16.5/128*CINCIN;   // cincin sorot: skala terhadap kartu, tinggi dari meja, lalu setengah lebar, setengah tinggi, dan jari-jari sudut tepi luarnya (dari gambar di RG)
 const TRA=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));TRA.rotation.x=-Math.PI/2;TRA.renderOrder=5;TRA.frustumCulled=false;TRA.visible=false;scene.add(TRA);
-function tiraiUpd(now){const d=UI.drag,T=d?[...d.tr||[],...d.ks||[]]:[],W=UI.want&&!UI.wl?UI.want.mons.map(m=>LI.get(m.id)).filter(Boolean):[],K=T.length?T:d&&d.card&&G.phase==='setup'&&d.hi&&d.hi.ok?[d.hi]:W.length?W:null,u=TRA.userData,dt=now-(u.t||now),A=.396,o=TRA.material;u.t=now;
+function tiraiUpd(now){const d=UI.drag,T=d?[...d.tr||[],...d.ks||[]]:[],a=UI.abg&&LI.get(UI.abg),W=a?[Math.sin(a.rz)**2>.5?{...a,hw:CINH*a.s,hh:CINW*a.s}:a]:UI.want&&!UI.wl?UI.want.mons.map(m=>LI.get(m.id)).filter(Boolean):[],K=T.length?T:d&&d.card&&G.phase==='setup'&&d.hi&&d.hi.ok?[d.hi]:W.length?W:null,u=TRA.userData,dt=now-(u.t||now),A=.396,o=TRA.material;u.t=now;
  if(K){u.y=K[0].hw?K[0].y:CINY;const key=K.map(k=>[k.x,k.z,k.s,k.hw]).join('|');if(u.key!==key){u.key=key;const S=new THREE.Shape([[-30,-30],[30,-30],[30,30],[-30,30]].map(p=>new THREE.Vector2(...p)));
   for(const k of K){const w=k.hw||CINW*k.s,h=k.hh||CINH*k.s,r=k.r||CINR*k.s,x=k.x,y=-k.z,H=new THREE.Path();H.absarc(x+w-r,y+h-r,r,0,Math.PI/2);H.absarc(x-w+r,y+h-r,r,Math.PI/2,Math.PI);H.absarc(x-w+r,y-h+r,r,Math.PI,Math.PI*1.5);H.absarc(x+w-r,y-h+r,r,Math.PI*1.5,Math.PI*2);S.holes.push(H)}   // lubang tidak boleh bertumpuk (merusak bentuk bidangnya); cincin di semua tata letak tidak bersentuhan
   TRA.geometry.dispose();TRA.geometry=new THREE.ShapeGeometry(S,6)}}
@@ -555,7 +556,7 @@ function cfSync(id,mon,on){   // kondisi yang hilang tak langsung dihapus: memud
  if(want.length){if(!cf._v)cf._v={...cfVis(),t0:now};cf._v.out=0}else if(cf._v&&!cf._v.out)cf._v.out=now}
 function cfDrop(id){const cf=CF.get(id);if(!cf)return;for(const k of Object.keys(cf)){if(k==='_v'){scene.remove(cf._v.t,cf._v.f);continue}scene.remove(cf[k].p);if(cf[k].bolt)scene.remove(cf[k].bolt)}CF.delete(id)}
 function cfUpdate(t){
- for(const[id,cf]of CF){const g=M.get(id);if(!g)continue;const s=g.scale.x,P=g.position;
+ for(const[id,cf]of CF){const g=M.get(id);if(!g)continue;const s=g.scale.x,P=g.position,ada=!LI.get(id)?.hide;for(const k in cf)for(const o of k==='_v'?[cf._v.t,cf._v.f]:[cf[k].p])o.visible=ada;   // kartunya sedang jadi menu serangan: efeknya ikut hilang dari kotaknya, tanpa diulang dari awal
   const now=performance.now(),gone=x=>x.out?Math.max(0,1-(now-x.out)/(RMO?1:700)):1;   // memudar keluar setelah pulih
   for(const k of Object.keys(cf))if(k!=='_v'&&cf[k].out&&!gone(cf[k])){scene.remove(cf[k].p);if(cf[k].bolt)scene.remove(cf[k].bolt);delete cf[k]}
   if(cf._v&&cf._v.out&&!gone(cf._v)){scene.remove(cf._v.t,cf._v.f);delete cf._v}
@@ -574,7 +575,7 @@ function cfUpdate(t){
     pos.array[i*3]=P.x+x*s;pos.array[i*3+1]=P.y+.06+y*s;pos.array[i*3+2]=P.z+z*s;col.array[i*4+3]=f*fd}
    pos.needsUpdate=true;col.needsUpdate=true;em.p.material.size=K.size*Math.max(.6,s);
    if(em.bolt){const q=em.bolt.geometry.attributes.position;let w=0;const fl=Math.floor(t*14)%4;for(let b=0;b<3;b++){let px=(b-1)*.3,pz=-.7;for(let k=0;k<8;k++){const nx=(b-1)*.3+(Math.sin(fl*7+b*3+k*1.7)*.12),nz=-.7+(k+1)*.2;q.array[w++]=P.x+px*s;q.array[w++]=P.y+.1;q.array[w++]=P.z+pz*s;q.array[w++]=P.x+nx*s;q.array[w++]=P.y+.1;q.array[w++]=P.z+nz*s;px=nx;pz=nz}}
-    q.needsUpdate=true;em.bolt.visible=fl!==3;em.bolt.material.opacity=fd}}}}
+    q.needsUpdate=true;em.bolt.visible=ada&&fl!==3;em.bolt.material.opacity=fd}}}}
 /* cahaya giliran kini overlay CSS #tl (style.css), tak lagi bidang 3D */
 setTheme(0);fit();
 /* ---------- kotak mainkan Trainer & koin damage yang diseret ---------- */

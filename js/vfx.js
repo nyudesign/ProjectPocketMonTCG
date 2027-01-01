@@ -383,9 +383,10 @@ const VFX_FX={turbo:'fire',conf:'psy',draw2:'bite',jaw:'bite',arrow:'arrow',leda
 const vfxOf=(card,at)=>VFX_FX[at.fx]||(VFX_KW.find(([r])=>r.test(at.n.toLowerCase()))||[])[1]||VFX_TY[card.type]||'ram';
 const ATK={kena:null};   // id Pokémon Bertarung lawan yang sedang diserang Pokémon ex: benturannya versi besar (dipakai sekali oleh FX.hit)
 /* serangan Pokémon ex di HP, ala TCG Pocket: kamera mendekat ±1,3 dtk, merebah 10° dan miring 3,4°; pil dan tombol disembunyikan (body.dekat). Layar tinggi (LAY.k): kartunya sudah lebih besar, jadi mendekat lebih sedikit; x: ke arah penyerang, supaya kartunya utuh di layar */
+function muatPita(b){const t=b.firstChild,q=getComputedStyle(b);t.style.setProperty('--k',Math.min(1,(b.clientWidth-parseFloat(q.paddingLeft)-parseFloat(q.paddingRight))/t.offsetWidth))}   // b sedang tampil
 async function atkIntro(o){const a=o.mon,c=a.card,g=M.get(a.id),b=$('atkb');b.innerHTML=`<b>${o.name}</b><small>${cname(c)}</small>`;tyVars(b,c.type);b.style.setProperty('--by',(o.sd==='p'?-2:2)+'vh');   // geser sedikit ke arah bek
  siapTipe(c.type);if(g){stageAtk(a,o.sd);gather(g,VC(c.type))}!LAYMODE&&/ ex$/.test(c.n)?camFx(1.5-.2*LAY.k,0,{x:o.sd==='p'?.5:-.4,el:-.175,rl:.06,t:350}):camFx(1.13,0,{t:280});   // tanpa pelat aura di belakang kartu (user: tidak perlu)
- b.classList.remove('on');void b.offsetWidth;b.classList.add('on');/* pukulan mulai saat pita sedang keluar (85% animasinya), bukan sesudahnya */await sleep(1270);camFx();if(RMO)b.classList.remove('on');else b.onanimationend=()=>b.classList.remove('on');await sleep(60)}
+ b.classList.remove('on');void b.offsetWidth;b.classList.add('on');muatPita(b);/* pukulan mulai saat pita sedang keluar (85% animasinya), bukan sesudahnya */await sleep(1270);camFx();if(RMO)b.classList.remove('on');else b.onanimationend=()=>b.classList.remove('on');await sleep(60)}
 Object.assign(FX,{
  /* Pokémon Tool bereaksi, ala TCG Pocket: papan menggelap kecuali di sekitar kotak Tool yang membesar, garis cahaya memusat ke situ lalu berkilat putih, label nama
     tampil; gelap hilang (±1,6 dtk), baru efeknya dijalankan mesin. att: Tool yang membalas dengan Token Kerusakan, duri melesat ke penyerang */
