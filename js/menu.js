@@ -295,12 +295,16 @@ function dbFilter(){const only=DB.only,rekap=only&&!isiDeck(),q=rekap?'':$('db-q
   h.hidden=box.hidden=!v;n+=v}
  const isi=!!(q||T.length);$('db-cb').classList.toggle('isi',isi);$('db-mb').classList.toggle('isi',isi);$('db-mb').setAttribute('aria-label','Menu deck'+(isi?', pencarian sedang aktif':''));
  const e=$('db-grid').querySelector('.dbempty');if(e){e.hidden=n>0;e.textContent=rekap?'Deck masih kosong. Buka Semua kartu, lalu tekan + pada kartu.':'Tidak ada kartu yang cocok. Ubah kata kunci atau filter.'}}
-let dbTm=0;$('db-q').addEventListener('input',()=>{clearTimeout(dbTm);dbTm=setTimeout(dbFilter,120)});   // menunggu jeda mengetik: tiap saringan menata ulang ±2.000 petak
+const dbAtas=()=>{$('db-grid').scrollTop=0};   // hasil cari dan filter selalu mulai dari atas, walau daftarnya sudah digulir
+let dbTm=0;$('db-q').addEventListener('input',()=>{clearTimeout(dbTm);dbTm=setTimeout(()=>{dbFilter();dbAtas()},120)});   // menunggu jeda mengetik: tiap saringan menata ulang ±2.000 petak
 /* HP: lingkaran cari melebar jadi isian + Filter; diketuk lagi (atau Escape) menciut, kata kunci dan filternya tetap berlaku (titik kuning) */
 const dbTop=$('db-back').parentNode;
 function dbCari(on){dbTop.classList.toggle('cr',on);const b=$('db-cb');b.setAttribute('aria-expanded',on);b.setAttribute('aria-label',on?'Ciutkan pencarian':'Cari dan filter'+(b.classList.contains('isi')?', sedang aktif':''));if(!on)$('db-q').blur()}   // dibuka tanpa fokus: keyboard HP baru muncul saat kolomnya disentuh (user, 2026-12-31)
 $('db-cb').onclick=()=>dbCari(!dbTop.classList.contains('cr'));
-$('db-q').parentNode.addEventListener('click',e=>{if(!e.target.closest('button'))$('db-q').focus({preventScroll:true})});   // Chrome Android: ketukan di kolom ini tidak selalu memfokuskannya sendiri (rekaman user 2027-01-01)
+/* Chrome Android: saat kolom teks difokuskan, browser menelusuri semua elemen fokus di halaman untuk tombol maju/mundur keyboard, dan tiap petak di luar layar ditata paksa: macet ±12 dtk di Galaxy A36.
+   Petak dikeluarkan dari penelusuran hanya selama tugas itu (kelas .ketik), jadi tidak pernah tergambar kosong */
+$('db').addEventListener('focusin',e=>{if(!e.target.matches('input'))return;const d=$('db'),g=$('db-grid'),y=g.scrollTop;d.classList.add('ketik');setTimeout(()=>{d.classList.remove('ketik');if(g.scrollTop!==y)g.scrollTop=y})});
+$('db-q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&matchMedia('(pointer:coarse)').matches)e.target.blur()});   // tombol cari di keyboard HP: tutup keyboard supaya hasilnya terlihat
 dbTop.addEventListener('keydown',e=>{if(e.key==='Escape'&&dbTop.classList.contains('cr')&&hpKecil.matches){e.preventDefault();e.stopPropagation();dbCari(false);$(isiDeck()?'db-mb':'db-cb').focus({preventScroll:true})}else if(e.key==='Escape'&&menuBuka()){e.stopPropagation();menuDB(false);$('db-mb').focus({preventScroll:true})}});
 /* isi deck di HP: lingkaran menu (Cari Kartu, Ubah Deck, Hapus Deck). Ketukan di luar hanya menutup menunya */
 const menuBuka=()=>$('db-mb').getAttribute('aria-expanded')==='true';function menuDB(on){$('db-mb').setAttribute('aria-expanded',on)}
@@ -311,12 +315,12 @@ const amanBawah=()=>parseFloat(getComputedStyle(document.documentElement).paddin
 let dbPenuh=0;   // tinggi lembar bila terbuka penuh
 const dbNaik=()=>{const d=$('db'),s=$('db-side'),h=s.offsetHeight,a=s.querySelector('.dcount b'),v=window.visualViewport,k=v&&document.activeElement===$('db-q')?d.getBoundingClientRect().top+d.clientTop+d.clientHeight-amanBawah()-v.offsetTop-v.height:0;dbTop.style.setProperty('--naik',Math.max(h+8,k)+'px');
  if(!h||!a||!hpKecil.matches)return;const t=dbTutupH();s.style.setProperty('--jml',a.offsetLeft+a.offsetWidth+'px');s.style.setProperty('--buka',Math.max(0,Math.min(1,(h-t)/(dbPenuh-t||1))))};   // Kosongkan menempel ke angkanya dan memudar mengikuti tarikan
-new ResizeObserver(dbNaik).observe($('db-side'));if(window.visualViewport)for(const n of['resize','scroll'])visualViewport.addEventListener(n,dbNaik);for(const n of['focus','blur'])$('db-q').addEventListener(n,dbNaik);
+new ResizeObserver(dbNaik).observe($('db-side'));if(window.visualViewport)for(const n of['resize','scroll'])visualViewport.addEventListener(n,dbNaik);for(const n of['focus','blur'])$('db-q').addEventListener(n,()=>requestAnimationFrame(dbNaik));   // ditunda: bila bilah turun di tengah ketukan, klik di Filter atau › jatuh ke latar
 /* popup Filter: tiap pilihan langsung menyaring grid di belakangnya, boleh lebih dari satu */
 function tipeSync(){const n=DB.tipe.size;$('db-t').lastElementChild.innerHTML='Filter'+(n?` <b>${n}</b>`:'');for(const b of document.querySelectorAll('.tpf button'))b.setAttribute('aria-pressed',DB.tipe.has(b.dataset.t));const h=$('dlg-b').querySelector('.tpx');if(h)h.disabled=!n;dbFilter()}
 $('db-t').onclick=()=>{const p=dlg(`<i class="peg" aria-hidden="true"></i><div class="tph"><h2>Filter Tipe</h2><button class="tpx">${ic('trash')} Hapus filter</button></div><div class="tpf" role="group" aria-label="Tipe kartu">${[...Object.entries(TYPES).map(([k,v])=>[k,v[0],`<img src="${ICONS.type[k]}" alt="">`]),['T','Trainer',ic('swords')],['E','Energi',ic('zap')]].filter(([k])=>!isiDeck()||Object.keys(DB.list).some(x=>tipeKena(CARDS[x],k))).map(([k,l,g])=>`<button data-t="${k}">${g}${l}</button>`).join('')}</div>`,[['Selesai',1,'go',1]],'low');
  const D=$('dlg'),r=$('db-t').getBoundingClientRect();D.classList.add('flt');D.style.setProperty('--ft',r.bottom+10+'px');D.style.setProperty('--fr',innerWidth-r.right+'px');   // desktop: popup tepat di bawah tombolnya; HP: lembar bawah
- $('dlg-b').querySelector('.tpf').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;DB.tipe[DB.tipe.has(t)?'delete':'add'](t);tipeSync()};$('dlg-b').querySelector('.tpx').onclick=()=>{DB.tipe.clear();tipeSync()};tipeSync();return p};
+ $('dlg-b').querySelector('.tpf').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;DB.tipe[DB.tipe.has(t)?'delete':'add'](t);tipeSync();dbAtas()};$('dlg-b').querySelector('.tpx').onclick=()=>{DB.tipe.clear();tipeSync();dbAtas()};tipeSync();return p};
 /* lembar bawah HP. tarik = tarikan tegak pada pegangannya: gerak(dy) selama jari turun-naik, lepas(dy, kecepatan px/md) saat diangkat; ketukan biasa tetap klik */
 const hpKecil=matchMedia('(max-width:760px)'),layarSentuh=matchMedia('(max-width:760px),(pointer:coarse)');
 function tarik(el,boleh,gerak,lepas){let p=null;

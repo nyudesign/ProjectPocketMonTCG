@@ -207,7 +207,7 @@ function camUpd(){const now=performance.now(),dt=now-camT;camT=now;   // menurut
  else{const p=RMO?1:1-Math.exp(-Math.min(100,dt)/czt);czm+=(czmT-czm)*p;czo+=(czoT-czo)*p;czx+=(czxT-czx)*p;cev+=(cevT-cev)*p;crl+=(crlT-crl)*p}
  cd+=(cdT-cd)*.1;ct+=(ctT-ct)*.1;const d=cd*czm,z=ct+czo,el=ELEV+cev;cam.position.set(czx,Math.sin(el)*d,Math.cos(el)*d+z);cam.lookAt(czx,0,z);cam.rotateZ(crl);   // Efek Ringkas: langsung pindah, tanpa gerakan
  if(CSH>.003){cam.position.x+=(Math.random()-.5)*CSH;cam.position.z+=(Math.random()-.5)*CSH;CSH*=.86}}
-addEventListener('resize',()=>fit());
+const ukurLayar=()=>[innerWidth,innerHeight,devicePixelRatio].join();let ukurL=ukurLayar();addEventListener('resize',()=>{const u=ukurLayar();if(u!==ukurL){ukurL=u;fit()}});   // keyboard HP juga memicu resize tanpa mengubah ukuran: jangan hitung ulang arena (±0,2 dtk)
 
 /* ---------- kartu ---------- */
 const M=new Map(),PX=new Map(),OV=new Map(),PXM=new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide});let LI=new Map(),hov=null;
